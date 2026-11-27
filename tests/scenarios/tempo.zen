@@ -1,0 +1,62 @@
+# the Tempo page (the first screen's sixth): each scene its own BPM, Grid and Bass, kept across a power-off; 80 as made,
+# Off: no meter. On, the scene's notes fall on the grid, at most two a step; the keys at once; a MIDI clock ahead of the BPM
+wait 800
+tap FX
+expect page 5
+expect tempobpm 80
+expect tempobass 1
+# Off below 40, out of Off at 80, 200 at the top
+spin K1 -41
+expect tempobpm 0
+spin K1 1
+expect tempobpm 80
+spin K1 -41
+expect tempobpm 0
+spin K1 1
+spin K1 200
+expect tempobpm 200
+spin K1 -80
+expect tempobpm 120
+spin K2 1
+expect tempogrid 1
+# Bass: Slow, Medium (as made), Fast, not round
+spin K3 5
+expect tempobass 2
+spin K3 -1
+spin K3 -1
+spin K3 -1
+expect tempobass 0
+spin K3 1
+spin K3 1
+expect tempobass 2
+expect textfit 0
+wait 30000
+# the keys don't wait
+tapkey w8
+expect seakeys 1
+# Stop: nothing waiting
+tap PLAY
+expect cdqn 0
+tap PLAY
+# a scene its own
+spin PRESET 1
+wait 2500
+expect scene 1
+tap FX
+expect tempobpm 80
+spin PRESET -1
+wait 2500
+expect tempobpm 120
+# kept
+wait 6000
+reboot
+wait 1500
+expect tempobpm 120
+expect tempogrid 1
+expect tempobass 2
+# a Pattern Mute on the tempo's bar (2 s)
+press REC
+tapkey w0
+release REC
+wait 2100
+expect umute 2

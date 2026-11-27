@@ -1,0 +1,10 @@
+# a heavy screen must not slow the music: the conductor is timed by the frames, and a frame's time is stepped through
+# whole (amb_frame); at 5 frames a second a minute keeps its notes (it fell to 10 of 37 when each frame stopped at 50 ms)
+# (MIDI out each track on its own channel, as before the MIDI Out page: Multi, no longest)
+moutset 9,0,5,0
+wait 30000
+framems 200
+midireset
+wait 60000
+expect midion2 >30
+framems 16

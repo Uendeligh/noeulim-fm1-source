@@ -1,0 +1,22 @@
+# a knob that picks from a list goes round past either end; a number stops at its ends
+# (it boots into the Sunset Sea)
+wait 800
+# the scene's page: Tone, Bell (0): two to the left -> Mallet (2, round past Harp), and one right -> Harp (3)
+spin K3 -2
+expect knob2 2
+spin K3 1
+expect knob2 3
+# Activity (a number): stops at 0
+spin K2 -40
+expect knob1 0
+# Nature: the Water's Type Deep (5): +5 -> White (3, round past Rain and Off); -1 -> Brook (2). The Wind's Type Soft (0): +2 -> Insects (3, past Breeze: Leaves went); +1 -> Soft (0)
+tap SEL
+tap SEL
+spin K4 5
+expect knob9 3
+spin K4 -1
+expect knob9 2
+spin K2 2
+expect knob8 3
+spin K2 1
+expect knob8 0

@@ -1,0 +1,274 @@
+# the FX mode (LFO): each scene's effects on the card, six pages (Verb, Tail, Delay, Chorus, Color, Drift); FX the
+# page before, SEL the next; LFO again or EDIT put it away; PRESETS turns the pages too. The reverb's kind (Plate,
+# Room, Hall, Cloud, Shimmer) and the delay's (Wide, Ping-pong, Tape, Mono) on their pages' first knob. Each scene its
+# own, kept across a power-off; at their defaults the sound as it was (the plate; the delay and the chorus off)
+wait 800
+expect fxm 0
+expect ledLFO 1
+expect fx0 50
+expect fx2 100
+expect fmfx1 100
+expect send1 100
+expect fmfx7 0
+expect fmfx12 0
+expect fx22 0
+expect fx23 0
+tap LFO
+expect fxm 1
+expect ledLFO 2
+expect card 0
+expect fxpage 0
+# Reverb: Decay 50 -> 60, Tone 50 -> 30; its kind round the list (Plate, Room, Hall ..)
+spin K3 10
+wait 300
+expect fx0 60
+spin K4 -20
+wait 300
+expect fx1 30
+expect fmfx0 30
+spin K1 2
+wait 300
+expect fx22 2
+expect fmfx13 2
+spin K1 -3
+wait 300
+expect fx22 4
+spin K1 1
+wait 300
+expect fx22 0
+# Delay: its kind (Ping-pong and back); Send 50
+tap SEL
+tap SEL
+expect fxpage 2
+spin K1 1
+wait 300
+expect fx23 1
+expect fmfx14 1
+spin K1 -1
+wait 300
+expect fx23 0
+spin K4 50
+wait 300
+expect fmfx12 50
+# Chorus: Mix 60
+tap SEL
+expect fxpage 3
+spin K3 60
+wait 300
+expect fmfx7 60
+# Tail: Freeze on and off
+tap FX
+tap FX
+expect fxpage 1
+spin K4 1
+wait 300
+expect fx5 1
+expect fmfx4 1
+spin K4 -1
+wait 300
+expect fmfx4 0
+# the sends are the mixer's: the drone's off the reverb
+tap LFO
+tap ENV
+tap SEL
+tap SEL
+expect mxpage 2
+spin K2 -100
+wait 300
+expect send2 0
+tap ENV
+tap LFO
+# Color: Tape 30
+tap SEL
+tap SEL
+tap SEL
+expect fxpage 4
+spin K4 30
+wait 300
+expect fx21 30
+# Drift: Amount 100, Tone wanders round its 30 in the engine, the kept 30 as it is; Amount 0: the engine's 30 again
+tap SEL
+expect fxpage 5
+expect fx24 0
+spin K1 100
+wait 60000
+expect fx24 100
+expect fx1 30
+expect fxdrift >2
+spin K1 -100
+wait 300
+expect fxdrift 0
+expect fmfx0 30
+tap SEL
+expect fxpage 0
+tap FX
+expect fxpage 5
+tap FX
+expect fxpage 4
+shot fx.png
+expect textfit 0
+tap LFO
+expect fxm 0
+expect ledLFO 1
+# each scene its own: the snow at the defaults; back to the sea, the sea's
+spin PRESET 1
+wait 2500
+expect scene 1
+expect fx0 50
+expect send2 100
+expect fmfx7 0
+expect fmfx12 0
+spin PRESET -1
+wait 2500
+expect scene 0
+expect fx0 60
+expect send2 0
+expect fmfx7 60
+expect fmfx12 50
+expect fx21 30
+# kept across a power-off
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect fx0 60
+expect send2 0
+expect fx21 30
+expect fmfx7 60
+# EDIT puts it away (and the other way); a turn of SELECT leaves it open
+tap LFO
+expect fxm 1
+tap EDIT
+expect fxm 0
+expect edit 1
+tap LFO
+expect edit 0
+expect fxm 1
+spin SELECT 1
+expect fxm 1
+tap LFO
+expect fxm 0
+# the rest with the scene stopped, the chorus and the tape off
+midi FC 00 00
+tap LFO
+expect fxpage 0
+tap SEL
+tap SEL
+tap SEL
+spin K3 -100
+tap SEL
+spin K4 -100
+wait 9000
+# Freeze (Tail): a bell's reverb tail 6 s after its note ends: gone, then held when frozen
+tap FX
+tap FX
+tap FX
+expect fxpage 1
+midi 91 48 64
+wait 1000
+midi 81 48 00
+wait 6000
+peakreset
+wait 1000
+expect peak_db_max -65
+midi 91 48 64
+wait 1000
+spin K4 1
+wait 300
+midi 81 48 00
+wait 6000
+peakreset
+wait 1000
+expect peak_db_min -45
+spin K4 -1
+wait 12000
+# the reverb's kinds (each through the wet's dip): a bell's tail 2 .. 3 s after its note ends, the room's under the
+# hall's
+tap FX
+expect fxpage 0
+spin K1 1
+wait 9000
+midi 91 48 64
+wait 500
+midi 81 48 00
+wait 2000
+peakreset
+wait 1000
+expect peak_db_max -70
+spin K1 1
+wait 9000
+midi 91 48 64
+wait 500
+midi 81 48 00
+wait 2000
+peakreset
+wait 1000
+# (the hall's -63 .. -65 as the script's timing falls: well over the room's -70)
+expect peak_db_min -66
+# shimmer at its longest: rings on, never runs away
+spin K1 2
+spin K3 50
+wait 9000
+midi 91 48 64
+wait 500
+midi 81 48 00
+wait 3000
+peakreset
+wait 1000
+expect peak_db_min -60
+wait 20000
+peakreset
+wait 2000
+expect peak_db_max -60
+spin K1 1
+spin K3 -50
+wait 9000
+# Delay: with no reverb (Space 0), a harp's pluck (channel 1) 1.5 .. 2.5 s on: gone without the delay, its echoes
+# (feedback 70) with it, wide, then ping-pong and tape
+spin K2 -100
+tap SEL
+tap SEL
+expect fxpage 2
+spin K4 -100
+spin K3 30
+wait 9000
+midi 90 48 64
+wait 100
+midi 80 48 00
+wait 1500
+peakreset
+wait 1000
+expect peak_db_max -80
+wait 9000
+spin K4 100
+wait 300
+midi 90 48 64
+wait 100
+midi 80 48 00
+wait 1500
+peakreset
+wait 1000
+expect peak_db_min -62
+wait 9000
+spin K1 1
+wait 300
+midi 90 48 64
+wait 100
+midi 80 48 00
+wait 1500
+peakreset
+wait 1000
+expect peak_db_min -62
+wait 9000
+spin K1 1
+wait 300
+midi 90 48 64
+wait 100
+midi 80 48 00
+wait 1500
+peakreset
+wait 1000
+expect peak_db_min -65
+midi FA 00 00
+expect stale 0
+expect race 0

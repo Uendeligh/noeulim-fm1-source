@@ -1,0 +1,164 @@
+# a sequencer's CCs and Program Changes: the same value again is no change (no save:
+# a loop sends it every pass); a changed one waits, as a knob's, for 20 s of quiet, then one save (the journal's: no
+# pause). It filled the journal, then faded the sound for a save every few seconds
+wait 800
+tap PLAY
+wait 25000
+expect save_seq 0
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+midi B1 4A 40
+midi C1 03 00
+wait 2000
+# (CC 74 = 64 is the track as it is; Program 3, Deep Pad, the first time a change)
+expect save_seq 1
+midi B1 4A 00
+wait 2000
+midi B1 4A 09
+wait 2000
+midi B1 4A 12
+wait 2000
+midi B1 4A 1B
+wait 2000
+midi B1 4A 24
+wait 2000
+midi B1 4A 2D
+wait 2000
+midi B1 4A 36
+wait 2000
+midi B1 4A 3F
+wait 2000
+midi B1 4A 48
+wait 2000
+midi B1 4A 51
+wait 2000
+midi B1 4A 5A
+wait 2000
+midi B1 4A 63
+wait 2000
+midi B1 4A 6C
+wait 2000
+midi B1 4A 75
+wait 2000
+midi B1 4A 7E
+wait 2000
+midi B1 4A 07
+wait 2000
+midi B1 4A 10
+wait 2000
+midi B1 4A 19
+wait 2000
+midi B1 4A 22
+wait 2000
+midi B1 4A 2B
+wait 2000
+midi B1 4A 34
+wait 2000
+midi B1 4A 3D
+wait 2000
+midi B1 4A 46
+wait 2000
+midi B1 4A 4F
+wait 2000
+midi B1 4A 58
+wait 2000
+midi B1 4A 61
+wait 2000
+midi B1 4A 6A
+wait 2000
+midi B1 4A 73
+wait 2000
+midi B1 4A 7C
+wait 2000
+midi B1 4A 05
+wait 2000
+expect save_seq 1
+wait 21000
+expect save_seq 2
+expect stale 0
+expect race 0

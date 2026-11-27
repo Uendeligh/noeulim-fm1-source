@@ -1,0 +1,48 @@
+# the testing builds' settings to measure with (ui.c amb_test_set, tools/fm1_loadtest.py): CC 118 on channel 16, its
+# low two bits the effects (1 dry, 2 heavy: Shimmer, the delay and the chorus at 60), the next two the sounds (1 the
+# scene's own, 2 High, Accent and Play Modal Metal); 0 all back as they were; never saved (no autosave meanwhile)
+wait 800
+tap PLAY
+wait 300
+expect fx22 0
+expect fx17 0
+expect fx12 0
+expect tsound1 0
+# heavy effects + Metal (2 + 2 x 4 = 10)
+midi BF 77 7E
+midi BF 76 0A
+wait 300
+expect fx22 4
+expect fx17 60
+expect fx12 60
+expect tsound1 11
+expect tsound2 0
+expect tsound3 11
+expect part1 203
+wait 25000
+expect save_seq 0
+# heavy + Phase (2 + 3 x 4 = 14): High Glint, Accent Halo, Play Veil
+midi BF 76 0E
+wait 300
+expect tsound1 34
+expect tsound2 0
+expect tsound3 32
+expect tsound5 33
+# dry + the scene's own (1 + 1 x 4 = 5): from the saved ones, not from the heavy
+midi BF 76 05
+wait 300
+expect fx22 0
+expect fx17 0
+expect tsound1 0
+# back
+midi BF 76 00
+wait 25000
+expect fx22 0
+expect fx17 0
+expect fx12 0
+expect tsound1 0
+expect tsound3 0
+expect save_seq 0
+expect dirty 0
+expect stale 0
+expect race 0

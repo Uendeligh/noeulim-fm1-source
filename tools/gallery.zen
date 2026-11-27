@@ -1,0 +1,41 @@
+# the gallery (tools/site_gallery.sh): the six scenes and the whole screens, from the host simulator
+wait 8000
+expect scene 0
+shot sea.png
+spin PRESET 1
+wait 8000
+expect scene 1
+shot snow.png
+spin PRESET 1
+wait 8000
+expect scene 2
+shot aurora.png
+spin PRESET 1
+wait 8000
+expect scene 3
+shot rain.png
+spin PRESET 1
+wait 8000
+expect scene 4
+shot willow.png
+spin PRESET 1
+wait 8000
+expect scene 5
+shot grove.png
+tap ENV
+wait 800
+shot mixer.png
+tap ENV
+tap LFO
+wait 800
+shot effects.png
+tap LFO
+tap EDIT
+wait 800
+shot track.png
+tap EDIT
+tap GLO
+tap SEL
+expect mpage 1
+wait 1800
+shot midi-in.png

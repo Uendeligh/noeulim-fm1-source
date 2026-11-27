@@ -1,0 +1,32 @@
+# (after AMB-1) the drone breathes (three voices, each on its own cycle, now and then one sits a breath
+# out), the notes rest now and then, Melody: Loops chooses the notes, and the arc swings the whole slowly
+wait 800
+expect scene 0
+wait 60000
+expect breaths >9
+expect drones >0
+wait 540000
+expect quiets >0
+# a rest is 8-18 s: never much more than half a minute with no note in ten minutes (a rest and a slow phrase's wait,
+# or a lull of the sea's: the draws alone move it 22..34 s, 2026-11-02, a draw more or less at a chord's move)
+expect notegap <36
+expect sits >0
+expect drones >0
+# Phrase (the Tempo page's K4) to Loops: the scene's notes from the four loops
+expect knob14 0
+expect knob15 50
+tap FX
+spin K4 1
+expect knob14 1
+wait 120000
+expect loopnotes >5
+# Tide (Music, K4) to 0: the tide flat
+tap FX
+tap FX
+spin K4 -100
+expect knob15 0
+wait 2000
+expect arc 0
+expect stale 0
+expect race 0
+expect textfit 0

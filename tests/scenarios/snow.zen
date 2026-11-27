@@ -1,0 +1,154 @@
+# Snowfield, NOEULIM's second scene: PRESETS from the sea (it boots into the sea); its knobs'
+# names and values fit the bar
+wait 6800
+expect scene 0
+# the sea's notes louder first (Mix: Notes), its water sounding (the wait: the press the card no longer needs, the
+# same pictures after)
+tap SEL
+wait 80
+spin K1 100
+wait 100
+expect knob4 100
+expect plevel4 100
+expect bedlevel1 >0
+spin PRESET 1
+wait 2500
+expect scene 1
+expect textfit 0
+# its own sound: the flakes on the Mallet and a clump's bell (both unlike the sea's), the drone and a clump's swell
+# (the sea's patches too), every part at its own Notes (not the sea's 100), the wind modulated by Gusts (10 + 30 x
+# 2/5), no water, no rain
+expect part1 104
+expect part2 204
+expect part3 202
+expect part4 102
+expect part5 102
+expect plevel1 55
+expect plevel4 55
+expect plevel5 55
+expect bedmod0 22
+expect bedmod1 10
+expect bedlevel1 0
+expect bedlevel2 0
+shot snow-first.png
+# the sound: flakes settle and become notes where they settle, a clump falls from a bough as a low bell; a white
+# key settles a flake and plays its note
+wav snow.wav
+wait 60000
+expect snflakes >30
+expect snclumps >0
+expect heavies >0
+expect nvoices >0
+expect breaths >6
+# sparse, as the sea (~27 a minute), but the flakes heard (the clumps alone are a few)
+expect scnotes <45
+expect scnotes >8
+tapkey w8
+wait 100
+expect snkeys 1
+expect blots >0
+expect fbmax <198
+wavstop
+expect peak_db_max -0.1
+# the moods (ALGORITHM; 30 s to glide there): the snow falling, its scale, the sky greying with it
+spin ALGO 1
+wait 31000
+expect knob0 1
+expect scalenow 0
+expect snveil >70
+shot snow-snowfall.png
+spin ALGO 1
+wait 31000
+expect scalenow 2
+shot snow-bluehour.png
+spin ALGO 1
+wait 31000
+expect scalenow 2
+expect snveil >95
+shot snow-blizzard.png
+spin ALGO 1
+wait 31000
+expect knob0 4
+expect scalenow 1
+expect snveil <15
+shot snow-starlit.png
+# new pictures: each its own moon, left unpainted in the night's wash (drawn, over the sky)
+hold PLAY
+wait 3000
+expect snmoonseen >60
+expect fbmax <198
+shot snow-regrow-1.png
+hold PLAY
+wait 3000
+expect snmoonseen >60
+shot snow-regrow-2.png
+# Natural again: the day goes round, the scale follows the light (night: gyemyeon's; within a minute)
+spin ALGO 1
+wait 1000
+expect knob0 0
+dayat 0.25
+wait 2000
+expect snsunlit >150
+shot snow-noon.png
+# the sun low, behind the mountains and the spruces, never drawn over them (new pictures)
+dayat 0.48
+wait 300
+expect snsunover 0
+hold PLAY
+wait 3000
+expect snsunover 0
+hold PLAY
+wait 3000
+expect snsunover 0
+hold PLAY
+wait 3000
+expect snsunover 0
+dayat 0.505
+wait 300
+expect snsunover 0
+dayat 0.75
+wait 61000
+expect scalenow 2
+# (midnight: the moon at its highest, its light round it inside the picture's top)
+shot snow-midnight.png
+# a new picture: the snow goes on (the flakes counted from just before it)
+expect snflakes >-1
+hold PLAY
+wait 8000
+expect snflakes >5
+# (a turn marks the mood tweaked: last) the water: off as made, a brook when asked for (Nature: Water is), off again
+expect bedlevel1 0
+tap SEL
+tap SEL
+wait 80
+spin K4 1
+wait 100
+expect knob9 1
+expect bedlevel1 30
+spin K4 -1
+wait 100
+expect knob9 0
+expect bedlevel1 0
+# its knobs are kept in its own place: a save and a reboot, and it starts in the snow again (Music: Gusts)
+tap SEL
+spin K2 100
+wait 100
+expect knob13 100
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect scene 1
+expect knob13 100
+# back to the sea: the sea's own knobs and sound, nothing of the snow left
+spin PRESET -1
+wait 2500
+expect scene 0
+expect knob1 30
+expect part5 102
+expect bedmod0 10
+expect plevel5 100
+expect bedlevel1 >0
+# only what changed is sent to the screen; the screen as sent always matches the frame as drawn
+expect stale 0
+expect race 0

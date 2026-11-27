@@ -1,0 +1,35 @@
+# a scene: HOME held does nothing (NOEULIM has no instrument mode: the hold is kept free); the scene sounds by
+# itself; the keys and knobs are the scene's; GLO opens the global menu; the scene survives a save and a reboot
+wait 500
+# boots into the scene; HOME held: still the scene
+press HOME
+wait 800
+release HOME
+wait 50
+# the scene sounds by itself; a white key lights a glint and plays its note
+wait 6300
+expect scene 0
+shot sea-painterly.png
+expect nvoices >1
+expect peak_db_max >-80
+tapkey w8
+wait 400
+expect seakeys 1
+tap GLO
+wait 1500
+tap GLO
+tap SAVE
+wait 2000
+reboot
+wait 1500
+# the last scene comes back at power-on
+expect scene 0
+shot sea-reboot.png
+press HOME
+wait 800
+release HOME
+wait 2500
+expect scene 0
+# only what changed is sent to the screen; the screen as sent always matches the frame as drawn
+expect stale 0
+expect race 0

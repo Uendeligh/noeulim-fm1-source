@@ -1,0 +1,57 @@
+# NOEULIM's engines besides FM (fumi.h FM_ENG_*, eng.c) in the app: the sea's four tracks on them by Program Change
+# (7..13: Wood .. Analog), they sound, not too loud, within the voices; the track mode's FM page named after the
+# engine, the Modal's Hits; the Play track on the Analog; stopped, every voice ends
+wait 800
+# High Wood (slot 200 + 0), Drone Wind (+ 4), Accent Metal (+ 3), Low Choir (+ 5)
+midi C1 07 00
+midi C2 0B 00
+midi C3 0A 00
+midi C4 0C 00
+wait 100
+expect part1 200
+expect part2 204
+expect part3 203
+expect part4 205
+expect tsound1 8
+expect tsound2 12
+expect tsound3 11
+expect tsound4 13
+peakreset
+wav engine.wav
+wait 60000
+wavstop
+expect peak_db_min -40
+expect peak_db_max -1
+expect nvoices <13
+# the track mode: the High's FM page is the Modal's (Material, Ring, Bright, Hits); Hits 4 (shown 3: One, 2, 3, 4 ..),
+# Material to Wood 1 (shown 0)
+tap EDIT
+expect edit 1
+expect etrack 0
+tap SEL
+tap SEL
+expect tpage 2
+spin K4 3
+expect tr0_2 3
+spin K1 -40
+expect tr0_0 0
+wait 3000
+shot engine-track.png
+expect textfit 0
+tap EDIT
+expect edit 0
+# the Play track (MIDI channel 1) on the Analog (Program Change 13): a note sounds
+midi C0 0D 00
+wait 100
+expect part6 206
+midi 90 3C 64
+wait 600
+expect nvoices >0
+midi 80 3C 00
+# stopped: the scene's notes, drones and all, let go and end
+tap PLAY
+wait 20000
+expect stopped 1
+expect nvoices 0
+expect stale 0
+expect race 0

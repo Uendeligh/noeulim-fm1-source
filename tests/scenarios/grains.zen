@@ -1,0 +1,48 @@
+# the delay's fifth kind, Grains: pieces of the delay's own line played over each other.
+# Size on Time's knob, Density on Feedback's, kept and read as they were. grbad: a head that crossed the writing (a
+# click); grains: pieces begun so far. Off with Mix at 0, once the line has died away
+wait 800
+expect grains 0
+tap LFO
+tap SEL
+tap SEL
+expect fxpage 2
+spin K1 4
+wait 300
+expect fx23 4
+expect fmfx14 4
+spin K4 60
+wait 100
+midi 90 45 70
+wav grains.wav
+wait 6000
+expect grains >0
+expect dlon 1
+expect grbad 0
+expect peak_db_max <0
+# the shortest and thinnest
+spin K2 -100
+spin K3 -100
+wait 3000
+expect grbad 0
+# the longest and thickest, a key's octaves
+spin K2 100
+spin K3 100
+wait 8000
+expect grbad 0
+wavstop
+midi 80 45 00
+shot grains-page.png
+expect textfit 0
+# round the list: the kind after Grains is Wide
+spin K1 1
+wait 300
+expect fx23 0
+spin K1 -1
+wait 300
+expect fx23 4
+# Mix at 0: it dies away and stops
+spin K4 -60
+wait 30000
+expect dlon 0
+tap LFO

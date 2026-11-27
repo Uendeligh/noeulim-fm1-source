@@ -1,0 +1,23 @@
+# the testing builds' readout over MIDI (ui.c hud_report, tools/fm1_loadtest.py): CC 119 127 on channel 16 turns it
+# on (the peaks cleared), then once a second channel 16's CC 20 the CPU now, 21 its peak, 22 MX, 23 / 24 the xruns,
+# 25 the voices, 26 the frames a second, 27 the saves; CC 119 0 stops it. (The host's CPU reads 0: its numbers are
+# what the host has, the sending is what is tried)
+wait 800
+expect cc16_26 -1
+midi BF 77 7F
+wait 2500
+expect cc16_23 0
+expect cc16_24 0
+expect cc16_26 >40
+expect cc16_25 >0
+expect cc16_19 0
+# CC 114 (the panel open: 119 126) the scene, as PRESETS; CC 19 reports it
+midi BF 77 7E
+midi BF 72 02
+wait 1500
+expect scene 2
+expect cc16_19 2
+midi BF 77 00
+wait 1500
+expect stale 0
+expect race 0

@@ -1,0 +1,96 @@
+# Noeulim licensing
+
+Noeulim is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text
+in `LICENSE`). It is built on ZEN-1, which is built on FuMi-1, which is built on FoMni and Felucca's platform layer (through X0X), and
+keeps their license. If you distribute NOEULIM, or firmware derived from it, you must give your recipients its
+complete corresponding source under the same license.
+
+## Where the code comes from
+
+| What | Origin | License |
+| --- | --- | --- |
+| Platform: `firmware/hal/`, `firmware/loader/`, `firmware/src/{libc,lcd,gfx,usb,storage,ota,midi_uart}.c`, `tools/` (build, package, install, rescue, fonts), `web/fm1*.js`, `tests/{ota,ldr,storage}_test.c`, `tests/install_test.py` | [Felucca](https://github.com/hugelton/Felucca), Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments, as changed for [X0X](https://github.com/charlesvestal/fm1-x0x) and [FoMni](https://github.com/charlesvestal/fm1-omnichord) | GPL-3.0-only |
+| `firmware/src/app/{panel,plat_fm1,main_fm1}.c`, `plat.h`, `host/zen_host.c`, `web/emu/` (the worklet, the page, the device clock driven by its audio), `tests/host/{fastmath,encoder,uac,trs}_test.c` | FoMni (from X0X, from Felucca's `panel.c`, `main.c`, `audio.c`), adapted | GPL-3.0-only |
+| `firmware/src/dsp/reverb.c`: Dattorro's plate | FoMni's `omni.c` (Charles Vestal) | GPL-3.0-only |
+| `firmware/src/dsp/fm6_core.c`: the 6-operator FM synthesis, msfa (Dexed) ported to integer C | Felucca's port of msfa, Copyright 2012 Google Inc., 2016–2025 Pascal Gauthier; only msfa is used (Dexed itself is GPL-3.0) | Apache-2.0 (`LICENSES/Apache-2.0-msfa.txt`) |
+| `firmware/src/dsp/fm6_patch.c` (patch formats), `tools/gen_fm6_tables.py` and the generated `fm6_tables.h`, the helpers in `tools/fumi_patches.py` | Felucca's `eng_fm6.c`, `tools/gen_tables.py`, `tools/gen_fm6_patches.py` | GPL-3.0-only |
+| `firmware/src/dsp/fastmath.h` | Felucca, via FoMni | GPL-3.0-only |
+| The pitch core, the instrument (`firmware/src/dsp/{tuning,smooth,bend,fumi}.*`, `fumi_patches.h`), `tools/{fumi_patches,check_no_double}.py`, `tools/guard_platform.sh` | [FuMi-1](https://github.com/cartesive/fumi-1) | GPL-3.0-only |
+| Everything else: the conductor, the renderer and UI (`firmware/src/app/`; ZEN-1's own three scenes went in NOEULIM; ZEN-1's repository has them), the nature beds (`firmware/src/dsp/bed.c`, `zen_*.h`), `tools/zen_*`, the site and guide (`web/site/`), `tests/`, `docs/` | ZEN-1 | GPL-3.0-only |
+| NOEULIM 작업 파일(`scripts/env.sh`, `tools/ref_measure.py`, `docs/`의 한국어 문서) | NOEULIM, Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 2단계 변경(2026-10-27): 이름 NOEULIM·식별 번호 `FM-1_971`·USB 이름(`app.h` `APP_NAME`, `usb.c` `STR2`, `tools/build.py`), 고토 모드·한자·오디션 벤치 제거(`ui.c`), 커뮤니티 패치 제거와 저장 형식 4(`tools/fumi_patches.py`, `project.c`), 음계·조율 기본값(`tuning.c`), GLO 비움, Open Sans(`tools/gen_font.py`) | NOEULIM, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 3단계: 첫 장면 노을 바다(`firmware/src/app/scene_sea.c`, `tests/scenarios/sea.zen`; 3판 노을 테마의 빛길·너울·반짝임 아이디어, 그림·세계는 새로) | NOEULIM, Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 3단계 정리(2026-10-27): ZEN-1 장면 3개(`scene_sakura.c`·`scene_koi.c`·`scene_hotaru.c`)와 그 장면만 쓰던 녹음 5개(`assets/sounds/` 개구리·휘파람새·두드림·부엉이 둘)·엔진의 한 번 울리는 소리·장면 패치 3개·FuMi 패치 5개 지움(ZEN-1 저장소에 있음), 작은 글씨 11px, 시험 대본을 노을 바다로. 바꾼 파일: `firmware/src/app/`(`app.h`, `conductor.c`, `scene_sea.c`, `ui.c`), `firmware/src/dsp/`(`bed.c`, `fumi.c`, `fumi.h`, `fumi_patch_ids.h`, `fumi_patches.h`, `zen_patches.h`, `zen_samples.h`), `host/zen_host.c`, `tests/host/zen_test.c`, `tests/scenarios/`, `tools/`(`fumi_patches.py`, `gen_font.py`, `zen_patches.py`, `zen_samples.py`, `zen_voicing.c`), `assets/images/README.md`, `assets/sounds/README.md` | NOEULIM, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 4단계: 장면 2 설원(`firmware/src/app/scene_snow.c`, `tests/scenarios/snow.zen`; 그림·세계·소리는 새로), 두 장면이 함께 쓰는 그림 도우미(`scene.h` `sc_smooth`·`sc_hash`·`sc_oval_sky`), 장면 목록·환영 카드(`ui.c`), 시험기 기대값(`host/zen_host.c`), 바닥 소리 세기 기록(`fumi.c`·`fumi.h`) | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM 수묵 스타일(2026-10-28): 두 장면의 그림을 먹과 종이로 다시(`scene_sea.c`·`scene_snow.c`의 팔레트·배경·그리기), 공유 먹 도우미(`scene.h`: 잡음, 종이결, 먹 겹치기, 바림, 붓 획, 먹 번짐, 붓으로 칠한 해, 칠하지 않고 남긴 달), 시험기의 달 검사(`host/zen_host.c`, `tests/scenarios/`). ZEN-1의 달 지도(NASA, `zen_moon.h`·`tools/zen_moon.py`·`assets/images/`)는 쓰는 곳이 없어 지움(ZEN-1 저장소에 있음) | NOEULIM, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 4단계 장면 3 오로라(2026-10-28): `firmware/src/app/scene_aurora.c`, `tests/scenarios/aurora.zen`(그림·세계·소리는 새로), `ui.c` `SCENES[]`, 시험기 검사값(`host/zen_host.c`), 전나무 그리기를 공유로(`scene.h` `sc_spruce`), 달을 한 번만 계산하는 도장(`sc_moon_stamp`), 화면 전송의 블록 해시를 한 번 더 섞음(`render8.c` `r8_mix32`: 팔레트가 조금 흐를 때 바뀐 블록을 놓치던 것) | NOEULIM, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 장면 시계(2026-10-28): `firmware/src/app/sc_clock.h`·`tests/host/sc_clock_test.c`(새로: 며칠 켜 두어도 멈추지 않는 장면 시계, 22시간마다 되감음), 세 장면이 그것을 씀(`scene.h`, `scene_sea.c`·`scene_snow.c`·`scene_aurora.c`), 오로라 커튼·설원 날리는 눈은 속도를 더해 감(노브·돌풍이 바뀌면 튀던 것), 시험기 `age`·`aujump`(`host/zen_host.c`, `tests/scenarios/`, `tests/run_tests.sh`) | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM MIDI(2026-10-28): 입력 채널 2~6 → 장면 파트, 트랜스포트, GLO = MIDI 출력(`ui.c`, `conductor.c` `cd_hold`), 장면 음 MIDI 출력·노트 끄기 추적·바닥 소리 멈춤(`fumi.c`·`fumi.h`·`bed.c`), 시험기 검사값(`host/zen_host.c`, `tests/scenarios/midi.zen`·`screen.zen`); 문서 `docs/사용설명서.md`(새로) | NOEULIM, Copyright (C) 2026 Uendeligh (새 문서) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM 실기 피드백(2026-10-28~31): 트랙 모드(`fumi.c`·`fumi.h` 트랙 기록 `FM_TR_*`·Play 파트, `ui.c` `amb_tr`, `conductor.c` `cd_notes`, `app.h` `trk`·`play`, `project.c` 읽기 사본 줄임, 장면 셋의 `sc_key_pic`, `tests/scenarios/track.zen` 새로, `docs/img/track-mode.png`)·리버브 종류(`reverb.c` `plate_kind`, Shimmer)·딜레이 종류(`fx.c`)·이펙트 에디터(`fx.c` 새로: 코러스·딜레이, `reverb.c` 감쇠·어둡기·흔들림·얼리기, `fumi.c` 트랙별 보내기, `ui.c` `amb_fx`, `app.h` `fx`, `project.c` 일지 기록 1024 B, `tests/scenarios/fx.zen`·`journalold.zen` 새로)·EDIT 트랙 악기 다듬기(`fumi.c`·`fumi.h` `fm_part_edit`, `ui.c` `amb_ted`, `app.h` `tedit`, `tests/scenarios/edit.zen` 새로)·FX·SEL 방향·정보 카드 늘 보이기·장면만 보기(`ui.c` `amb_card`, `app.h` `bare`, `tools/gen_font.py`에서 M 글꼴 뺌)·Scale 순서(`ui.c` `AMB_SCALE_AT`)·Sounds 쪽(트랙 악기와 갈래, `ui.c`·`app.h` `tsound`, `tests/scenarios/sounds.zen` 새로)·켜면 멈춤·패널 PLAY 재생/멈춤(길게 새 그림)·트랙 4개 통일·트랙별 MIDI(CC 80/122, 프로그램 체인지)·7음 음계(`tuning.c`·`tuning.h`의 교회 선법과 화성·가락 단음계, `conductor.c`의 `cd_nd`·`cd_span`·`cd_scale_set`), 시험(`tests/host/tuning_test.c`, `tests/scenarios/scales.zen` 새로) | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| `firmware/src/dsp/phys_dsp.c`: the modal resonator (a bank of band-pass SVF modes, the strike and the Dust exciter), for the Modal engine | DaisySP (Source/PhysicalModeling: modalvoice, resonator; Copyright (c) 2020 Electrosmith, Corp, Emilie Gillet; models after Emilie Gillet's Plaits), ported to fixed-point C for Felucca by Leo Kuroshita (@kurogedelic), Hügelton Instruments, via NOEULIM 3 (an earlier, unpublished edition); only the modal part kept, one function out of line (NOEULIM 4) | MIT (the notice in the file's head, `LICENSES/MIT-DaisySP.txt`) |
+| `firmware/src/dsp/eng_dsp.c` (Felucca's fixed-point DSP blocks), `analog.c` (the VA engine: Felucca's ANALOG, GR!MM's SUPERSAW), `formant.c` (the Voice engine: Felucca's VOICE), `eng_tables.h` and `tools/gen_eng_tables.py` (Felucca's `tools/gen_tables.py`, the part these need) | Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments ([Felucca](https://github.com/hugelton/Felucca)); GR!MM changes Copyright (C) 2026 GR!MM; via NOEULIM 3 (an earlier, unpublished edition), on NOEULIM 4's voice state: Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 현 엔진(2026-11-04): `firmware/src/dsp/string.c`(새로, 외부 코드 없음: 카플러스-스트롱 알고리즘을 직접 작성) | NOEULIM, Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 악기 엔진(2026-11-01): `firmware/src/dsp/shard.c`(모달 공명을 두드림, 3판 SHARD)·`air.c`(숨·바람, 3판 AIR) — 3판 때 Uendeligh가 만든 것, `eng.c`(새로: 엔진 틀, 악기 일곱, 계산 예산), `fumi.c`·`fumi.h`(보이스 공용체, 파트 엔진 번호, `eng_budget`), `ui.c`·`app.h`(악기 14개, 트랙 모드의 엔진별 칸), `host/zen_host.c`(글자 맞춤 검사), `tests/host/eng_test.c`·`tests/scenarios/engine.zen`(새로), `tests/scenarios/sounds.zen`, `tests/run_tests.sh` | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일·3판 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM 화면 재편집 도구(2026-11-01): `tools/scene_stats.py`(장면 셋 x 분위기 다섯의 1분 음 수·평균 크기를 재고 기준과 비교), `tests/scene_stats_base.json`(그 기준 값) | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) | GPL-3.0-only |
+| NOEULIM 화면 틀(2026-11-01): 화면을 위 줄 24px·장면 140px·아래 카드 76px로 나눠 보내는 띠 표(`firmware/src/app/render8.c`: `R8_STRIPS`·UI 띠, 픽셀아트 길 지움; 과제 5: 장면 버퍼를 140줄로 줄이고 호스트 시험기에만 경계 바이트를 둠), 위 줄·노브 카드·알림·장면만 보기(`ui.c`; 잠들기·상태 카드·개발 빌드의 보정 화면은 2026-11-01 지움), 장면 셋이 보일 줄(`scene_sea.c`·`scene_snow.c`·`scene_aurora.c`), 16px 글꼴 M(`tools/gen_font.py`), 시험기 검사값(`host/zen_host.c`: 과제 5의 `r8guard`·`r8stray` 포함), `tests/scenarios/ui.zen`(새로)·`screen.zen`·`tests/guardproof.zen`(새로)·`tests/run_tests.sh` | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM 화면 재편집 마무리(2026-11-01): 세 장면을 240×140에 다시 배치(`scene_sea.c`·`scene_snow.c`·`scene_aurora.c`, `scene.h`), 트랙 모드 가독성(칸 이름 13px·값 16px·굵은 위치 막대, `ui.c`), 다크 모드와 GLO 글로벌 메뉴 다섯 쪽(Screen·Status·Ports·Channels·Receive: `ui.c` `AMB_THEME`·`amb_menu_*`, `app.h`·`project.c` 저장 6바이트), MIDI 설정(`ui.c` `midi_in`, `plat.h`·`plat_fm1.c`·`main_fm1.c`의 입력 출처 표시 `mi_trs`·`plat_midi_thru`, `fumi.c`·`fumi.h`의 `fm_midi_map`), 시험기(`host/zen_host.c`), 새 시험 대본 `tests/scenarios/midiset.zen`·`tests/scenarios/ui.zen`·`tests/guardproof.zen`, 고친 대본(`ambient.zen`·`aurora.zen`·`midi.zen`·`screen.zen`·`sea.zen`·`snow.zen`), `tests/run_tests.sh`, `tools/scene_stats.py`·`tests/scene_stats_base.json`(과제 0). 문서 `docs/사용설명서.md` 갱신 | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM tessera 참고(2026-11-02): 보이스 계산을 램에서(`tools/build.py` `FM_RAM`·`elf_rename`, `fumi.c` `FM_FAR`; Tessera의 resident audio 아이디어, 코드는 새로), 이펙트 떠돌기(2026-11-03, `ui.c` `amb_drift_tick`, Tessera ORGANIC 아이디어, 코드는 새로), 모달의 다 울린 모드 지우기(`phys_dsp.c`, Tessera `phys_dsp.c` `px_modes_bound`의 판정을 옮김: 그 파일은 MIT), 지휘자 모티프 돌아오기·루프 변형(`conductor.c`, Tessera의 GRAVITY·SERIAL 아이디어, 코드는 새로), 음계 넷(`tuning.c` `TN_SCALE_C`: 배음열·순정·슬렌드로·펠로그, 값은 공개된 음정 자료) | NOEULIM, Copyright (C) 2026 Uendeligh; 아이디어 Tessera (Theo Dainis, GPL-3.0-only, <https://github.com/Rastapopolix/tessera>) | GPL-3.0-only |
+| NOEULIM 넷째 장면 비 오는 산골(2026-11-08): `firmware/src/app/scene_rain.c`, `tests/scenarios/rain.zen`(새로), `ui.c` `SCENES[]`, 소나무 그리기를 공유로(`scene.h` `sc_pine`, `scene_sea.c`), 시험기 검사값(`host/zen_host.c`), `tests/scenarios/sea.zen`, `tools/scene_stats.py`·`tests/scene_stats_base.json` | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM MIDI 출력 단순화(2026-11-09: GLO MIDI Out 쪽, 파트별 출력 채널): `firmware/src/app/ui.c`·`app.h`·`project.c`·`conductor.c`, `firmware/src/dsp/fumi.c`·`fumi.h`, `host/zen_host.c`, MIDI 시험 대본 | Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 여섯째 장면 대숲(2026-11-09, 이정 「풍죽도」의 소재만 빌림, 옛 그림; 참고 영상은 생각만): `firmware/src/app/scene_bamboo.c`, `tests/scenarios/bamboo.zen`(새로), `ui.c` `SCENES[]`, 시험기 검사값(`host/zen_host.c`), 장면을 넘기는 대본 여섯, `tools/scene_stats.py`·`tests/scene_stats_base.json` | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM 저장 공간 2KB(2026-11-08): `firmware/src/app/project.c`(2048 B 기록 `KbJ3`, 형식 5 → 6 옮기기 `project_upgrade`), `app.h`(장면 칸 6개), `ui.c`, 시험기 `host/zen_host.c`(`jrlen`·`jrold`가 형식 5로, `poke5`), `tests/scenarios/journal5.zen`(새로) 외 저장 시험 기다림 | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM 다섯째 장면 봄 버들(2026-11-08, 김홍도 「마상청앵도」의 소재만 빌림, 옛 그림): `firmware/src/app/scene_willow.c`, `tests/scenarios/willow.zen`(새로), `ui.c` `SCENES[]`, 시험기 검사값과 모티프 검사 평균(`host/zen_host.c`), `sea.zen`·`rain.zen`·`journal5.zen`, `tools/scene_stats.py`·`tests/scene_stats_base.json` | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM 장면별 악기 편성(2026-11-08): 새 악기 넷(`firmware/src/dsp/eng.c` `ENG_SND`, `fumi.h` `FM_ES_*`), 악기 목록(`ui.c`), 장면 다섯의 악기(`scene_*.c`), 시험(`tests/host/eng_test.c`, `tests/scenarios/`), 통계 기준 | NOEULIM, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 단순 파형(2026-11-08): `firmware/src/dsp/analog.c`에 사인파·삼각파(`WAVE_SINE`·`WAVE_TRI`), 악기 넷(`eng.c`·`fumi.h`·`ui.c`), 노을 바다·오로라 편성, 시험 | NOEULIM, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 음색 움직임(2026-11-08): `fumi.c`·`fumi.h` `fm_part_tone`, `eng.c` `eng_params`의 움직임, `analog.c` 2배음, `scene.h` `sc_tone`, 장면 다섯, `ui.c`, 시험(`tests/host/eng_test.c`, `tests/scenarios/tone.zen` 새로, `host/zen_host.c`) | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM 시험 악기 둘(2026-11-14): FM 패치 Warm Tine(`tools/zen_patches.py`에 연산자 값으로 적은 우리 패치), Analog Soft Bass(`eng.c` `ENG_SND` 한 줄) | Uendeligh | GPL-3.0-only | 새로 씀, 외부 자료 없음 |
+| NOEULIM 악기 넷(2026-11-10): FM 패치 Chime·Organ(`tools/zen_patches.py`에 연산자 값으로 적은 우리 패치 → `firmware/src/dsp/zen_patches.h`), String Komun·Analog Reed(`eng.c` `ENG_SND`, `fumi.h`), 악기 목록(`ui.c`), 시험 | NOEULIM, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 위상 왜곡 엔진(2026-11-10): `firmware/src/dsp/phase.c` = 3판(공개하지 않은 이전 판) `phase.c`(Felucca의 PHASE 엔진, CrispyZebra의 오실레이터를 옮긴 것, GR!MM이 다듬음)를 `eng.c`의 보이스 상태로 옮김, 악기 셋·치는 소리의 휨 엔벨로프(`eng.c`), 화면(`ui.c`), 빌드(`tools/build.py` `FM_RAM`), 시험 | Leo Kuroshita(Hügelton Instruments), GR!MM, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM USB 식별 정보(2026-11-10): 제품 번호·판 번호·일련번호(`firmware/src/main.c`, `firmware/src/app/main_fm1.c`, `firmware/src/usb.c`의 고리 3줄) | NOEULIM, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 공개 준비(2026-11-12): USB 제품 이름 `NOEULIM`·판 번호(`firmware/src/usb.c` `STR2`, `main.c`), 생성 헤더의 SPDX 줄(`tools/` 생성 도구 다섯), `tools/guard_platform.sh`·`tools/fm1_loadtest.py`, 문서 | NOEULIM, Copyright (C) 2026 Uendeligh (새 파일) · Portions Copyright (C) 2026 Uendeligh (나머지) | GPL-3.0-only |
+| NOEULIM 화면 모양(2026-11-13): ZEN-1의 카드 문법(크림색 판·알약 탭·두 색 알림·환영 카드)을 걷어냄: `firmware/src/app/ui.c`(색 표, 상자 없는 칸, 쪽 눈금, 한 색 알림 줄, 조작표, 뮤트 칸, 알림 문구), `main_fm1.c`(알림 문구 둘), `docs/사용설명서.md` | NOEULIM, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| NOEULIM 실기 자동 시험(2026-11-14~15): 개발 빌드에만 들어가는 임시 시험 세션(`firmware/src/app/ui.c` `amb_auto_*`, 배포판에서는 빠짐), `tools/fm1_loadtest.py --auto`, `host/zen_host.c`의 스냅샷 검사, `tests/loadtest_auto_test.py`·`tests/scenarios/autotest.zen`(새로) | NOEULIM, Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| 새 FM-1의 플래시 칩 UC25HQ80(`0xB36014`)도 받아들임(2026-11-17, `firmware/src/app/main_fm1.c` 한 줄): Felucca 1.8.2 커밋 `f4cbb6a`(hugelton/Felucca, GPL-3.0)의 같은 고침 | Felucca (hugelton), 적용 NOEULIM | GPL-3.0-only |
+| review4 고침(2026-11-17): 저장이 실패하면 자동 저장이 기다렸다 멈춤(`ui.c` `amb_save_failed`), 저널이 마지막 정상 기록의 섹터를 회수하지 않음(`project.c` `jr.last`), 배포판 시험 기능 차단(`app.h`, `tools/build.py`), 시험기 `flashfail`·`savefades`와 `tests/scenarios/savefail.zen`(새로), 배포판 구성 시험(`tests/run_tests.sh`), 페이지 도구의 저장소 주소(`tools/make_pages.py`), 갤러리 여섯 장면(`tools/gallery.zen`) | NOEULIM, Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| 홈페이지 배경 `web/site/inkfield.js`(2026-11-24): 쇼릴 그림에서 자리를 뽑은 먹 방울, 자체 작성 | NOEULIM, Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+| 출처 표기 보완(2026-11-25, 주석만): `shard.c`의 출력 부드럽게 줄이기(`a > 24000`)는 Felucca `eng_phys.c`(GR!MM `phys.c`를 거침), 장면 여섯의 틀(노브 표·건반·작은 반복문)은 ZEN-1 장면에서 | Leo Kuroshita(Hügelton Instruments), GR!MM, ZEN-1, Portions Copyright (C) 2026 Uendeligh | GPL-3.0-only |
+
+## Third-party material
+
+| What | License | Where |
+| --- | --- | --- |
+| Open Sans 1.10 (Steve Matteson; Google), the UI face, Regular and Light (NOEULIM, in place of ZEN-1's OFL fonts) | Apache-2.0 | `assets/fonts/OpenSans-*.ttf`, `LICENSES/Apache-2.0-OpenSans.txt` |
+| Nature recordings from Freesound (BurghRecords, Anya_Media, Defelozedd94) | CC0 | `assets/sounds/` (sources in its README), coded into `firmware/src/dsp/zen_samples.h` |
+| JieLi AC79 SDK first-stage loader and configuration data in the firmware package | [Apache-2.0 from the SDK root](LICENSES/Apache-2.0-JieLi.txt) | [Pinned vendor tree](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK/tree/d179b4484759423312073f5fbb232501aa491047/cpu/wl82/tools) |
+| Website panel illustration (`web/site/field/instrument.webp`) | GPL-3.0-only | Screenshot of the programmable SVG panel in `web/emu/index.html`, adapted from [FoMni](https://github.com/charlesvestal/fm1-fomni/blob/b81eb6b661c35948ec2d1059664d4e5790999305/web/emu/index.html), with Noeulim's LCD output |
+
+### JieLi package inputs
+
+Tag `AC79NN_SDK_V1.2.1_2023-12-13` points to commit `d179b4484759423312073f5fbb232501aa491047`. The packager embeds the following vendor files from `cpu/wl82/tools/` as separate flash entries alongside the compiled application.
+
+| Vendor file | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `uboot.boot` | 14536 | `4e3b4c220dc96641cb5a723f41e68ce41d5261ae9434bb33fbd7f2c59976ded4` |
+| `cfg_tool.bin` | 383 | `276579954f076886a6a7694f65dc71c034a63a2c204b76749065c0ac7b010d1b` |
+| `cfg/eq_cfg_hw.bin` | 655 | `41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d` |
+
+The pinned tree supplies a prebuilt first-stage loader. Matching buildable loader source and file-specific license statements for these three inputs have not been identified. The two files named `NOTICE` belong to the SDK's uC-HTTPc network library, which the packager does not import. The SDK root and the selected tools directories contain no `NOTICE` file. [Vendor license at the pinned commit](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK/blob/d179b4484759423312073f5fbb232501aa491047/LICENSE)
+
+## What is deliberately not here
+
+- No Yamaha DX7 factory patch data, and no community patches: FuMi's own patches (`tools/fumi_patches.py`) and
+  ZEN-1's (`tools/zen_patches.py`) are written as operator settings. (NOEULIM removed the eight community patches
+  ZEN-1 kept among its instruments, with the instrument mode.)
+- No Suiko ST-50 audio. The recordings used to measure the tuning are not included.
+- No M-VAVE firmware files.
+
+## Trademarks
+
+Suiko, 水光トレーナー and ST-50 are names of 水光社 (Suikohsha), used here only to say what inspired FuMi-1, whose instrument NOEULIM keeps (through ZEN-1).
+"Felucca" and "Hügelton Instruments" are names of Hügelton Instruments. "M-VAVE" and "FM-1" are trademarks
+of their respective owners. DX7 is a trademark of Yamaha. NOEULIM is independent firmware; it is not
+affiliated with, endorsed by or supported by any of them.
+
+## Radio
+
+NOEULIM never enables the Bluetooth / Wi-Fi radio of the hardware.

@@ -1,0 +1,144 @@
+# the keys' lights (the global menu's Lights, the Status page's K4): Full (as made: every key dim), Auto (the key of
+# each note MIDI in holds, bright till its note-off: the lowest key F3, others an octave in), Off (none), All (the
+# notes sounding now), High .. Play (one track's: fm_notes_now). The buttons
+# as ever, whatever it is; ENV the mixer, SEQ the answer
+wait 800
+expect ledFX 1
+expect ledENV 1
+expect ledSEQ 1
+expect keylightw4 1
+tap GLO
+wait 300
+tap FX
+wait 300
+expect mpage 4
+spin K4 1
+wait 300
+expect lights 2
+tap GLO
+wait 300
+expect keylightw4 0
+expect ledFX 1
+# C4 on channel 2 (track 1): the C key bright; C6 folded down an octave onto the top C; off: dark again
+midi 91 3C 64
+wait 100
+expect keylightw4 2
+expect keylightw11 0
+midi 91 54 64
+wait 100
+expect keylightw11 2
+midi 81 3C 00
+midi 81 54 00
+wait 100
+expect keylightw4 0
+expect keylightw11 0
+# Off (two steps left: Full, Off; held there): no key, a note in neither; the buttons still
+tap GLO
+wait 300
+spin K4 -1
+spin K4 -1
+wait 300
+expect lights 0
+spin K4 -1
+wait 300
+expect lights 0
+tap GLO
+wait 300
+midi 91 3C 64
+wait 100
+expect keylightw4 0
+midi 81 3C 00
+expect ledFX 1
+# All: the notes sounding now, every track's (the drone's held ones; C4 on track 1)
+tap GLO
+wait 300
+spin K4 1
+spin K4 1
+spin K4 1
+wait 300
+expect lights 3
+tap GLO
+wait 3000
+expect keylit >0
+midi 91 3C 64
+wait 100
+expect keylightw4 2
+# High (track 1's alone): C4 still
+tap GLO
+wait 300
+spin K4 1
+wait 300
+expect lights 4
+tap GLO
+wait 100
+expect keylightw4 2
+midi 81 3C 00
+# Play (the keys' and MIDI channel 1's): none till one plays; let go, dark once it has faded
+tap GLO
+wait 300
+spin K4 1
+spin K4 1
+spin K4 1
+spin K4 1
+wait 300
+expect lights 8
+tap GLO
+wait 3000
+expect keylit 0
+midi 90 3C 64
+wait 100
+expect keylightw4 2
+expect keylit 1
+midi 80 3C 00
+wait 3000
+expect keylit 0
+# Drone: its held notes
+tap GLO
+wait 300
+spin K4 -1
+spin K4 -1
+spin K4 -1
+wait 300
+expect lights 5
+tap GLO
+wait 300
+expect keylit >0
+# Play held at the right end; Full again (four steps left), saved
+tap GLO
+wait 300
+spin K4 1
+spin K4 1
+spin K4 1
+spin K4 1
+wait 300
+expect lights 8
+spin K4 -1
+spin K4 -1
+spin K4 -1
+spin K4 -1
+spin K4 -1
+spin K4 -1
+spin K4 -1
+wait 300
+expect lights 1
+tap GLO
+wait 300
+expect keylightw4 1
+# ENV the mixer, bright when open; SEQ the answer, bright when on
+tap ENV
+wait 100
+expect ledENV 2
+tap ENV
+wait 100
+expect ledENV 1
+tap SEQ
+wait 100
+expect ledSEQ 2
+tap SEQ
+wait 100
+expect ledSEQ 1
+wait 300
+expect lights 1
+expect keylightw4 1
+expect stale 0
+expect race 0

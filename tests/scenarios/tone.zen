@@ -1,0 +1,47 @@
+# the parts' tone moved by the scenes' worlds (fm_part_tone): each scene moves its drone (part 2)
+# and its bass (part 4) with what happens in it; the others stay as their sounds are; a scene leaving puts them back
+wait 800
+expect scene 0
+# the sea at rest: the drone and the bass a little dark; a wave come in opens them
+expect ptone1 0
+expect ptone3 0
+expect ptone5 0
+expect ptone2 -28
+expect ptone4 -20
+wait 40000
+expect seawaves >0
+# the rain (back past the grove and the willow): no rain, the bowed bass shut; a downpour opens it
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+expect scene 3
+tap SEL
+tap SEL
+tap SEL
+spin K1 -100
+wait 3000
+expect knob12 0
+expect ptone4 -48
+expect ptone2 -20
+spin K1 100
+wait 3000
+expect knob12 100
+expect ptone4 >20
+expect ptone2 >0
+# the willow: its gusts move its flute and its hum (none: they rest)
+spin PRESET 1
+wait 2500
+expect scene 4
+tap SEL
+tap SEL
+tap SEL
+spin K2 -100
+wait 3000
+expect knob13 0
+expect ptone2 -28
+expect ptone4 -20
+expect ptone1 0
+expect ptone3 0

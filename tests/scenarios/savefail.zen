@@ -1,0 +1,52 @@
+# A flash that stops taking writes (an unknown chip, a worn one): the autosave must not breathe (fade out, try, fade
+# back) again and again, and a run of failed saves must never reclaim the sector that holds the last good save.
+wait 800
+# 1. Nothing can be written: a few tries far apart, then the autosave rests until the next power-on.
+flashfail 1
+spin K2 20
+wait 100000
+expect savefades <2
+expect dirty 1
+wait 2400000
+expect savefades <4
+wait 3600000
+expect savefades <4
+expect dirty 1
+# 2. A good save, then programs fail (erases still work) through two reclaims: the good save is still the one read.
+flashfail 0
+reboot
+wait 1500
+spin K2 10
+wait 70
+tap SAVE
+wait 2500
+expect dirty 0
+expect knob1 40
+flashfail 2
+spin K2 -5
+wait 70
+tap SAVE
+wait 2500
+tap SAVE
+wait 2500
+tap SAVE
+wait 2500
+tap SAVE
+wait 2500
+tap SAVE
+wait 2500
+tap SAVE
+wait 2500
+tap SAVE
+wait 2500
+tap SAVE
+wait 2500
+tap SAVE
+wait 2500
+tap SAVE
+wait 2500
+expect jr_reclaims >1
+flashfail 0
+reboot
+wait 1500
+expect knob1 40

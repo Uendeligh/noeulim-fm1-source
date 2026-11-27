@@ -1,0 +1,114 @@
+# the demo (HOME held + PLAY on the first screen, ui.c amb_demo_*): playing from the first scene's first mood, every mood of every scene
+# in turn (five minutes each on the FM-1; demoms here), round again; the transport stopped holds it; its turns never
+# saved; off, the other scenes' moods are the player's again
+wait 800
+expect scene 0
+# the player's moods: the sea's second (slot 1), the snow's third (slot 2); saved, then stopped
+spin K1 1
+expect knob0 1
+spin PRESET 1
+wait 2500
+expect scene 1
+spin K1 2
+expect knob0 2
+wait 25000
+expect dirty 0
+expect pmood1 1
+expect pmood2 2
+tap PLAY
+wait 300
+expect stopped 1
+# not from a whole screen (the global menu open): no demo, each button its own (HOME the first screen, PLAY plays);
+# stopped again
+demoms 2000
+tap GLO
+wait 300
+press HOME
+tap PLAY
+release HOME
+wait 300
+expect demo 0
+expect menu 0
+expect stopped 0
+tap PLAY
+wait 300
+expect stopped 1
+# on (HOME held, PLAY): playing, the sea's first mood; neither button's own (no first screen jump, no stop, no new
+# picture, the card kept)
+press HOME
+tap PLAY
+release HOME
+wait 300
+expect demo 1
+expect stopped 0
+expect scene 0
+expect knob0 0
+expect bare 0
+# each mood two seconds, then the next scene's first
+wait 2000
+expect knob0 1
+wait 2000
+expect knob0 2
+wait 6000
+expect scene 1
+expect knob0 0
+# stopped: the demo waits
+tap PLAY
+wait 300
+expect stopped 1
+wait 6000
+expect scene 1
+expect knob0 0
+tap PLAY
+wait 2200
+expect knob0 1
+# not saved: nothing to save, all the way round the six scenes (30 moods) to the sea again
+expect dirty 0
+wait 48800
+expect scene 0
+expect knob0 0
+wait 2000
+expect knob0 1
+wait 8000
+expect scene 1
+wait 9500
+expect scene 2
+expect knob0 0
+expect dirty 0
+# off in the aurora: the sea's and the snow's moods as the player left them; the aurora plays on
+press HOME
+tap PLAY
+release HOME
+wait 300
+expect demo 0
+expect stopped 0
+expect scene 2
+expect pmood1 1
+expect pmood2 2
+wait 6000
+expect scene 2
+# a reset asked for under the demo (SAVE held 3 s): the demo's next turn is its no (another mood under the question)
+demoms 4000
+press HOME
+tap PLAY
+release HOME
+wait 300
+expect demo 1
+press SAVE
+wait 3200
+release SAVE
+expect confirm 1
+wait 1000
+expect confirm 0
+expect demo 1
+# its yes (a new EDIT) ends the demo first: no mood of before comes back over the defaults later
+demoms 60000
+press SAVE
+wait 3200
+release SAVE
+tap EDIT
+wait 300
+expect confirm 0
+expect demo 0
+expect pmood1 0
+expect pmood2 0

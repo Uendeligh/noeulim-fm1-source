@@ -1,0 +1,186 @@
+# Sunset Sea, NOEULIM's first scene: it boots into it (the first in SCENES[]); its knobs' names
+# and values fit the bar
+wait 6800
+expect scene 0
+expect textfit 0
+# the smallest text 11 px (13 px a line): the bar's names and the Key page's values still fit
+expect fontxs 13
+# the sea's wind as the sea has it (its own modulation)
+expect bedmod0 10
+# its parts' levels are its own, whatever the scene before left (the breakers' swell and bowl: Notes)
+expect plevel4 55
+expect plevel5 55
+shot sea-first.png
+# the sound: waves gather in sets and break (a low swell, the sea's own sound rising with each), glints on the light
+# become notes; a white key lights a glint and plays its note
+wav sea.wav
+wait 60000
+expect seawaves >2
+# a breaker heard: its low swell and bowl (the conductor's heavy falls)
+expect heavies >0
+expect seaglints >3
+expect nvoices >0
+expect breaths >6
+# sparse, as an ambient scene (ZEN-1's Sakura played ~22 a minute, Hotaru ~14): not every glint is heard
+expect scnotes <45
+tapkey w8
+wait 100
+expect seakeys 1
+# (each sound a blot of ink where it sounded; the frame's colors all the scene's own)
+expect blots >0
+expect fbmax <204
+wavstop
+expect peak_db_max -0.1
+# PRESETS: round the six scenes (the snowfield, the aurora, the rain, the willow, the grove, the sea again), and back the other
+# way round
+spin PRESET 1
+wait 2500
+expect scene 1
+spin PRESET 1
+wait 2500
+expect scene 2
+spin PRESET 1
+wait 2500
+expect scene 3
+spin PRESET 1
+wait 2500
+expect scene 4
+spin PRESET 1
+wait 2500
+expect scene 5
+spin PRESET 1
+wait 2500
+expect scene 0
+spin PRESET -1
+wait 2500
+expect scene 5
+spin PRESET -1
+wait 2500
+expect scene 4
+spin PRESET -1
+wait 2500
+expect scene 3
+spin PRESET -1
+wait 2500
+expect scene 2
+spin PRESET -1
+wait 2500
+expect scene 1
+spin PRESET -1
+wait 2500
+expect scene 0
+# the picture (the first draft, for the eye): Natural's late afternoon, then each mood held (ALGORITHM; 30 s to
+# glide there), then two new pictures (PLAY)
+spin ALGO 1
+wait 31000
+expect knob0 1
+expect scalenow 1
+expect sunlit >150
+shot sea-golden.png
+spin ALGO 1
+wait 31000
+expect scalenow 1
+shot sea-glow.png
+# the sun sets behind the cape and the clouds, never over them (new pictures, the sun low)
+hold PLAY
+wait 3000
+expect sunover 0
+hold PLAY
+wait 3000
+expect sunover 0
+hold PLAY
+wait 3000
+expect sunover 0
+hold PLAY
+wait 3000
+expect sunover 0
+hold PLAY
+wait 3000
+expect sunover 0
+hold PLAY
+wait 3000
+expect sunover 0
+spin ALGO 1
+wait 31000
+expect scalenow 2
+shot sea-twilight.png
+spin ALGO 1
+wait 31000
+expect knob0 4
+expect scalenow 2
+shot sea-moonlit.png
+# a new picture: its own moon, left unpainted in the night's wash (drawn, over the sky: high up, most of it seen)
+hold PLAY
+wait 3000
+expect seamoonseen >60
+expect fbmax <204
+# back to Natural: the scale follows the light (noon: the bright pentatonic; taken when the notes rest, a minute at most)
+spin ALGO -1
+wait 100
+spin ALGO -1
+wait 100
+spin ALGO -1
+wait 100
+spin ALGO -1
+wait 1000
+expect knob0 0
+dayat 0.25
+wait 61000
+expect scalenow 0
+# (the picture at noon: the sun at its highest, its disc inside the scene's 140 rows)
+shot sea-noon.png
+# the moon rises from below the horizon at dusk, not out of the sky
+dayat 0.535
+wait 300
+expect seamoonseen <20
+# (and at sunrise: the sun just up out of the sea)
+dayat 0.03
+wait 300
+shot sea-dawn.png
+dayat 0.25
+wait 300
+# from Natural to a mood: the day glides there (30 s), not at once
+spin ALGO 1
+wait 300
+expect seaday <300
+spin ALGO 1
+wait 31000
+hold PLAY
+wait 4000
+shot sea-regrow-1.png
+hold PLAY
+wait 4000
+shot sea-regrow-2.png
+# a new picture: the sea goes on
+expect seawaves >0
+# (a turn marks the mood tweaked: last) its glints' tone: the Tri; the Tone knob gives the next (Bell), and back
+expect part1 214
+spin K3 1
+wait 100
+expect part1 105
+spin K3 -1
+wait 100
+expect part1 214
+# its knobs are kept: a save and a reboot, and it starts in the sea again
+spin K2 100
+wait 100
+expect knob1 100
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect scene 0
+expect knob1 100
+# left on for days: its clock folds every 22 h (age: to just before it) and goes on, the picture with it
+age 79190
+wait 20000
+expect fbmax <250
+# only what changed is sent to the screen; the screen as sent always matches the frame as drawn
+expect stale 0
+expect race 0
+# the conductor: loop turns keep their notes, and the motif comes back toward its home (off: 4 away)
+expect cdturn 1
+expect cdaway <4
+expect cdsteady 1
+expect cdanswer 1
+expect cdbird 1

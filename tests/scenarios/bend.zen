@@ -1,0 +1,52 @@
+# pitch bend on the Play track's channels: two semitones each way, the wheel's last value
+# of a loop, not the scene tracks' channels, not with CC off in the global menu, gone at a panic
+wait 800
+expect playbend10 0
+midi E0 00 60
+wait 50
+expect playbend10 1000
+midi E0 7F 7F
+wait 50
+expect playbend10 >1999
+midi E0 00 00
+wait 50
+expect playbend10 -2000
+midi E0 00 20
+midi E0 00 40
+wait 50
+expect playbend10 0
+# a scene track's channel: not Play's
+midi E1 00 60
+wait 50
+expect playbend10 0
+# a channel outside the tracks: Play's
+midi EF 00 60
+wait 50
+expect playbend10 1000
+# all notes off lets it go
+midi B0 7B 00
+wait 50
+expect playbend10 0
+# the global menu's Receive page, CC off: nor the wheel
+tap GLO
+tap SEL
+tap SEL
+expect mpage 2
+spin K3 -1
+wait 50
+midi E0 00 60
+wait 50
+expect playbend10 0
+spin K3 1
+wait 50
+midi E0 00 60
+wait 50
+expect playbend10 1000
+# a port turned off (MIDI In's) lets it go, as its notes
+tap FX
+expect mpage 1
+spin K1 -1
+wait 50
+expect playbend10 0
+spin K1 1
+tap GLO

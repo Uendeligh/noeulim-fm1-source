@@ -1,0 +1,172 @@
+# the global menu's MIDI pages: MIDI Out (Send, Line, Max Len, Channel: what goes out and where), MIDI In (USB In,
+# TRS In, Play Ch, Track Ch: MIDI in's channels, and Multi's out), Receive (Transport, Program, CC, Thru). As made:
+# Melody out on channel 1, 2 s at most; every port and message on, Thru off, Play on channel 1, the tracks 1..5 on
+# 2..6. midi = USB in, miditrs = the TRS jack; mlastpart: the part the last MIDI note went to (-1: dropped)
+wait 800
+expect msend 2
+expect mline 0
+expect mlen 2
+expect mch 0
+expect mflags 0
+expect mplay 0
+expect mtrack 0
+midi 91 3C 64
+wait 50
+expect mlastpart 1
+midi 81 3C 00
+# the pages (light theme)
+tap GLO
+wait 300
+expect mpage 0
+shot menu-midiout.png
+expect textfit 0
+tap SEL
+wait 300
+expect mpage 1
+shot menu-midiin.png
+# MIDI In: a port turned off lets go of the notes MIDI in holds (their offs would be dropped)
+midi 96 3C 64
+wait 50
+expect voice80 1
+spin K1 -1
+wait 3000
+expect voice80 0
+midi 86 3C 00
+spin K1 1
+wait 50
+expect mflags 0
+# TRS In off drops the jack's, USB's still play
+spin K2 -1
+wait 50
+expect mflags 2
+miditrs 91 3C 64
+wait 50
+expect mlastpart -1
+midi 91 3C 64
+wait 50
+expect mlastpart 1
+midi 81 3C 00
+spin K2 1
+# Receive: Thru on, the jack's sent on to USB out as it came (stopped: no scene note meanwhile)
+tap SEL
+wait 300
+expect mpage 2
+spin K4 1
+wait 50
+expect mflags 4
+midi FC 00 00
+wait 300
+midireset
+miditrs 91 40 64
+wait 50
+expect thru 1
+expect midion2 1
+expect mlastpart 1
+miditrs 81 40 00
+wait 50
+midi FA 00 00
+wait 300
+# MIDI In: Track Ch 11 (tracks on 11..15), channel 2 the Play track's now
+tap FX
+wait 300
+expect mpage 1
+spin K4 9
+wait 50
+expect mtrack 11
+midi 9A 3C 64
+wait 50
+expect mlastpart 1
+midi 8A 3C 00
+midi 91 3C 64
+wait 50
+expect mlastpart 6
+midi 81 3C 00
+# Play Ch past the tracks' 11..15: 16; Track Ch can't cover it then (12 would): it stays
+spin K3 15
+wait 50
+expect mplay 16
+spin K4 5
+wait 50
+expect mtrack 11
+# MIDI Out Multi (K1 at its right end): each track out on its MIDI in channel, the keys on Play Ch
+tap FX
+wait 300
+expect mpage 0
+spin K1 10
+wait 50
+expect msend 9
+expect mpch1 10
+expect mpch5 14
+expect mpch6 15
+midireset
+tapkey w5
+wait 100
+expect midion16 >0
+# Melody again: the High, the Accent and the keys on the one channel (1), not the drone
+spin K1 -7
+wait 50
+expect msend 2
+expect mpch1 0
+expect mpch2 -1
+expect mpch3 0
+expect mpch6 0
+midireset
+tapkey w5
+wait 100
+expect midion1 >0
+expect midion16 0
+# Receive: Program off (track 1 on channel 11 now), Transport off, CC off; CC 123 always
+tap SEL
+tap SEL
+wait 300
+expect mpage 2
+shot menu-receive.png
+expect tsound1 0
+spin K2 -1
+midi CA 07 00
+wait 50
+expect tsound1 0
+spin K1 -1
+midi FC 00 00
+wait 100
+expect stopped 0
+spin K3 -1
+midi BA 50 00
+wait 100
+expect cdmute 0
+expect mflags 60
+tap PLAY
+wait 3000
+midi 90 45 64
+wait 100
+expect nvoices >0
+midi BA 7B 00
+wait 20
+expect nvoices 0
+tap PLAY
+tap GLO
+# kept: a save and a reboot
+tap SAVE
+wait 2000
+reboot
+wait 500
+expect mflags 60
+expect mplay 16
+expect mtrack 11
+expect msend 2
+midi 9A 3C 64
+wait 50
+expect mlastpart 1
+midi 8A 3C 00
+# a project saved before (942 bytes: the theme and the bar's, no MIDI bytes): as made (MIDI Out moved: Melody)
+jrlen 942
+reboot
+wait 500
+expect mflags 0
+expect mplay 0
+expect mtrack 0
+expect msend 2
+expect mpch1 0
+midi 91 3C 64
+wait 50
+expect mlastpart 1

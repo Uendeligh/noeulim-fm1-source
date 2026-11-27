@@ -1,0 +1,79 @@
+# the two sounds after the thirty-four (the Warm Tine, FM, struck; the Soft
+# Bass, Analog, the Bass's): the knobs reach them, Program Change does not (0..33 the thirty-four as ever, 34..127 the
+# scene's own); kept across a power-off; a Program Change after takes the track back
+wait 800
+# Program Change: 33 the Glint (the last of the thirty-four), 34 and 127 the scene's own
+midi C1 21 00
+wait 100
+expect tsound1 34
+midi C1 22 00
+wait 100
+expect tsound1 0
+midi C1 21 00
+wait 100
+midi C1 7F 00
+wait 100
+expect tsound1 0
+# the mixer's Sound page: the High's knob reaches the Tine (after the Chime), the Bass's the Soft Bass (after the Organ)
+tap ENV
+tap FX
+expect mxpage 5
+spin K1 1
+spin K1 1
+spin K1 1
+spin K1 1
+spin K1 1
+spin K1 1
+expect tsound1 35
+expect part1 108
+spin K4 1
+spin K4 1
+spin K4 1
+spin K4 1
+spin K4 1
+expect tsound4 36
+expect textfit 0
+shot newsound-mixer.png
+# the Drone's knob all the way round: never the Soft Bass (the Bass's alone)
+spin K2 1
+expect tsound2 <36
+spin K2 5
+expect tsound2 <36
+spin K2 5
+expect tsound2 <36
+spin K2 7
+expect tsound2 <36
+tap ENV
+# the track mode names them (the engine's page: FM, Analog)
+tap EDIT
+expect etrack 0
+expect textfit 0
+wait 1500
+shot newsound-tine.png
+tap EDIT
+# a note of each sounds (the scene stopped)
+tap PLAY
+wait 6000
+peakreset
+midi 91 45 64
+wait 400
+expect peak_db_min -50
+midi 81 45 00
+wait 4000
+peakreset
+midi 94 21 64
+wait 800
+expect peak_db_min -50
+midi 84 21 00
+# kept across a power-off; then a Program Change takes the track back to one of the thirty-four
+wait 25000
+expect dirty 0
+reboot
+wait 1500
+expect tsound1 35
+expect tsound4 36
+midi C1 06 00
+wait 100
+expect tsound1 7
+expect stale 0
+expect race 0

@@ -1,0 +1,138 @@
+# the big knobs mean the same everywhere: SELECT and ALGORITHM leave a whole screen open,
+# PRESETS turns a whole screen's own (the effects' and the global menu's pages) and the scene only on the first screen
+wait 800
+# a whole screen never deletes the player's knobs: ALGORITHM passes over Reset, and a Reset chosen before is let go
+spin SELECT 3
+expect knob1 33
+tap SEL
+tap SEL
+tap ENV
+spin ALGO 1
+expect resetm -1
+wait 2200
+expect page 2
+spin ALGO -1
+expect knob1 33
+tap ENV
+expect page 2
+tap HOME
+spin ALGO 1
+tap LFO
+wait 2200
+expect resetm -1
+tap LFO
+expect knob1 33
+tap GLO
+spin SELECT 3
+expect menu 1
+spin ALGO 1
+expect menu 1
+tap GLO
+tap LFO
+spin PRESET 1
+wait 800
+expect fxm 1
+expect fxpage 1
+expect scene 0
+tap LFO
+tap GLO
+spin PRESET 1
+wait 800
+expect menu 1
+expect mpage 1
+expect scene 0
+tap GLO
+# a scene chosen, then a whole screen opened at once: the scene stays
+spin PRESET 1
+tap LFO
+wait 800
+expect scene 0
+expect fxm 1
+tap LFO
+# the Mood turned on a screen: back on the page it left
+tap SEL
+tap SEL
+expect page 2
+tap ENV
+spin ALGO 1
+tap ENV
+expect page 2
+tap HOME
+# HOME held on a whole screen: the scene alone
+tap LFO
+hold HOME
+expect fxm 0
+expect bare 1
+tap EDIT
+hold HOME
+expect edit 0
+expect bare 1
+tap HOME
+expect bare 0
+# every whole screen's every page: the names fit, the pictures for the eye
+expect textfit 0
+tap LFO
+wait 1800
+shot access-fx.png
+tap LFO
+tap ENV
+spin K2 2
+spin K4 3
+wait 1800
+shot access-mixer.png
+tap ENV
+tap GLO
+wait 1800
+shot access-global.png
+tap GLO
+tap EDIT
+wait 1800
+shot access-track.png
+tap FX
+tap FX
+tap FX
+wait 1800
+shot access-track-timbre.png
+tap EDIT
+# the big knobs leave the first screen's page as it is too: on Blend, SELECT turns Activity (said on the bar, no knob
+# of the card marked) and K1 is still Notes; ALGORITHM the Mood (no Reset from there); a mood's first tweak keeps its
+# own word; on the scene's page the knob turned is marked
+tap HOME
+tap SEL
+expect page 1
+spin SELECT 2
+expect page 1
+expect knob1 47
+expect barmsg 1
+expect sayown 1
+expect touched -1
+wait 2100
+spin SELECT 1
+expect knob1 48
+expect barmsg 1
+expect sayown 0
+expect touched -1
+spin K1 5
+expect page 1
+expect knob4 65
+expect knob1 48
+expect touched 0
+spin ALGO 1
+wait 100
+expect page 1
+expect knob0 3
+expect resetm -1
+spin ALGO -1
+wait 100
+expect knob0 2
+expect knob1 48
+expect page 1
+tap HOME
+spin SELECT 1
+expect page 0
+expect knob1 49
+expect touched 1
+# a run takes its own track: nothing left of a bird let go
+expect runstale 0
+expect stale 0
+expect race 0

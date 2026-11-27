@@ -1,0 +1,67 @@
+# a scene's knobs: SEL steps the pages (the scene's, Blend, Nature, ...); the levels move; the knobs are saved by themselves a few seconds
+# after the last turn (behind a dip in the level), and are as they were after a reboot
+# (it boots into the Sunset Sea)
+wait 800
+wait 2000
+expect knob1 30
+expect knob6 25
+wait 100
+shot mix-page.png
+tap SEL
+spin K4 -40
+spin K1 -10
+wait 100
+expect knob10 0
+expect knob4 45
+# Blend: Notes, Bass (as the Notes until turned), Drone, Echo
+expect bassl 45
+spin K2 10
+expect bassl 55
+expect plevel4 55
+spin K1 -5
+expect knob4 40
+expect bassl 55
+spin K1 5
+wait 100
+shot more-page.png
+# Nature: Wind and its type, Water and its type (Blend, Nature)
+tap SEL
+spin K1 -20
+expect knob6 5
+# Water's type: Deep by default (5); Pink (4) to the left, Rain (6) to the right; Wind's type: Soft (0)
+expect knob9 5
+expect knob8 0
+spin K4 -1
+expect knob9 4
+shot more-pink.png
+spin K2 2
+expect knob8 3
+# switching the sea's sound back and forth (comparing the streams) never pauses the sound: the saves go to the journal
+# 20 s after the last change, with no sector erase (store_writes stays 0)
+wait 3000
+spin K4 1
+wait 3000
+spin K4 1
+expect knob9 6
+wait 15000
+expect dirty 1
+wait 7000
+expect dirty 0
+expect store_writes 0
+# the card stays where it was (Nature) after a while: FX (the page before) twice, back to the scene's page
+tap FX
+tap FX
+spin K2 20
+expect knob1 50
+wait 15000
+expect dirty 1
+wait 7000
+expect dirty 0
+expect store_writes 0
+reboot
+wait 1500
+expect knob1 50
+expect knob4 45
+expect knob6 5
+expect knob10 0
+expect bassl 55

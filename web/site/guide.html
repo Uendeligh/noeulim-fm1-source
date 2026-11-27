@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     Copyright (C) 2026 Uendeligh -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOEULIM {{Playing guide||조작 안내}}</title>
+<style>
+:root { --ground:#faf4e8; --ink:#48392f; --muted:#6e5c4b; --rule:#e6dccb; --accent:#b84a1e; }
+@media (prefers-color-scheme: dark) { :root { --ground:#26211c; --ink:#efe6d8; --muted:#b8a998; --rule:#463c32; --accent:#ec8a5c; } }
+body { margin:0 auto; max-width:46rem; padding:1.5rem; background:var(--ground); color:var(--ink); font:16px/1.6 system-ui, sans-serif; }
+h1 { color:var(--accent); margin-bottom:.3rem; } a { color:var(--accent); }
+img { width:200px; max-width:31%; border-radius:12px; } td, th { border-bottom:1px solid var(--rule); padding:.3rem .5rem; text-align:left; vertical-align:top; }
+table { border-collapse:collapse; width:100%; } .small { color:var(--muted); font-size:.9rem; }
+</style>
+</head><body><main>
+<h1>{{Playing guide||조작 안내}}</h1>
+<p class="guide-source">{{The LCD screens were captured over USB from an FM-1: the Grove screen on the 1.0.1 beta, the others on a development build. The panel illustration comes from the emulator.||LCD 화면은 FM-1 실기에서 USB로 캡처했습니다. 대숲은 1.0.1 베타, 나머지는 개발 빌드입니다. 본체 그림은 에뮬레이터에서 가져왔습니다.}}</p>
+<h2>{{Your first notes||첫 연주}}</h2><ol><li>{{In your browser, open the||브라우저에서는}} <a href="../emu/">{{emulator||에뮬레이터}}</a>{{ and switch it on. On hardware, power up the FM-1.||를 열고 전원을 켭니다. 실기에서는 FM-1을 켭니다.}}</li><li>{{Turn PRESETS to choose a scene. Tap PLAY to start.||PRESETS를 돌려 장면을 고르고 PLAY를 짧게 눌러 재생합니다.}}</li><li>{{Turn ALGORITHM to change the mood and SELECT to adjust how often notes sound. The white keys follow the scene’s scale.||ALGORITHM으로 분위기를 바꾸고 SELECT로 음이 나는 빈도를 조절합니다. 흰 건반을 누르면 장면의 음계에 맞춰 연주합니다.}}</li></ol><div class="guide-plates"><figure><img src="../field/grove-lcd.png" alt="" loading="lazy"><figcaption>{{PRESETS · Select Grove, then press PLAY to start.||PRESETS로 대숲(Grove)을 고른 뒤 PLAY를 눌러 재생합니다.}}</figcaption></figure><figure><img src="../field/instrument.webp" alt="" loading="lazy"><figcaption>{{Panel layout · PRESETS is on the left. PLAY/STOP is above the keys on the right.||본체 배치 · 왼쪽에 PRESETS, 오른쪽 건반 위에 PLAY/STOP이 있습니다.}}</figcaption></figure></div>
+<h2>{{Panel controls||본체 조작}}</h2>
+<div class="guide-plates"><figure><img src="../img/gallery/track.png" alt="" loading="lazy"><figcaption>{{EDIT · Shape one track.||EDIT · 트랙 하나의 음색을 조절합니다.}}</figcaption></figure><figure><img src="../img/gallery/mixer.png" alt="" loading="lazy"><figcaption>{{ENV · Balance the tracks.||ENV · 트랙 간 음량을 맞춥니다.}}</figcaption></figure><figure><img src="../img/gallery/effects.png" alt="" loading="lazy"><figcaption>{{LFO · Adjust the effects.||LFO · 이펙트를 조절합니다.}}</figcaption></figure></div>
+<table>
+<tr><th>PRESETS</th><td>{{Select a scene, a track in track mode, or the Play strip in the mixer||장면(트랙 모드: 트랙, 믹서: Play 칸)}}</td></tr>
+<tr><th>ALGORITHM</th><td>{{Mood||분위기}}</td></tr>
+<tr><th>SELECT</th><td>Activity</td></tr>
+<tr><th>FX · SEL</th><td>{{Previous page · next page||이전 쪽 · 다음 쪽}}</td></tr>
+<tr><th>PLAY</th><td>{{Tap to play or stop. Hold to draw a new picture||재생·멈춤, 길게: 새 그림}}</td></tr>
+<tr><th>HOME</th><td>{{Return home. Hold for the landscape alone||첫 화면, 길게: 장면만 보기}}</td></tr>
+<tr><th>EDIT</th><td>{{Track mode||트랙 모드}}</td></tr>
+<tr><th>LFO</th><td>{{Effects||이펙터}}</td></tr>
+<tr><th>ENV</th><td>{{Mixer||믹서}}</td></tr>
+<tr><th>GLO</th><td>{{Global settings||글로벌 메뉴}}</td></tr>
+<tr><th>SEQ</th><td>{{Toggle the scene’s musical response to the keys||건반 응답 켜고 끔}}</td></tr>
+<tr><th>SAVE</th><td>{{Tap to save. Hold for three seconds to open the reset confirmation||짧게 눌러 저장. 3초 누르면 전체 초기화 확인창}}</td></tr>
+<tr><th>{{Keys||건반}}</th><td>{{White keys play with the scene. Black keys trigger notes and events such as birds, chimes and meteors||흰 건반은 장면과 함께 연주, 검은 건반은 음과 장면의 사건(물새·풍경·별똥별)}}</td></tr>
+</table>
+<h2>{{MIDI input||MIDI 입력}}</h2><div class="guide-plates"><figure><img src="../img/gallery/midi-in.png" alt="" loading="lazy"><figcaption>{{GLO → MIDI In · Track Ch above K4 sets the first scene track’s MIDI channel.||GLO → MIDI In · K4 위의 Track Ch는 첫 장면 트랙의 MIDI 채널입니다.}}</figcaption></figure></div><p><a href="noeulim-manual.ko.md" download>{{Download the full Korean manual (.md)||전체 사용 설명서 내려받기 (.md)}}</a></p><p class="small">{{Version||버전}} __VERSION__. <a href="../">NOEULIM</a></p>
+</main></body></html>

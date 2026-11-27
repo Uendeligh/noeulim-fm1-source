@@ -1,0 +1,106 @@
+# Spring Willow, NOEULIM's fifth scene: PRESETS back from the sea past the grove; its knobs'
+# names and values fit the bar
+wait 6800
+expect scene 0
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+expect scene 4
+expect textfit 0
+# its own sound: the orioles on the Gayageum, the donkey's bell and the owl on the Bell, the drone
+# the Flute, the bass the Hum;
+# every part at its own Notes; the breeze in the leaves, a brook below, no rain
+expect part1 207
+expect part2 210
+expect part3 105
+expect part4 211
+expect part5 102
+expect plevel1 55
+expect plevel3 55
+expect bedlevel1 20
+expect bedlevel2 0
+shot willow-first.png
+# the sound (Natural: a spring morning): the orioles sing and answer, the rider comes along with his bell and stops to
+# listen; a white key an oriole's note, a black one a note of its own
+wav willow.wav
+wait 90000
+expect wosongs >3
+expect woanswers >0
+expect wobells >2
+expect woowls 0
+expect nvoices >0
+expect breaths >6
+expect scnotes >6
+expect wosunlit >50
+expect blots >-1
+tapkey w8
+wait 100
+expect wokeys 1
+tapkey b3
+wait 1500
+expect wokeys 2
+wavstop
+expect peak_db_max -0.1
+expect fbmax <128
+# the moods (ALGORITHM; 30 s to glide there): Morning bright, Haze and Dusk in pyeongjo, Night in gyemyeon, the birds
+# asleep and an owl calling
+spin ALGO 1
+wait 31000
+expect knob0 1
+expect scalenow 0
+shot willow-morning.png
+spin ALGO 1
+wait 31000
+expect knob0 2
+expect scalenow 1
+shot willow-haze.png
+spin ALGO 1
+wait 31000
+expect knob0 3
+shot willow-dusk.png
+spin ALGO 1
+wait 31000
+expect knob0 4
+expect scalenow 2
+expect womoonseen >40
+wait 40000
+expect woowls >0
+shot willow-night.png
+# a new picture: the willow elsewhere
+hold PLAY
+wait 3000
+expect fbmax <128
+shot willow-regrow.png
+# its own two (Music): no birds, no songs; Gusts
+spin ALGO 1
+wait 1000
+expect knob0 0
+dayat 0.3
+tap SEL
+tap SEL
+tap SEL
+spin K1 -100
+wait 100
+expect knob12 0
+wait 1000
+expect wosongs >-1
+spin K2 60
+wait 100
+expect knob13 100
+# its knobs are kept in its own place (slot 4): a save and a reboot, and it starts by the willow again
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect scene 4
+expect knob12 0
+expect knob13 100
+# on to the sea (past the grove)
+spin PRESET 1
+wait 2500
+expect scene 5
+spin PRESET 1
+wait 2500
+expect scene 0
+expect part3 218

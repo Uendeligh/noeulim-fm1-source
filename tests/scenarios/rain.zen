@@ -1,0 +1,128 @@
+# Mountain Rain, NOEULIM's fourth scene: PRESETS back from the sea past the grove and the willow; its knobs'
+# names and values fit the bar
+wait 6800
+expect scene 0
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+expect scene 3
+expect textfit 0
+# its own sound: the drops on the Zither, the eaves on the Wood, the drone the Soft Pad, the bass
+# the Strings; every part at its
+# own Notes; the wind its own, a brook down the hill, the rain as heavy as the rain
+expect part1 208
+expect part2 100
+expect part3 200
+expect part4 212
+expect part5 102
+expect plevel1 55
+expect plevel3 55
+expect plevel5 55
+expect bedlevel1 25
+expect bedlevel2 >10
+expect bedmod2 30
+expect rnrain >20
+expect rnrain <51
+shot rain-first.png
+# the sound: drops ringing out on the pond (a few heard), the eaves dripping, a big drop off the pines (Natural: a
+# rainy midday, no lamp); a white key a ring on the pond and its note, a black one a drop off the eaves
+wav rain.wav
+wait 60000
+expect rnrings >100
+expect rnheard >2
+expect rndrips >5
+expect rndrops >0
+expect nvoices >0
+expect breaths >6
+expect scnotes >6
+expect rnlamp 0
+expect rnlit 0
+expect blots >-1
+tapkey w8
+wait 100
+expect rnkeys 1
+tapkey b3
+wait 1500
+expect rnkeys 2
+wavstop
+expect peak_db_max -0.1
+expect fbmax <178
+# the moods (ALGORITHM, forward from Natural; 30 s to glide there): Drizzle light and bright, Shower heavy, Dusk Rain
+# and Night Rain in gyemyeon, the lamp lit at night
+spin ALGO 1
+wait 31000
+expect knob0 1
+expect scalenow 1
+expect rnrain <26
+shot rain-drizzle.png
+spin ALGO 1
+wait 31000
+expect knob0 2
+expect scalenow 2
+expect rnrain >49
+shot rain-shower.png
+spin ALGO 1
+wait 31000
+expect knob0 3
+shot rain-dusk.png
+spin ALGO 1
+wait 31000
+expect knob0 4
+expect rnlamp >90
+expect rnlit >20
+shot rain-night.png
+# new pictures: the rain goes on, the pond and the pavilion elsewhere
+hold PLAY
+wait 3000
+expect fbmax <178
+expect rnlit >20
+shot rain-regrow.png
+# its own two (Music): no rain, no rings and no rain bed; Mist drawn again
+spin ALGO 1
+wait 1000
+expect knob0 0
+tap SEL
+tap SEL
+tap SEL
+spin K1 -100
+wait 100
+expect knob12 0
+expect rnrain 0
+expect rnrings >-1
+wait 3000
+expect bedlevel2 0
+spin K2 100
+wait 100
+expect knob13 100
+spin K1 60
+wait 100
+expect knob12 60
+shot rain-mist.png
+# a day on (age): the scene goes on
+age 70000
+wait 2000
+expect rnrain >0
+# its knobs are kept in its own place (slot 0): a save and a reboot, and it starts in the rain again
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect scene 3
+expect knob13 100
+expect knob12 60
+# on to the sea (past the willow): the sea's own sound, no rain bed left
+spin PRESET 1
+wait 2500
+expect scene 4
+expect bedlevel2 0
+spin PRESET 1
+wait 2500
+expect scene 5
+spin PRESET 1
+wait 2500
+expect scene 0
+expect bedlevel2 0
+expect part3 218

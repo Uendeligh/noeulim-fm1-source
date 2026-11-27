@@ -1,0 +1,27 @@
+# the picture: PLAY held grows a new one through a fade (a tap plays or stops); the night grows another. (no keeping one:
+# REC has no use in a scene, and its light is dark)
+# (it boots into the Sunset Sea)
+wait 800
+wait 2000
+expect regrows 0
+expect kept 0
+expect seed16 >-1
+hold PLAY
+wait 250
+expect fade <200
+wait 1200
+expect regrows 1
+expect fade 256
+expect seed16 40417
+shot regrown.png
+# REC: nothing kept, nothing saved
+tap REC
+wait 2000
+expect kept 0
+# (REC glows dim: Pattern Mute)
+expect ledREC 1
+expect regrows 1
+# after a reboot: nothing kept
+reboot
+wait 1500
+expect kept 0

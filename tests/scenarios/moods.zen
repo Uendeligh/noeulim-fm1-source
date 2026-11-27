@@ -1,0 +1,121 @@
+# Moods (after Avonlea; Mood first on the scene's page, Natural the default: the day goes round; a named mood
+# holds its time and character; every mood keeps its own tweaks), Warmth (bright to mellow); kept across a power-off
+wait 800
+expect scene 0
+expect knob0 0
+expect knob11 0
+# the Sunset Sea: Natural -> Golden, then on to Moonlit (sparse; its moods leave Warmth as it is)
+spin K1 1
+expect knob0 1
+expect knob1 35
+expect knob4 55
+spin K1 3
+expect knob0 4
+expect knob1 18
+expect knob11 0
+# Warmth by hand (Music, KNOB 3): the mood keeps it (every mood its own tweaks; no Custom)
+tap SEL
+tap SEL
+tap SEL
+spin K3 10
+expect knob11 10
+expect knob0 4
+expect tweaks 16
+# another mood is as it was made; back to Moonlit: the tweak is there (Music, Key, Tempo, round to Scene)
+tap SEL
+tap SEL
+tap SEL
+spin K1 2
+expect knob0 0
+expect knob11 0
+# back from the next mood: Moonlit itself, not its Reset (Reset only turning on from the mood)
+spin K1 -1
+expect knob0 4
+expect resetm -1
+expect knob11 10
+# kept across a power-off
+tap SAVE
+wait 600
+reboot
+wait 800
+expect knob0 4
+expect knob11 10
+expect tweaks 16
+# turned past it onto "Reset Moonlit": waiting there, or SAVE, resets nothing
+spin K1 1
+expect resetm 4
+wait 2500
+tap SAVE
+wait 700
+expect resetm 4
+expect knob0 4
+expect knob11 10
+expect tweaks 16
+# another page: no Reset waiting unseen; and none from there or with the scene alone (ALGORITHM: the next mood)
+tap SEL
+expect resetm -1
+spin ALGO 1
+wait 100
+expect knob0 0
+expect resetm -1
+spin ALGO -1
+wait 100
+expect knob0 4
+tap HOME
+hold HOME
+expect bare 1
+spin ALGO 1
+wait 100
+expect knob0 0
+expect resetm -1
+spin ALGO -1
+wait 100
+hold HOME
+expect bare 0
+expect knob0 4
+expect tweaks 16
+# on Reset, EDIT asks; a no (HOME) leaves the mood the player's
+spin K1 1
+expect resetm 4
+tap EDIT
+expect confirm 2
+expect edit 0
+shot mood-reset-ask.png
+tap HOME
+expect confirm 0
+expect knob11 10
+expect tweaks 16
+# asked again while a save is under way: EDIT waits for nothing (no reset then, none when the save ends); a new EDIT
+# after it: Moonlit as it was made (the Mood still on its Reset after the no)
+expect resetm 4
+tap SAVE
+tap EDIT
+expect confirm 2
+tap EDIT
+expect confirm 2
+expect tweaks 16
+wait 900
+expect confirm 2
+expect tweaks 16
+tap EDIT
+expect confirm 0
+expect edit 0
+expect resetm -1
+expect knob0 4
+expect knob11 0
+expect tweaks 0
+# ALGORITHM turns the Mood and SELECT Activity, from any page; a turn of Activity: Twilight's own
+tap SEL
+spin ALGO -1
+expect knob0 3
+expect knob1 22
+spin SELECT 5
+expect knob1 27
+expect knob0 3
+expect tweaks 8
+wait 400
+spin ALGO -1
+expect knob0 2
+# only what changed is sent to the screen; the screen as sent always matches the frame as drawn
+expect stale 0
+expect race 0

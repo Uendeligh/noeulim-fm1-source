@@ -1,0 +1,145 @@
+# the screen in three: the status bar (rows 0..23), the scene (24..163), the knobs' card
+# (164..239). A message (say) shows on the bar for a moment, then the status again; HOME held: the scene alone, the
+# bar and the card empty; HOME tapped: the first screen; the track mode the whole screen, and back
+# the scene whole again
+wait 800
+expect barink >200
+expect cardink >500
+expect barmsg 0
+# a message on the bar (a tweak: 2 s)
+spin K2 3
+wait 100
+expect barmsg 1
+wait 2300
+expect barmsg 0
+shot ui-light.png
+# the scene alone: nothing on the bar or the card (not the message either)
+hold HOME
+wait 300
+expect bare 1
+expect barink 0
+expect cardink 0
+shot ui-bare.png
+hold HOME
+expect bare 0
+# HOME tapped: the first screen, the knobs' card
+tap HOME
+wait 100
+expect card 1
+expect cardink >500
+tap FX
+# the track mode: the whole screen, then the scene whole again (nothing left of it)
+tap EDIT
+wait 300
+expect edit 1
+shot ui-track.png
+tap EDIT
+wait 300
+expect edit 0
+expect stale 0
+expect stale 0
+# messages one after another: the bar back to the status once they end
+spin K1 1
+wait 400
+spin K1 1
+wait 400
+tap SEQ
+wait 100
+expect barmsg 1
+wait 1400
+expect barmsg 0
+tap SEQ
+wait 1400
+expect barink >200
+# the global menu (GLO): the whole screen, MIDI Out first (its Send Off: MIDI out off), MIDI In, Receive, Screen (the
+# theme, the UI only), Status (the bar's items)
+tap GLO
+wait 300
+expect menu 1
+expect mpage 0
+expect ledGLO 2
+shot ui-menu-midiout.png
+expect textfit 0
+spin K1 -10
+wait 100
+expect par28 0
+spin K1 1
+wait 100
+expect par28 1
+tap FX
+tap FX
+wait 300
+expect mpage 3
+spin K1 1
+wait 300
+expect theme 1
+shot ui-menu-dark.png
+tap SEL
+wait 300
+expect mpage 4
+shot ui-menu-status-dark.png
+spin K2 -1
+wait 100
+expect barhide 16
+tap GLO
+wait 300
+expect menu 0
+expect ledGLO 1
+expect stale 0
+expect barink >200
+shot ui-dark.png
+tap EDIT
+wait 300
+shot ui-track-dark.png
+tap EDIT
+wait 300
+hold HOME
+wait 300
+expect barink 0
+expect cardink 0
+shot ui-bare-dark.png
+hold HOME
+# EDIT closes it too
+tap GLO
+wait 100
+expect menu 1
+tap EDIT
+wait 100
+expect menu 0
+expect edit 1
+tap EDIT
+wait 300
+expect stale 0
+# PRESETS turns its pages, the scene stays; GLO closes it, its light too
+tap GLO
+wait 100
+expect menu 1
+spin PRESET 1
+wait 1500
+expect menu 1
+expect scene 0
+spin PRESET -1
+wait 400
+tap GLO
+expect menu 0
+expect ledGLO 1
+expect stale 0
+# kept: a save and a reboot
+tap SAVE
+wait 2000
+reboot
+wait 500
+expect theme 1
+expect barhide 16
+expect contrast >44
+expect contrastdim >29
+# a project saved before (940 bytes, no theme nor bar bytes): the light theme, everything on the bar
+jrlen 940
+reboot
+wait 500
+expect theme 0
+expect barhide 0
+expect barink >200
+expect textfit 0
+expect stale 0
+expect race 0

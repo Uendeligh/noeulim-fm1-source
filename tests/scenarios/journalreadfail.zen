@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Uendeligh
+# Skip the sector containing the only saved project during a boot scan.
+wait 1700
+turn SELECT 11 80
+wait 100
+expect knob1 41
+jrold 5
+jrreadfail 3071
+reboot
+wait 1700
+expect jr_erases 0
+expect jr_free 0
+turn SELECT 3 80
+wait 100
+tap SAVE
+wait 2000
+expect dirty 1
+expect jr_progs 0
+expect jr_erases 0
+expect store_writes 0
+# Once the bank is readable again, the legacy project is intact and new saves work.
+jrreadfail -1
+reboot
+wait 1700
+expect knob1 41
+turn SELECT 1 80
+wait 100
+tap SAVE
+wait 2000
+expect dirty 0
+reboot
+wait 1700
+expect knob1 42
+# A fault elsewhere still lets the newest readable current-format project play.
+jrreadfail 0
+reboot
+wait 1700
+expect knob1 42
+expect jr_free 0
+expect jr_erases 0

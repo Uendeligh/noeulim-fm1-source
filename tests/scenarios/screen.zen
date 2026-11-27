@@ -1,0 +1,87 @@
+# only what changed goes to the screen (render8.c r8_blit): the scene, the HUD on and off, keys, gusts of
+# change; the screen as sent matches the frame as drawn, strip for strip, every frame (expect stale)
+wait 800
+press SAVE
+tap EDIT
+release SAVE
+wait 20000
+tapkey w8
+tapkey b3
+wait 20000
+press SAVE
+tap EDIT
+release SAVE
+wait 20000
+expect stale 0
+expect race 0
+# SEL the next page (round), FX the one before (as they sit), tabs along the card; only the buttons with a use dim (FX, SEL,
+# PLAY, SAVE, HOME, EDIT, LFO, the octaves), SEQ, REC and ARP; GLO bright with the global menu open,
+# dim off; no flash on the keys
+expect ledFX 1
+expect ledEDIT 1
+# (REC, ARP glow dim: the mutes)
+expect ledREC 1
+expect ledPLAY 1
+expect ledGLO 1
+tap GLO
+wait 100
+expect ledGLO 2
+tap GLO
+wait 100
+expect ledGLO 1
+expect ledSEL 1
+expect ledARP 1
+expect ledSEQ 1
+expect ledENV 1
+expect ledLFO 1
+tap SEL
+tap SEL
+expect knob14 0
+tap SEL
+tap SEL
+tap SEL
+tap SEL
+tap SEL
+tap SEL
+expect knob14 0
+tap SEL
+# the knobs' card stays (their page, names and values): SEL the next page whatever the wait, FX the one before
+wait 4000
+expect card 1
+tap SEL
+expect page 4
+tap FX
+expect page 3
+shot card.png
+# HOME held: the scene alone (the visual mode): the bar and the card empty, a knob or SEL too (SEL the first page);
+# HOME held again: the card kept
+hold HOME
+wait 300
+expect bare 1
+expect card 0
+shot visual.png
+tap SEL
+expect page 0
+expect card 0
+tap SEL
+expect page 0
+expect cardink 0
+hold HOME
+wait 300
+expect bare 0
+expect card 1
+# the keys: the chord's white keys dim, the black keys dim (each has a use)
+expect keylightb3 1
+tapkey w8
+wait 30
+expect keylightw8 <2
+wait 100
+shot pagebar.png
+# the testing builds' tools: SAVE held with a button (the load readout), no save and no reset after
+press SAVE
+tap EDIT
+release SAVE
+expect ledFX 1
+expect textfit 0
+expect stale 0
+expect race 0

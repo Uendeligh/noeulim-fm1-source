@@ -1,0 +1,140 @@
+# why a turn is not heard, shown where it is turned: the mixer's columns say Mute,
+# Next (waiting for the bar), MIDI (left to a sequencer), Trim (CC 7 over the fader); a first-screen knob held in the
+# mixer says Fixed; the effects' page says its effect is bypassed; Multi's Channel is MIDI In's. Nothing is changed by it
+wait 800
+tap PLAY
+tap PLAY
+press ARP
+tapkey w1
+release ARP
+expect umute 4
+tap ENV
+expect mxpage 0
+expect mxstate2 1
+expect mxstate1 0
+press REC
+release REC
+midi B3 50 00
+midi B4 07 64
+wait 100
+expect mxstate3 4
+expect mxstate4 3
+expect mxstate5 0
+expect textfit 0
+shot status-mixer.png
+# Trim shows on the Level page only
+tap SEL
+expect mxstate4 0
+expect mxstate2 1
+tap FX
+midi B3 50 7F
+midi B4 07 40
+wait 100
+expect mxstate3 0
+expect mxstate4 0
+# the Drone's fader fixed (off the scene's level): on Blend its knob says Fixed; turned, kept and said so
+spin K2 10
+tap ENV
+press ARP
+tapkey w1
+release ARP
+expect umute 0
+tap SEL
+expect page 1
+expect cardfixed2 1
+expect cardfixed0 0
+expect cardfixed1 0
+wait 1500
+spin K3 5
+expect knob5 35
+expect barmsg 1
+shot status-blend.png
+expect textfit 0
+# back on the scene's level: following again, no Fixed
+tap ENV
+spin K2 -5
+tap ENV
+expect cardfixed2 0
+# the High's own Sound (a Program Change): the scene page's Tone says Fixed
+tap HOME
+expect cardfixed2 0
+midi C1 00 00
+wait 100
+expect cardfixed2 1
+shot status-tone.png
+midi C1 7F 00
+wait 100
+expect cardfixed2 0
+# the delay bypassed (ARP + the second black key): the effects' Delay page says so, the Chorus page not; Drift (all of them) too
+press ARP
+tapkey b1
+release ARP
+expect fxbyp 2
+tap LFO
+tap SEL
+tap SEL
+expect fxpage 2
+expect fxbypshown 1
+shot status-fx.png
+tap SEL
+expect fxbypshown 0
+tap SEL
+tap SEL
+expect fxpage 5
+expect fxbypshown 1
+tap LFO
+press ARP
+tapkey b1
+release ARP
+expect fxbyp 0
+# Multi: the Channel knob is MIDI In's Track Ch (turned: said, nothing changed)
+tap GLO
+expect mpage 0
+moutset 9,0,5,0
+wait 1500
+expect saying 0
+spin K4 3
+expect saying 1
+expect mch 0
+expect mtrack 0
+wait 100
+shot status-multi.png
+tap SEL
+wait 1500
+shot status-midiin.png
+tap GLO
+# the Play track's screen: every scene's, and which MIDI channels play it
+tap EDIT
+spin PRESET -1
+wait 1500
+expect etrack 4
+shot status-play.png
+tap EDIT
+# the dark theme: the same marks (the eye's)
+tap GLO
+tap SEL
+tap SEL
+expect mpage 3
+spin K1 1
+expect theme 1
+tap GLO
+press ARP
+tapkey w1
+tapkey b0
+tapkey b1
+tapkey b2
+release ARP
+midi B4 07 64
+tap ENV
+tap FX
+tap SEL
+wait 1500
+shot status-mixer-dark.png
+tap LFO
+expect fxpage 5
+wait 1500
+shot status-drift-dark.png
+tap HOME
+expect textfit 0
+expect stale 0
+expect race 0

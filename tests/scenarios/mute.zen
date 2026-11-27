@@ -1,0 +1,102 @@
+# the mutes on the first screen: ARP held (Track Mute) or REC held (Pattern Mute), the first five white keys the tracks
+# High, Drone, Accent, Bass, Play. Track Mute now, the notes cut; Pattern Mute at the next bar (3 s, or four quarters
+# of a MIDI clock), the notes ringing out; ARP bright with a track muted, REC with one waiting. Kept across scenes,
+# not saved. The keys taken play nothing
+# (MIDI out each track on its own channel, as before the MIDI Out page: Multi, no longest)
+moutset 9,0,5,0
+wait 800
+wait 20000
+expect umute 0
+expect ledARP 1
+expect ledREC 1
+# Track Mute, the Drone: its notes gone at once; a key taken plays nothing
+midireset
+press ARP
+tapkey w1
+expect umute 4
+expect drones 0
+tapkey w5
+expect seakeys 0
+release ARP
+expect ledARP 2
+wait 12000
+expect drones 0
+expect midion3 0
+# again: back
+press ARP
+tapkey w1
+release ARP
+expect umute 0
+wait 3000
+expect drones >0
+# Track Mute the Bass: nothing on its channel, MIDI in on its part too
+press ARP
+tapkey w3
+release ARP
+expect umute 16
+midireset
+midi 94 30 64
+wait 9000
+expect midion5 0
+midi 84 30 00
+press ARP
+tapkey w3
+release ARP
+midireset
+wait 13000
+expect midion5 >0
+# Pattern Mute, the High: waits for the bar, the same key again cancels, then it comes at the bar
+press REC
+tapkey w0
+expect upend 2
+expect ledREC 2
+tapkey w0
+expect upend 0
+tapkey w0
+release REC
+expect umute 0
+wait 3100
+expect upend 0
+expect umute 2
+# and back at the next bar
+press REC
+tapkey w0
+release REC
+expect umute 2
+wait 3100
+expect umute 0
+# a MIDI clock: the bar is four quarters: nothing changes on the internal 3 s while it runs
+midi FA 00 00
+press REC
+tapkey w2
+release REC
+midi F8 00 00
+wait 900
+midi F8 00 00
+wait 900
+midi F8 00 00
+wait 900
+midi F8 00 00
+wait 900
+expect upend 8
+expect umute 0
+midiclk 92
+wait 100
+expect upend 0
+expect umute 8
+# kept across the scenes
+spin PRESET 1
+wait 2500
+expect scene 1
+expect umute 8
+press ARP
+tapkey w2
+release ARP
+expect umute 0
+# on a whole screen ARP is nothing: the keys play
+tap EDIT
+press ARP
+tapkey w0
+release ARP
+expect umute 0
+tap EDIT

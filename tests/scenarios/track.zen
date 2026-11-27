@@ -1,0 +1,127 @@
+# the track mode's own settings (fumi.h FM_TR_*): each scene track's (each scene its own) and the Play track's (the
+# panel's keys and MIDI channel 1, every scene's): its sound's FM, tone, envelope and motion, its pan, velocity,
+# length and notes. And a project bundle 17's build saved: its own sounds moved to the tracks that played them
+wait 800
+# bundle 17's: the sea's High (tsound at 440 + 4) on User 1 (at 596: the Bell's + 1, Level +3, Algorithm 7, Ratio +2,
+# Index +2, Feedback 3, Octave +1; poke5: the bytes of that format 5 save)
+poke5 444 8
+poke5 596 106
+poke5 598 3
+poke5 599 7
+poke5 600 2
+poke5 601 2
+poke5 602 4
+poke5 603 1
+jrlen 756
+reboot
+wait 1500
+expect tsound1 7
+expect part1 105
+expect tr0_0 6
+expect tr0_1 2
+expect tr0_2 3
+expect tr0_3 1
+expect ped10 3
+expect ped13 4
+expect pbyte1_134 6
+expect tr1_1 0
+expect tr1_3 0
+# the Drone: Pan L3, Reverb (the FX mode's Sends) 60
+tap EDIT
+spin PRESET 1
+wait 300
+expect etrack 1
+spin K3 -3
+expect tr1_14 -3
+spin K4 -40
+wait 300
+expect send2 60
+# Notes off: the drone lets go; back: it breathes again. The High's fewer
+tap SEL
+expect tpage 1
+spin K1 -2
+expect tr1_17 -2
+expect cdtn2 -2
+wait 3000
+expect drones 0
+spin K1 2
+expect cdtn2 0
+wait 20000
+expect drones >0
+# Motion: the wave round from the pad's own, a tremolo (the Tri Pad's Timbre page has no knob: SEL passes over it)
+tap SEL
+tap SEL
+tap SEL
+expect tpage 5
+spin K2 1
+wait 300
+expect pbyte2_142 >-1
+spin K4 30
+wait 300
+expect pbyte2_140 >20
+shot track.png
+expect textfit 0
+# the Play track: the sea's High's sound (the Bell, following part 1), then the Harp
+spin PRESET -1
+wait 300
+spin PRESET -1
+wait 300
+expect etrack 4
+expect part6 214
+tap SEL
+tap SEL
+expect tpage 0
+spin K1 1
+wait 300
+expect part6 0
+expect tsound1 7
+# MIDI channel 1 plays it, the scene stopped: at Velocity -7 well under 0
+midi FC 00 00
+wait 8000
+peakreset
+midi 90 48 64
+wait 500
+expect peak_db_min -40
+midi 80 48 00
+wait 6000
+tap SEL
+expect tpage 1
+spin K2 -7
+expect tr4_15 -7
+peakreset
+midi 90 48 64
+wait 500
+expect peak_db_max -44
+midi 80 48 00
+wait 6000
+# the keys play it too; their picture off, still heard; Scale on
+spin K2 7
+spin K4 -1
+expect keypic 0
+spin K3 1
+expect tr4_18 1
+peakreset
+tapkey w8
+wait 400
+expect peak_db_min -50
+spin K4 1
+expect keypic 1
+# kept across a power-off (the Play track's every scene's)
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect part6 0
+expect tr4_18 1
+expect tr1_14 -3
+expect send2 60
+expect tr0_0 6
+expect tsound1 7
+spin PRESET 1
+wait 2500
+expect scene 1
+expect part6 0
+expect tr1_14 0
+midi FA 00 00
+expect stale 0
+expect race 0

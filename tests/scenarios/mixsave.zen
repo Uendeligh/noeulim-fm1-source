@@ -1,0 +1,47 @@
+# the mixer's fader (Level) and delay send (Delay) are each scene's, kept across a power-off; an older project loads
+# zeros there: the scene's levels and every send whole, the sound as it was (journal5.zen, the scene statistics)
+wait 800
+expect fmfader1 -1
+expect dsend1 100
+tap ENV
+expect mxpage 0
+spin K1 10
+expect fader1 65
+tap SEL
+tap SEL
+tap SEL
+expect mxpage 3
+spin K1 -100
+expect dsend1 0
+expect dsend2 100
+tap ENV
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect fader1 65
+expect fmfader1 65
+expect dsend1 0
+# another scene: its own, as the scene has them
+spin PRESET 1
+wait 2500
+expect scene 1
+expect fmfader1 -1
+expect dsend1 100
+# the nature's volume (the mixer's Nature page, PRESETS): every scene's, 50 as made, kept across a power-off
+expect bedvol 50
+tap ENV
+tap SEL
+expect mxpage 4
+spin PRESET -1
+expect bedvol 49
+expect bedlevel0 >0
+tap ENV
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect bedvol 49
+spin PRESET 1
+wait 2500
+expect bedvol 49

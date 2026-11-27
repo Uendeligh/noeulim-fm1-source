@@ -1,0 +1,80 @@
+# a blot of ink is a note heard: where the conductor turns a scene's note
+# down (stopped, its track muted or left to MIDI, no room for it), the picture's event goes on but no new blot spreads.
+# The sea's glints and breakers, the snow's flakes and clumps, the grove's stroke's end; a key's blot and a blot
+# already spreading are as they were
+autoplay 0
+reboot
+wait 1500
+expect scene 0
+expect stopped 1
+blotsreset
+wait 90000
+expect seaglints >10
+expect seawaves >0
+expect blotsmax 0
+# a key, stopped: its blot; and it lives its life out
+tapkey w5
+expect blots 1
+wait 6000
+expect blots 0
+# playing: blots again
+tap PLAY
+blotsreset
+wait 60000
+expect blotsmax >0
+# a blot spreading when the music stops goes on to its end (a key's, then PLAY at once)
+tapkey w5
+tap PLAY
+expect stopped 1
+expect blots >0
+wait 8000
+blotsreset
+wait 30000
+expect blotsmax 0
+# playing with the High, the Accent and the Bass muted: no note, no blot; the Accent back: a breaker's bowl is heard,
+# its blot is there (the glints' still none)
+tap PLAY
+press ARP
+tapkey w0
+tapkey w2
+tapkey w3
+release ARP
+wait 8000
+blotsreset
+wait 60000
+expect seawaves >3
+expect blotsmax 0
+press ARP
+tapkey w2
+release ARP
+blotsreset
+wait 60000
+expect blotsmax >0
+press ARP
+tapkey w0
+tapkey w3
+release ARP
+tap PLAY
+expect stopped 1
+# the snowfield stopped: flakes settle, no blot
+spin PRESET 1
+wait 10000
+expect scene 1
+blotsreset
+wait 60000
+expect snflakes >20
+expect blotsmax 0
+tapkey w5
+expect blots 1
+# the grove stopped: a stroke draws itself to its end, no drop of ink
+spin PRESET -1
+wait 3000
+spin PRESET -1
+wait 10000
+expect scene 5
+blotsreset
+wait 150000
+expect bbstrokes >0
+expect blotsmax 0
+expect stale 0
+expect race 0

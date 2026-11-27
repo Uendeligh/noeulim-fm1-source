@@ -1,0 +1,27 @@
+# Natural: the scale follows the light (pyeongjo by day, gyemyeon from golden hour through the night: a scene's notes all sound
+# well over its chords), and every third dawn the key may move a fourth or fifth, never more than a fifth from the
+# engine's own key (P_HON), which, with its scale, is untouched
+# (it boots into the Sunset Sea, Natural, its day from its seed; then sundown, and Natural chosen again: the light's
+# scale at once, pyeongjo, whatever time it woke at)
+wait 800
+dayat 0.50
+spin ALGO 1
+wait 200
+spin ALGO -1
+wait 300
+expect knob0 0
+expect scalecur 1
+expect par1 1
+# fifteen dawns at once: five chances for the key to move
+dawns 15
+wait 20000
+expect changes >1
+expect keyoff >-701
+expect keyoff <701
+expect par0 4
+expect par1 1
+shot drifted.png
+# the night: gyemyeon (taken when the notes rest, within a minute anyway)
+dayat 0.7
+wait 61000
+expect scalecur 2

@@ -1,0 +1,61 @@
+# the grove's snow thinning: leaving the Snow mood, a flake in the air was put
+# out where it was as the count fell past it (33 of them over 46 s). It falls the rest of its way now; none comes in
+# for it; a new picture or another mood's start scatters none
+wait 800
+spin PRESET -1
+wait 5000
+expect scene 5
+# another mood's picture: no snow from nowhere
+expect snowseen 0
+expect snowghosts 0
+spin ALGO -1
+wait 45000
+expect knob0 4
+expect snowseen >30
+expect snowghosts 0
+shot visual-snow-0.png
+snowcutreset
+spin ALGO -1
+wait 6000
+shot visual-snow-1.png
+expect snowghosts >0
+wait 6000
+shot visual-snow-2.png
+wait 6000
+shot visual-snow-3.png
+wait 30000
+expect snowcut 0
+expect snowseen <8
+wait 30000
+expect snowghosts 0
+# quickly there and back, twice: none put out, none left over
+spin ALGO 1
+wait 4000
+spin ALGO -1
+wait 4000
+spin ALGO 1
+wait 4000
+spin ALGO -1
+wait 80000
+expect snowcut 0
+expect snowghosts 0
+# a new picture while some fall on (through the dark: the old ones gone with the old picture; the new scattering's
+# own fall on as the snow goes on thinning): none left in the end
+spin ALGO 1
+wait 45000
+spin ALGO -1
+wait 8000
+expect snowghosts >0
+hold PLAY
+wait 60000
+expect snowghosts 0
+expect snowseen <8
+# the scene left and come back to (Natural's day: no snow)
+spin PRESET 1
+wait 3000
+spin PRESET -1
+wait 5000
+expect scene 5
+expect snowghosts 0
+expect stale 0
+expect race 0

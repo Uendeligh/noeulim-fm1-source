@@ -1,0 +1,146 @@
+# MIDI in plays notes in a scene (bytes in hex: 45 is note 69, A4) (chromatic, over the scene's own); note off and the all-notes-off let them go
+# (MIDI out each track on its own channel, as before the MIDI Out page: Multi, no longest)
+moutset 9,0,5,0
+wait 800
+wav midi.wav
+midi 90 45 64
+wait 500
+expect note69 1
+midi 80 45 00
+wait 100
+expect note69 0
+midi 90 45 64
+wait 100
+expect note69 1
+midi B0 7B 00
+wait 100
+expect note69 0
+wavstop
+expect peak_db_max -0.1
+# channels 2..6 play the scene's parts 1..5, each note held to its off (an outside sequencer plays the scene's own
+# sounds; voice80: the first of MIDI in's own, FM_MIDI_VID)
+midi 91 45 64
+wait 100
+expect voice80 1
+midi 81 45 00
+wait 100
+expect voice80 0
+# MIDI out (on as made): the scene's notes, each part on its channel (part 1's glints on 2, the drone on 3)
+wait 30000
+expect midion2 >0
+expect midion3 >0
+# the global menu's MIDI Out, Send Off (K1 to its left end) turns it off: every note sent on has had its off; back
+# to Multi (its right end)
+tap GLO
+expect mpage 0
+spin K1 -10
+wait 200
+expect par28 0
+expect midiopen 0
+spin K1 10
+expect msend 9
+tap GLO
+# Stop (FC): the scene's own music holds, the drone let go, the beds faded: silence, no note of its own
+midi FC 00 00
+wait 300
+expect stopped 1
+expect drones 0
+wait 10000
+peakreset
+wait 3000
+expect peak_db_max -60
+expect notegap >-1
+wait 20000
+expect notegap >19
+# stopped, MIDI in still plays, and is not sent back out
+midi 92 48 64
+wait 100
+expect voice80 1
+expect midiopen 0
+midi 82 48 00
+# Start (FA): it plays again, the drone breathing in at once; stopped again, PLAY plays it again
+midi FA 00 00
+wait 1500
+expect stopped 0
+expect drones >0
+midi FC 00 00
+wait 300
+tap PLAY
+wait 1500
+expect stopped 0
+expect drones >0
+# at power-on it waits, stopped, the picture going on (the host presses play at each boot as a sequencer would;
+# autoplay 0: boot as the FM-1 does): no note of its own, no drone, no beds, until PLAY or a sequencer's Start
+autoplay 0
+reboot
+wait 2000
+expect stopped 1
+expect drones 0
+expect notegap >-1
+wait 20000
+expect notegap >19
+peakreset
+wait 2000
+expect peak_db_max -60
+tap PLAY
+wait 1500
+expect stopped 0
+expect drones >0
+# PLAY again stops it (the panel's transport), as MIDI's Stop does; Continue plays
+tap PLAY
+wait 300
+expect stopped 1
+expect drones 0
+midi FB 00 00
+wait 1500
+expect stopped 0
+expect drones >0
+autoplay 1
+# a track left to MIDI (CC 122, Local Control, 0 on its channel): the scene plays the others; 127 gives it back.
+# Track 1 (channel 2) left: none of the scene's high notes go out, the drone (3) goes on
+midireset
+midi B1 7A 00
+wait 300
+expect cdmute 2
+wait 30000
+expect midion2 0
+expect midion3 >0
+# the drone's track (channel 3) left: let go at once, none of its breaths; given back, it breathes in at once
+midi B1 7A 7F
+midi B2 7A 00
+wait 300
+expect cdmute 4
+expect drones 0
+midireset
+wait 30000
+expect midion2 >0
+expect midion3 0
+midi B2 7A 7F
+wait 1500
+expect cdmute 0
+expect drones >0
+# CC 80 (General Purpose 5) the same, for gear whose CCs stop at 119 (the Digitone II): track 4 (channel 5)
+midi B4 50 00
+wait 100
+expect cdmute 16
+midi B4 50 7F
+wait 100
+expect cdmute 0
+# a track's sound (Program Change on its channel: 0 Harp .. 6 Bell, any other the scene's own); the Tone knob
+# turned meanwhile is kept for when the scene's own comes back
+expect part1 214
+midi C1 00 00
+wait 100
+expect part1 0
+spin K3 1
+wait 100
+expect part1 0
+midi C1 7F 00
+wait 100
+expect part1 105
+midi C5 04 00
+wait 100
+expect part5 103
+midi C5 7F 00
+wait 100
+expect part5 102

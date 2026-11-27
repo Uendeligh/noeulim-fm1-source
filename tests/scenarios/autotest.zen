@@ -1,0 +1,307 @@
+# USB-only temporary profiles must never be saved and must restore the whole project.
+wait 800
+tap PLAY
+tap SEL
+spin K3 5
+tap HOME
+press ARP
+tapkey w4
+release ARP
+expect umute 64
+autobaseline
+# A locked gate cannot start a trial.
+midi BF 71 01
+wait 100
+expect autorestored 1
+expect umute 64
+# Capability read does not open the gate.
+midi BF 77 7C
+wait 100
+expect cc16_18 1
+expect cc16_17 0
+midi BF 77 7E
+midi BF 71 01
+midi BF 71 14
+midi BF 77 7C
+wait 100
+expect cc16_17 20
+expect scene 5
+expect tempobpm 80
+expect tempobass 0
+expect cc16_14 36
+expect cc16_13 35
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_6 4
+# SAVE and reset confirmation cannot persist the temporary project.
+tap SAVE
+press SAVE
+wait 3300
+release SAVE
+tap EDIT
+wait 100
+midi BF 71 01
+midi BF 71 00
+wait 100
+expect autorestored 1
+expect umute 64
+# No host heartbeat: restore after 8 seconds, not the profile's project.
+midi BF 77 7E
+midi BF 71 01
+midi BF 71 0B
+wait 8200
+expect autorestored 1
+expect umute 64
+midi BF 77 7C
+wait 100
+expect cc16_17 0
+# Snow then a different mood must not recreate the scene.
+midi BF 77 7E
+midi BF 71 01
+midi BF 71 02
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+expect snowseen >30
+midi BF 71 03
+wait 3000
+expect snowghosts >0
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+midi BF 71 01
+wait 5000
+expect snowghosts 0
+midi BF 71 00
+wait 100
+expect autorestored 1
+expect umute 64
+
+# A physical HOME cancels without changing the snapshot.
+midi BF 77 7E
+midi BF 71 01
+midi BF 71 0A
+tap HOME
+wait 100
+expect autorestored 1
+expect umute 64
+# Held a human length, the cancelling HOME must not go on to its hold (the scene alone, saved).
+midi BF 77 7E
+midi BF 71 01
+midi BF 71 0A
+wait 200
+press HOME
+wait 1000
+release HOME
+wait 100
+expect bare 0
+expect autorestored 1
+# TRS cannot open or drive an automatic session.
+miditrs BF 77 7E
+miditrs BF 71 01
+miditrs BF 71 02
+wait 100
+expect autorestored 1
+# An outstanding reset confirmation must refuse session acquisition.
+press SAVE
+wait 3200
+release SAVE
+midi BF 77 7E
+midi BF 71 01
+midi BF 77 7C
+wait 100
+expect cc16_17 127
+expect confirm 1
+tap HOME
+midi BF 71 00
+midi BF 77 7D
+wait 100
+expect autorestored 1
+
+# Every scene accepts both sound profiles; heartbeat does not replace the original snapshot.
+midi BF 77 7E
+midi BF 71 01
+midi BF 71 0A
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 10
+expect scene 0
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 0
+midi BF 71 0B
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 11
+expect scene 0
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 4
+midi BF 71 0C
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 12
+expect scene 1
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 0
+midi BF 71 0D
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 13
+expect scene 1
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 4
+midi BF 71 0E
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 14
+expect scene 2
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 0
+midi BF 71 0F
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 15
+expect scene 2
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 4
+midi BF 71 10
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 16
+expect scene 3
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 0
+midi BF 71 11
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 17
+expect scene 3
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 4
+midi BF 71 12
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 18
+expect scene 4
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 0
+midi BF 71 13
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 19
+expect scene 4
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 4
+midi BF 71 14
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 20
+expect scene 5
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 0
+midi BF 71 15
+wait 200
+midi BF 77 7C
+wait 100
+expect cc16_17 21
+expect scene 5
+expect cc16_13 35
+expect cc16_14 36
+expect cc16_8 40
+expect cc16_15 40
+expect cc16_16 4
+midi BF 71 00
+wait 100
+expect autorestored 1

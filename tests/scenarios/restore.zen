@@ -1,0 +1,139 @@
+# a track's sound as its instrument has it again: in the track mode EDIT held
+# asks, a new short EDIT is its yes. Its touch (Bright, Attack, Decay, Trim) and the engine's, Timbre's, Sustain,
+# Release and Motion's fields go back to "the instrument's" (0); the instrument chosen, Pan, Velocity, Length, Octave,
+# the fader and the other tracks stay. Another instrument, or a Program Change again, restores nothing
+wait 800
+tap EDIT
+expect etrack 0
+expect tredited0 0
+# nothing edited: EDIT held says so, the track mode stays open, nothing asked
+hold EDIT
+expect confirm 0
+expect edit 1
+# the High on the Harp (FM): Pan L3; Play page Octave +1, Velocity +2, Length -1; FM Algorithm, Ratio, Index, Feedback;
+# Timbre Detune; Env Attack, Sustain, Release; Motion Rate; Trim by CC 7; the Drone's Bright by CC 74
+midi C1 00 00
+wait 100
+expect tsound1 1
+spin K3 -3
+tap SEL
+spin K2 1
+spin K3 2
+spin K4 -1
+tap SEL
+expect tpage 2
+spin K1 3
+spin K2 2
+spin K3 3
+spin K4 2
+tap SEL
+spin K2 3
+tap SEL
+spin K1 -2
+spin K3 -2
+spin K4 2
+tap SEL
+spin K1 20
+midi B1 07 64
+midi B2 4A 7F
+wait 100
+expect tredited0 1
+expect tredited1 1
+expect trraw0_1 2
+expect trraw0_5 3
+expect trraw0_9 2
+expect trraw0_14 -3
+expect trraw0_3 1
+expect trraw0_15 2
+expect trraw0_16 -1
+expect ped10 3
+expect ped13 4
+shot restore-edited.png
+# another instrument (Modal Wood, Analog Tri), the scene's own, the same Program Change again: the edits stay
+midi C1 07 00
+wait 100
+expect trraw0_1 2
+expect ped10 3
+midi C1 15 00
+midi C1 15 00
+wait 100
+expect trraw0_5 3
+midi C1 7F 00
+wait 100
+expect tsound1 0
+expect trraw0_1 2
+expect trraw0_9 2
+expect ped13 4
+midi C1 00 00
+wait 100
+# asked (EDIT held): shown at the foot; HOME is a no and nothing else; a Program Change is a no; nothing restored
+hold EDIT
+expect confirm 3
+expect edit 1
+wait 300
+shot restore-ask.png
+tap HOME
+expect confirm 0
+expect edit 1
+expect trraw0_1 2
+hold EDIT
+expect confirm 3
+midi C1 00 00
+wait 100
+expect confirm 0
+expect trraw0_1 2
+expect ped10 3
+# its yes: the sound's fields the instrument's, the engine told; the rest and the Drone as they were; EDIT short still
+# puts the track mode away
+hold EDIT
+expect confirm 3
+tap EDIT
+expect confirm 0
+expect edit 1
+expect tredited0 0
+expect tedraw0 0
+expect trraw0_0 0
+expect trraw0_1 0
+expect trraw0_2 0
+expect trraw0_5 0
+expect trraw0_8 0
+expect trraw0_9 0
+expect trraw0_10 0
+expect ped10 0
+expect ped11 0
+expect ped13 0
+expect trraw0_14 -3
+expect trraw0_3 1
+expect trraw0_15 2
+expect trraw0_16 -1
+expect tsound1 1
+expect tredited1 1
+expect ped20 7
+tap EDIT
+expect edit 0
+# the Play track: every scene's (the question says so)
+tap EDIT
+spin PRESET -1
+wait 400
+expect etrack 4
+midi B0 4A 7F
+wait 100
+expect tredited4 1
+hold EDIT
+expect confirm 3
+wait 300
+shot restore-ask-play.png
+tap EDIT
+expect tredited4 0
+tap EDIT
+# kept across a power-off
+wait 25000
+expect dirty 0
+reboot
+wait 1500
+expect tredited0 0
+expect trraw0_14 -3
+expect trraw0_15 2
+expect tredited1 1
+expect stale 0
+expect race 0

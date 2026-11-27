@@ -1,0 +1,127 @@
+# MIDI Out (the global menu's first page, every scene's, saved): Send (Off, Melody, High, Accent, Drone, Bass, Keys,
+# All, Multi), Line (Same, Counter), Max Len (0.5 .. 8 s, Full), Channel. As made the melody (the High, the Accent, the
+# keys) on channel 1, 2 s at most. A note never on twice at once on a channel; on one channel a track's note is never
+# cut by another's (the drone's by the melody's)
+wait 800
+wait 20000
+midireset
+wait 60000
+expect midion1 >5
+expect midion2 0
+expect midion3 0
+expect mididup 0
+expect midimaxlen1 <2100
+# All, Full: the drone's long notes too, on the one channel, not cut by the High's or the Accent's
+tap GLO
+expect mpage 0
+spin K1 6
+wait 50
+expect msend 8
+spin K3 3
+wait 50
+expect mlen 5
+shot midiout.png
+expect textfit 0
+tap GLO
+wait 15000
+midireset
+wait 60000
+expect midion1 >5
+expect mididup 0
+expect midimaxlen1 >5000
+# the Drone alone on channel 5, 1 s at most: nothing on 1
+tap GLO
+spin K1 -3
+wait 50
+expect msend 5
+expect mpch2 0
+expect mpch1 -1
+spin K3 -4
+wait 50
+expect mlen 1
+spin K4 4
+wait 50
+expect mch 4
+expect mpch2 4
+tap GLO
+wait 2000
+midireset
+wait 40000
+expect midion5 >0
+expect midion1 0
+expect midimaxlen5 <1100
+# the High with Counter: its own line out on the channel, the High still sounding here
+tap GLO
+spin K1 -2
+wait 50
+expect msend 3
+spin K2 1
+wait 50
+expect mline 1
+expect mpch1 4
+tap GLO
+midireset
+wait 60000
+expect midion5 >0
+expect mididup 0
+expect meter1 >-1
+# Off: nothing out
+tap GLO
+spin K1 -10
+wait 50
+expect msend 1
+expect par28 0
+tap GLO
+midireset
+wait 20000
+expect midion5 0
+expect midion1 0
+# kept across a power-off
+tap GLO
+expect menu 1
+expect mpage 0
+spin K1 2
+wait 50
+expect msend 3
+tap GLO
+# (stopped first: a note out at the power-off would never get its off)
+midi FC 00 00
+tap SAVE
+wait 2000
+expect dirty 0
+reboot
+wait 1500
+expect msend 3
+expect mline 1
+expect mlen 1
+expect mch 4
+expect mpch1 4
+expect par28 1
+# all notes off in (a sequencer's CC 123) ends the counter notes too, each on its own channel: none left on
+wait 3700
+midi B0 7B 00
+wait 4100
+midi B0 7B 00
+wait 2900
+midi B0 7B 00
+wait 5300
+midi B0 7B 00
+wait 3100
+midi B0 7B 00
+wait 4700
+midi B0 7B 00
+wait 3300
+midi B0 7B 00
+wait 2700
+midi B0 7B 00
+wait 200
+midi FC 00 00
+wait 12000
+expect midiopen 0
+# a scene left: its counter notes waiting go with it (the conductor's clock starts again: they would come late)
+midi FA 00 00
+wait 21600
+spin PRESET 1
+wait 2500
+expect scene 1
+expect cclate 0

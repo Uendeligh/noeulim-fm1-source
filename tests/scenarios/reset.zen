@@ -1,0 +1,167 @@
+# SAVE held 3 s asks first (the foot of the screen, whatever is open: the scene alone and a whole screen too); only a
+# new short EDIT after it puts everything back to the defaults. Anything else is a no: nothing changes or saves
+# (it boots into the Sunset Sea)
+wait 800
+spin K2 20
+tap SEL
+tap SEL
+spin K1 -20
+wait 2000
+expect knob1 50
+expect knob6 5
+# several saves before the reset: the reset must still be the newest at the next power-on (its save count
+# carries on from theirs; the journal keeps the highest)
+tap SAVE
+wait 600
+spin K1 1
+wait 100
+tap SAVE
+wait 600
+spin K1 -1
+wait 100
+tap SAVE
+wait 600
+expect knob6 5
+expect save_seq 3
+# held 1.5 s: the countdown shows, then canceled
+press SAVE
+wait 1500
+shot reset-countdown.png
+release SAVE
+wait 100
+expect confirm 0
+expect knob1 50
+expect knob6 5
+# held 3.2 s: it asks, nothing reset; EDIT while SAVE is still down is not a yes; left alone 10 s: canceled
+press SAVE
+wait 3200
+expect confirm 1
+expect knob1 50
+shot reset-ask.png
+tap EDIT
+expect confirm 1
+expect knob1 50
+expect edit 0
+release SAVE
+wait 10000
+expect confirm 0
+expect knob1 50
+expect knob6 5
+expect save_seq 3
+# EDIT held when it opens is not a yes either; the knobs turned while it asks are let go, after a no too; MIDI's notes
+# and Stop go on under it (its timer too)
+press EDIT
+press SAVE
+wait 3200
+expect confirm 1
+release EDIT
+release SAVE
+wait 100
+expect confirm 1
+expect knob1 50
+expect edit 0
+spin K1 9
+spin SELECT 9
+spin ALGO 2
+spin PRESET 1
+wait 700
+expect confirm 1
+expect knob6 5
+expect knob1 50
+expect knob0 0
+expect scene 0
+midi 90 3C 64
+wait 100
+expect midiheld 1
+midi 80 3C 0
+wait 100
+expect midiheld 0
+midi FA 0 0
+wait 100
+expect stopped 0
+midi FC 0 0
+wait 100
+expect stopped 1
+expect confirm 1
+# EDIT held long is a no
+hold EDIT
+expect confirm 0
+expect edit 0
+expect knob1 50
+# SAVE again is a no, and no save; a sequencer's change (CC 74) is a no, and taken
+press SAVE
+wait 3200
+release SAVE
+tap SAVE
+wait 600
+expect confirm 0
+expect save_seq 3
+press SAVE
+wait 3200
+release SAVE
+midi B1 4A 7F
+wait 100
+expect confirm 0
+expect ped10 7
+midi B1 4A 40
+wait 100
+# PLAY is a no, then its own (plays); HOME then PLAY: no demo
+press SAVE
+wait 3200
+release SAVE
+tap PLAY
+wait 100
+expect confirm 0
+expect stopped 0
+press SAVE
+wait 3200
+release SAVE
+press HOME
+tap PLAY
+release HOME
+wait 100
+expect confirm 0
+expect demo 0
+expect stopped 1
+expect knob1 50
+# with the scene alone: it shows, HOME is a no and nothing else (the scene still alone)
+hold HOME
+expect bare 1
+press SAVE
+wait 3200
+release SAVE
+expect confirm 1
+shot reset-ask-bare.png
+expect cardink >200
+tap HOME
+expect confirm 0
+expect bare 1
+hold HOME
+expect bare 0
+# on a whole screen (the mixer): it shows there; a new short EDIT: reset (a reset stays in the scene; its knobs are
+# back to the defaults)
+tap ENV
+expect mix 1
+press SAVE
+wait 3200
+release SAVE
+wait 100
+expect confirm 1
+expect mix 1
+shot reset-ask-mixer.png
+expect knob1 50
+tap EDIT
+wait 300
+shot reset-done.png
+expect confirm 0
+expect knob1 30
+expect knob6 25
+expect kept 0
+expect dirty 0
+expect edit 0
+# and it is saved: a reboot keeps the defaults
+reboot
+wait 1500
+expect knob1 30
+expect knob6 25
+expect kept 0

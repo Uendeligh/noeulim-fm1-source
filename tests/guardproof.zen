@@ -1,0 +1,4 @@
+# The proof of the scene buffers' guard bytes (render8.c, tests/run_tests.sh r8guard-proof): two stray writes past
+# the buffers, which the simulator must report when the script ends (this script is meant to fail, once)
+wait 500
+r8stray

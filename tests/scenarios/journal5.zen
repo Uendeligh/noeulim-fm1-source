@@ -1,0 +1,107 @@
+# a project as format 5 kept it (four scenes' places, a 1024-byte "KbJ2" record, the whole of it): moved into the
+# six places as it loads (project.c project_upgrade), every scene's own values where they were, the ones after the
+# scenes' arrays too (the Tempo page's, the bass level); saving goes on in the new records
+wait 800
+expect scene 0
+turn SELECT 3 80
+wait 100
+expect knob1 33
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+expect scene 3
+turn SELECT 5 80
+wait 100
+expect knob1 35
+spin PRESET -1
+wait 2500
+expect scene 2
+turn SELECT 7 80
+wait 100
+expect knob1 37
+# the aurora's Tempo (BPM 100) and its bass level (Blend: Bass)
+tap SEL
+spin K2 -30
+wait 100
+expect bassl 25
+tap SEL
+tap SEL
+tap SEL
+tap SEL
+spin K1 20
+wait 100
+expect tempobpm 100
+# the willow (slot 4, past format 5's four): its knob and Tempo turned now, gone in the format 5 save; it starts
+# from its defaults after the move (project_upgrade's zeros)
+spin PRESET 1
+wait 2500
+spin PRESET 1
+wait 2500
+expect scene 4
+turn SELECT 9 80
+wait 100
+expect knob1 39
+tap SEL
+tap SEL
+tap SEL
+tap SEL
+tap SEL
+spin K1 20
+wait 100
+expect tempobpm 100
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+expect scene 2
+jrlen 968
+reboot
+wait 1500
+expect scene 2
+expect knob1 37
+expect tempobpm 100
+expect bassl 25
+spin PRESET 1
+wait 2500
+expect scene 3
+expect knob1 35
+spin PRESET 1
+wait 2500
+spin PRESET 1
+wait 2500
+spin PRESET 1
+wait 2500
+expect scene 0
+expect knob1 33
+# saved again: the new record, the newest
+turn SELECT 1 80
+wait 100
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect scene 0
+expect knob1 34
+expect jr_free <15
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+spin PRESET -1
+wait 2500
+expect scene 2
+expect tempobpm 100
+spin PRESET 1
+wait 2500
+spin PRESET 1
+wait 2500
+expect scene 4
+expect knob1 30
+expect tempobpm 80
+expect bassl 55
+expect tsound1 0

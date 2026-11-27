@@ -1,0 +1,12 @@
+{
+  "what": "Six ink-wash landscapes make ambient music as they move. A wave breaks, snow lands or a bird calls, and the scene answers in notes. Choose a mood, shape the sound with two knobs, or play along on the keys in Korean and other scales.",
+  "author": "Uendeligh",
+  "kinds": [
+    "synth"
+  ],
+  "image": "docs/img/gallery/sea.png",
+  "color": "#F6BF87",
+  "sounds": "CC0: Freesound field recordings by BurghRecords (446019), Anya_Media (523389) and Defelozedd94 (522299). Synth patches are defined in code; the Bamboo Grove demo is recorded in the firmware simulator.",
+  "play": "https://uendeligh.github.io/noeulim-fm1/emu/",
+  "cheat": "https://uendeligh.github.io/noeulim-fm1/guide/"
+}

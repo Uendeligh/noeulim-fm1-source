@@ -1,0 +1,58 @@
+# the Key page (SEL's fifth): Key, Scale, Chord and Drift, one setting for every mood and scene. A fixed key and
+# scale hold through a mood change, and the mood's own come back with Mood; Held keeps the home chord; the settings
+# are kept across a power-off and go back to Mood with the reset (SAVE held, then EDIT)
+# (after boot the day set to sundown and Natural chosen again: the sea's scale then pyeongjo at once, whatever time
+# it woke at)
+wait 800
+dayat 0.50
+spin ALGO 1
+wait 200
+spin ALGO -1
+wait 4000
+expect knob0 0
+expect tonic 9
+expect scalenow 1
+tap SEL
+tap SEL
+tap SEL
+tap SEL
+wait 300
+spin K1 3
+wait 300
+expect tonic 2
+spin K2 8
+wait 300
+expect scalenow 0
+spin K3 1
+wait 300
+expect chord 0
+wait 200000
+expect chord 0
+# Twilight (the sea's third mood): its own key (the home key) and gyemyeon, but the page holds D and Bright
+turn ALGO 3
+wait 300
+expect knob0 3
+wait 33000
+expect tonic 2
+expect scalenow 0
+# (ALGORITHM left the Key page shown: its knobs still)
+expect page 4
+wait 300
+spin K1 -3
+spin K2 -8
+wait 300
+expect tonic 9
+expect scalenow 2
+# kept: G, across a power-off
+spin K1 8
+wait 25000
+reboot
+wait 800
+expect tonic 7
+# the reset: as the mood has it again
+press SAVE
+wait 3500
+release SAVE
+tap EDIT
+wait 1500
+expect tonic 9

@@ -1,0 +1,239 @@
+# the whole screens: the FX mode (LFO) and the mixer (ENV) cover the scene; FX and SEL the pages, the knobs the tracks,
+# PRESETS the Play track's (the fifth knob); six pages Level, Pan, Reverb, Delay, Nature, Sound, the settings the track
+# mode's own (the Nature page the scene's card's).
+# The Play track's Keys page (EDIT): Layout, Snap, Chord, Voicing, kept across a power-off
+wait 800
+expect mix 0
+tap LFO
+expect fxm 1
+expect card 0
+tap LFO
+expect fxm 0
+tap ENV
+expect mix 1
+expect card 0
+expect mxpage 0
+# Level: the faders over the scenes' levels (the High 55, the drone 30, Play as the High); turned, the engine takes
+# the fader; back on the scene's level, following it again (none given); the meter what sounds (the drone's)
+expect fader1 55
+expect fader2 30
+expect fader5 55
+expect fmfader1 -1
+spin K1 10
+expect fader1 65
+expect fmfader1 65
+expect fmfader6 -1
+spin K1 -10
+expect fader1 55
+expect fmfader1 -1
+spin PRESET -1
+expect fader5 54
+expect fmfader6 54
+expect fmfader1 -1
+wait 2000
+expect meter2 >5
+expect textfit 0
+shot mixer-level.png
+tap SEL
+expect mxpage 1
+tap FX
+expect mxpage 0
+tap FX
+expect mxpage 5
+tap SEL
+expect mxpage 0
+# EDIT, LFO or GLO leave it (EDIT to the track last turned in the mixer: Play, PRESETS' on the Level page)
+tap EDIT
+expect mix 0
+expect edit 1
+# the Keys page: seven pages on the Play track, round
+expect etrack 4
+tap FX
+expect tpage 6
+spin K1 1
+spin K2 1
+spin K3 1
+spin K4 2
+expect kbd0 1
+expect kbd1 1
+expect kbd2 1
+expect kbd3 2
+expect textfit 0
+tapkey w4
+wait 3000
+expect nvoices >0
+expect cdkeys 1
+tap EDIT
+expect edit 0
+expect stale 0
+expect race 0
+expect r8guard 0
+# HOME: the first screen from every screen, the scene's first page; held the scene alone, tapped back
+tap SEL
+tap SEL
+tap LFO
+tap HOME
+expect fxm 0
+expect card 1
+expect page 0
+tap ENV
+tap HOME
+expect mix 0
+expect card 1
+tap GLO
+tap HOME
+expect card 1
+tap EDIT
+tap HOME
+expect edit 0
+expect card 1
+hold HOME
+expect bare 1
+tap HOME
+expect bare 0
+expect card 1
+expect page 0
+# the Sound page (the last), the Play track's too; EDIT opens the track turned; another kind by Program Change fits
+tap ENV
+expect mxpage 0
+tap FX
+expect mxpage 5
+# PRESETS the fifth knob: the Play track's sound at once, the scene staying
+spin PRESET 1
+expect tsound5 1
+expect scene 0
+expect textfit 0
+tap EDIT
+expect edit 1
+expect etrack 4
+tap EDIT
+# the Delay page: each track's send (the drone's to 40); the Nature page: the scene's own Nature knobs (Wind 25 ->
+# 35), PRESETS nothing there
+tap ENV
+expect mxpage 5
+tap SEL
+tap SEL
+tap SEL
+tap SEL
+expect mxpage 3
+spin K2 -60
+expect dsend2 40
+expect dsend1 100
+shot mixer-delay.png
+tap SEL
+expect mxpage 4
+spin K1 10
+expect knob6 35
+spin PRESET 1
+expect mxpage 4
+expect textfit 0
+shot mixer-nature.png
+tap SEL
+midi C1 0D 00
+wait 100
+expect textfit 0
+tap ENV
+expect mix 0
+expect stale 0
+expect race 0
+expect r8guard 0
+# the panel from a computer (testing builds: tools/fm1_loadtest.py --ui): CC 117 a button, 116 a key, 115 the Chord.
+# Locked at first and from the jack: a sequencer's CC doesn't press a button; CC 119 at 126 opens it, 125 closes it
+midi BF 75 02
+wait 100
+expect mix 0
+midi BF 77 7E
+miditrs BF 75 02
+wait 100
+expect mix 0
+midi BF 75 02
+wait 100
+expect mix 1
+midi BF 75 06
+wait 100
+expect mix 0
+midi BF 73 01
+wait 100
+expect kbd2 1
+midi BF 74 02
+wait 100
+expect nvoices >0
+midi BF 73 00
+wait 100
+expect kbd2 0
+midi BF 77 7D
+midi BF 75 02
+wait 100
+expect mix 0
+# the screen moves, then rests where it should: the cards home, the lit tab on its page
+tap SEL
+expect anim 1
+wait 600
+expect anim 0
+expect pillok 1
+expect page 1
+tap LFO
+expect anim 1
+wait 600
+expect anim 0
+expect pillok 1
+tap LFO
+expect stale 0
+expect race 0
+expect r8guard 0
+# EDIT from the mixer opens the track last turned there by hand: kept past its 3 s mark (the track mode was on the High;
+# the Sound page's Drone turned, 4 s on)
+tap EDIT
+spin PRESET 1
+wait 400
+expect etrack 0
+tap EDIT
+tap ENV
+expect mxpage 5
+spin K2 1
+wait 4000
+tap EDIT
+expect edit 1
+expect etrack 1
+tap EDIT
+# .. kept through the Nature page (Level's Accent, the Nature page's Wind turned, then Sound)
+tap ENV
+tap SEL
+expect mxpage 0
+spin K3 5
+tap FX
+tap FX
+expect mxpage 4
+spin K1 1
+tap SEL
+expect mxpage 5
+tap EDIT
+expect etrack 2
+tap EDIT
+# .. not from the Nature page itself (the Bass turned on Sound, then Nature: the track mode's own, the Accent still)
+tap ENV
+spin K4 1
+tap FX
+expect mxpage 4
+tap EDIT
+expect edit 1
+expect etrack 2
+tap EDIT
+# .. none turned since the mixer opened: the track mode's own; a sequencer's change is not a turn (the High's level
+# turned, then a Program Change on the Drone's channel: the High)
+tap ENV
+tap EDIT
+expect etrack 2
+tap EDIT
+tap ENV
+tap SEL
+tap SEL
+expect mxpage 0
+spin K1 3
+midi C2 02 00
+wait 100
+tap EDIT
+expect etrack 0
+tap EDIT
+expect stale 0
+expect race 0

@@ -1,0 +1,144 @@
+# Aurora, NOEULIM's third scene: PRESETS from the sea through the snow; its knobs' names and
+# values fit the bar
+wait 6800
+expect scene 0
+spin PRESET 1
+wait 2500
+expect scene 1
+# the snow's notes louder first (Mix: Notes): none of it may stay
+tap SEL
+spin K1 100
+wait 100
+expect knob4 100
+expect plevel5 100
+spin PRESET 1
+wait 2500
+expect scene 2
+expect textfit 0
+# its own sound: sines, clear and slowly beating: the stars the Sine, a shooting star's phrase the Sine Swell,
+# the drone and a curtain's swell the Sine Pad, part 5 the deep pad
+# (not the snow's bell), every part at its own Notes (not the snow's 100), the wind its own, no water, no rain
+expect part1 215
+expect part2 217
+expect part3 219
+expect part4 217
+expect part5 102
+expect plevel1 55
+expect plevel3 55
+expect plevel4 55
+expect plevel5 55
+expect bedmod0 14
+expect bedmod1 10
+expect bedlevel1 0
+expect bedlevel2 0
+shot aurora-first.png
+# the sound: the curtains swell into long notes where they are bright, the stars flare into high ones (Natural: the
+# evening, the aurora coming); a white key flares a star and plays its note
+wav aurora.wav
+wait 60000
+expect auswells >1
+expect auflares >1
+expect nvoices >0
+expect breaths >6
+expect scnotes <45
+expect scnotes >6
+tapkey w8
+wait 100
+expect aukeys 1
+wavstop
+expect peak_db_max -0.1
+# the aurora over the open sky only: none over the ranges, the spruces, the lake
+expect aulit >200
+expect auover 0
+expect fbmax <250
+# the moods (ALGORITHM, backwards round from Natural: each one's scale unlike the one before; 30 s to glide there):
+# the aurora's strength, the scale
+spin ALGO -1
+wait 31000
+expect knob0 4
+expect scalenow 0
+shot aurora-dawn.png
+spin ALGO -1
+wait 31000
+expect scalenow 2
+expect auaur <30
+shot aurora-still.png
+# new pictures: each its own moon, left unpainted (drawn, over the sky)
+hold PLAY
+wait 3000
+expect aumoonseen >40
+expect auover 0
+expect fbmax <250
+hold PLAY
+wait 3000
+expect aumoonseen >40
+shot aurora-regrow.png
+spin ALGO -1
+wait 31000
+expect scalenow 1
+expect auaur >60
+expect aulit >2000
+expect auover 0
+shot aurora-dance.png
+spin ALGO -1
+wait 31000
+expect knob0 1
+expect scalenow 2
+shot aurora-evening.png
+# Natural again: the polar noon, a blue twilight, the aurora all but gone
+spin ALGO -1
+wait 1000
+expect knob0 0
+dayat 0.25
+wait 2000
+expect auaur <15
+shot aurora-noon.png
+# (a turn marks the mood tweaked: last) shooting stars: none at 0, a phrase falling when asked for (Music: Meteors)
+dayat 0.75
+wait 300
+# (midnight: the moon at its highest, its light round it inside the picture's top)
+shot aurora-midnight.png
+tap SEL
+tap SEL
+tap SEL
+spin K2 -100
+wait 100
+expect knob13 0
+expect aumeteors >-1
+wait 40000
+expect aumeteors 0
+spin K2 100
+wait 100
+expect knob13 100
+# (the first shooting star as the sound has it now, 0.4 s into its stroke: if the sound changes, the picture
+# may catch the sky between them; the count below is the test)
+wait 1000
+shot aurora-meteor.png
+wait 89000
+expect aumeteors >0
+# a day on (age: its clocks as if it had played 19 hours): a turn of the Aurora knob makes the curtains go faster,
+# never jumps them (their own clock runs with the knob; time times speed jumped them 40 a frame)
+age 70000
+wait 1000
+expect aujump >-1
+spin K1 -30
+wait 2000
+expect aujump <4
+# its knobs are kept in its own place: a save and a reboot, and it starts in the aurora again
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect scene 2
+expect knob13 100
+# back to the snow: the snow's own sound, nothing of the aurora left
+spin PRESET -1
+wait 2500
+expect scene 1
+expect part1 104
+expect part3 202
+expect part5 102
+expect bedmod0 22
+# only what changed is sent to the screen; the screen as sent always matches the frame as drawn
+expect stale 0
+expect race 0

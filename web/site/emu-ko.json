@@ -1,0 +1,13 @@
+{
+ "NOEULIM in the browser":"Noeulim 에뮬레이터",
+ "NOEULIM, ambient firmware, in your browser: the same code the FM-1 runs.":"브라우저에서 FM-1의 Noeulim 펌웨어를 연주하세요.",
+ "Ambient scenes in your browser: the same code the device runs, with sound.":"FM-1의 펌웨어 코드로 풍경과 소리를 브라우저에서 재생합니다.",
+ ">About<":">소개<", ">Source<":">소스 코드<",
+ "The FM-1 screen: the scene's picture":"FM-1 화면의 현재 풍경",
+ "Turn your phone sideways for bigger controls.":"휴대전화를 가로로 돌리면 조작부가 커집니다.",
+ ">Switch on<":">전원 켜기<", "Off. Sound starts when you switch it on.":"꺼짐. 전원을 켜면 오디오가 시작됩니다.",
+ ">Mute<":">음소거<", " Single-key shortcuts":" 단일 키 단축키",
+ "Forget your settings and start again from the factory settings":"저장된 에뮬레이터 설정을 지우고 기본값으로 돌아갑니다",
+ ">Factory reset<":">에뮬레이터 초기화<", "NOEULIM is GPL-3.0, no warranty.":"Noeulim은 GPL-3.0으로 배포되며 보증을 제공하지 않습니다.",
+ ">About NOEULIM<":">Noeulim 소개<"
+}

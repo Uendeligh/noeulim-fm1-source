@@ -1,0 +1,138 @@
+# the effects' bypass on the first screen: ARP held, the first five black keys REV, DLY, CHO, TAPE, FRZ. A bypassed
+# effect is off in the engine, its setting kept (on again: as it was); the fifth turns the freeze the other way. As
+# the mutes: every scene, never saved; REC held, the black keys do nothing. The reverb's: nothing new in, its tail
+# rings out
+wait 800
+midi FC 00 00
+wait 9000
+expect fxbyp 0
+expect fmfx15 0
+# settings to keep: the delay's Send 50, the chorus's Mix 60, the tape 30 (FX mode)
+tap LFO
+tap SEL
+tap SEL
+spin K4 50
+tap SEL
+spin K3 60
+tap SEL
+spin K4 30
+wait 300
+tap LFO
+expect fmfx12 50
+expect fmfx7 60
+expect fmtape 30
+# the reverb: a bell's tail 1.5 .. 2.5 s after its note ends, then bypassed (the bell again): gone, the setting kept
+tap LFO
+expect fxpage 4
+spin K4 -100
+tap FX
+spin K3 -100
+tap FX
+spin K4 -100
+wait 300
+tap LFO
+wait 6000
+midi 91 48 64
+wait 1000
+midi 81 48 00
+wait 1500
+peakreset
+wait 1000
+expect peak_db_min -100
+press ARP
+wait 100
+expect keylightb0 2
+tapkey b0
+release ARP
+expect fxbyp 1
+expect fmfx15 1
+wait 6000
+midi 91 48 64
+wait 1000
+midi 81 48 00
+wait 1500
+peakreset
+wait 1000
+expect peak_db_max -120
+press ARP
+wait 100
+expect keylightb0 1
+tapkey b0
+release ARP
+expect fxbyp 0
+expect fmfx15 0
+# back to the settings, then each bypassed: the engine at 0, the settings as they are
+tap LFO
+expect fxpage 2
+spin K4 50
+tap SEL
+spin K3 60
+tap SEL
+spin K4 30
+wait 300
+tap LFO
+press ARP
+tapkey b1
+tapkey b2
+tapkey b3
+expect seakeys 0
+release ARP
+expect fxbyp 14
+expect fmfx12 0
+expect fmfx7 0
+expect fmtape 0
+expect fx17 50
+expect fx12 60
+expect fx21 30
+# the freeze: on with its key, the setting still Off
+press ARP
+wait 100
+expect keylightb4 1
+tapkey b4
+wait 100
+expect keylightb4 2
+shot bypass.png
+expect textfit 0
+release ARP
+expect fmfx4 1
+expect fx5 0
+# kept across scenes (the next scene's own settings bypassed too); not saved
+spin PRESET 1
+wait 2500
+expect scene 1
+expect fxbyp 30
+expect fmfx4 1
+spin PRESET -1
+wait 2500
+expect scene 0
+expect fmfx12 0
+expect fmtape 0
+# REC held: the black keys do nothing
+press REC
+tapkey b1
+release REC
+expect fxbyp 30
+# all back: as they were
+press ARP
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+release ARP
+expect fxbyp 0
+expect fmfx12 50
+expect fmfx7 60
+expect fmtape 30
+expect fmfx4 0
+# on again with bypasses, a power-off: all on
+press ARP
+tapkey b0
+tapkey b2
+release ARP
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect fxbyp 0
+expect fmfx15 0
+expect fmfx7 60

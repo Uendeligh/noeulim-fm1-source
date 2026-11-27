@@ -1,0 +1,101 @@
+# Bamboo Grove, NOEULIM's sixth scene: PRESETS back from the sea (the last of six); its knobs'
+# names and values fit the bar
+wait 6800
+expect scene 0
+spin PRESET -1
+wait 2500
+expect scene 5
+expect textfit 0
+# its own sound: the leaves on the Drop, the knocks, the cranes and a stroke's drip on the Stone,
+# the drone the Soft Swell, the bass the Analog Pad; every part at its own Notes; the breeze in the leaves, a brook, no
+# rain
+expect part1 103
+expect part2 101
+expect part3 201
+expect part4 206
+expect part5 102
+expect plevel1 55
+expect plevel3 55
+expect bedlevel1 12
+expect bedlevel2 0
+shot bamboo-first.png
+# the sound (Natural: an autumn morning): the maple leaves land, a few heard; the gusts knock the stalks and swell; a
+# stroke of ink draws itself; a white key a leaf's note, a black one a knock's
+wav bamboo.wav
+wait 90000
+expect bbleaves >3
+expect bbheard >0
+expect bbknocks >0
+expect bbswells >0
+expect bbstrokes >0
+expect bbcalls 0
+expect nvoices >0
+expect scnotes >6
+expect blots >-1
+tapkey w8
+wait 100
+expect bbkeys 1
+tapkey b3
+wait 1500
+expect bbkeys 2
+wavstop
+expect peak_db_max -0.1
+expect fbmax <128
+# the moods (ALGORITHM; 30 s to glide there): Still and Cranes in pyeongjo, Maple bright, Snow in gyemyeon; the
+# cranes come at dusk, calling
+spin ALGO 1
+wait 31000
+expect knob0 1
+expect scalenow 1
+shot bamboo-still.png
+spin ALGO 1
+wait 31000
+expect knob0 2
+expect scalenow 0
+shot bamboo-maple.png
+spin ALGO 1
+wait 40000
+expect knob0 3
+expect bbcalls >0
+shot bamboo-cranes.png
+spin ALGO 1
+wait 40000
+expect knob0 4
+expect scalenow 2
+shot bamboo-snow.png
+# the night (Natural, held at midnight): the moon over the far stalks, no cranes
+spin ALGO 1
+wait 1000
+expect knob0 0
+dayat 0.75
+wait 3000
+expect bbmoonseen >40
+shot bamboo-night.png
+# a new picture: the stalks elsewhere
+hold PLAY
+wait 3000
+expect fbmax <128
+shot bamboo-regrow.png
+# its own two (Music): no leaves, no leaf heard; Gusts
+dayat 0.3
+tap SEL
+tap SEL
+tap SEL
+spin K1 -100
+wait 100
+expect knob12 0
+spin K2 60
+wait 100
+expect knob13 100
+# its knobs are kept in its own place (slot 5): a save and a reboot, and it starts in the grove again
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect scene 5
+expect knob12 0
+expect knob13 100
+# on to the sea
+spin PRESET 1
+wait 2500
+expect scene 0

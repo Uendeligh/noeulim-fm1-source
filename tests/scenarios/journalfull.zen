@@ -1,0 +1,500 @@
+# the journal full: a session of many saves (one session had 65: 22 dropouts, every save after the ~32
+# prepared slots erasing OBJ_PROJ). Now 14 are prepared (28 with the 1024-byte slots before, 56 with the 512-byte ones), and a full journal reclaims a sector of itself in a quiet
+# moment: OBJ_PROJ is never erased, the newest save always wins, and a power cut mid-save still leaves the one before
+# (a scene's SAVE: a piece a frame, or with the journal full a breath (out, reclaim and write, in): 2 s each)
+wait 800
+wait 900
+expect jr_reclaims 0
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+# 80 saves: the journal has been reclaimed at least once, and never fell back to OBJ_PROJ
+expect jr_reclaims >0
+expect store_writes 0
+expect knob1 30
+turn SELECT 3 80
+wait 100
+tap SAVE
+wait 2000
+expect knob1 33
+reboot
+wait 1500
+wait 900
+expect knob1 33
+# after the reboot: 15 slots free (every sector but the newest record's erased). 15 saves fill them; the 16th reclaims
+# a sector first, and a power cut in that save leaves the 15th
+expect jr_free 15
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+expect jr_free 0
+expect jr_reclaims 0
+turn SELECT -1 80
+wait 70
+jrtear 2
+tap SAVE
+wait 2000
+expect jr_reclaims 1
+reboot
+wait 1500
+wait 900
+expect knob1 34
+expect store_writes 0
+# and saving goes on after the reclaim
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+reboot
+wait 1500
+wait 900
+expect knob1 33
+# a scene with the journal full: its save waits for the breath (90 s after the last turn), reclaims in the silence
+expect jr_free 15
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT -1 80
+wait 70
+tap SAVE
+wait 2000
+turn SELECT 1 80
+wait 70
+tap SAVE
+wait 2000
+expect jr_free 0
+wait 1300
+spin K2 20
+wait 30000
+expect jr_reclaims 0
+wait 65000
+expect jr_reclaims 1
+expect dirty 0
+expect store_writes 0
+expect knob1 54
+reboot
+wait 1500
+expect knob1 54

@@ -1,0 +1,24 @@
+# the journal as the firmware before kept it (512-byte records, "KbJ1", the project up to the effects): read at
+# boot, the newest; the effects take their defaults; saves go on in the new size (2048-byte "KbJ3"), the newest wins
+wait 800
+turn SELECT 11 80
+wait 100
+expect knob1 41
+jrold 5
+turn SELECT 9 80
+wait 100
+expect knob1 50
+reboot
+wait 1500
+expect knob1 41
+expect jr_free >10
+turn SELECT 2 80
+wait 100
+expect knob1 43
+tap SAVE
+wait 600
+expect dirty 0
+expect store_writes 0
+reboot
+wait 1500
+expect knob1 43

@@ -1,0 +1,104 @@
+# the mixer's Sound page (ENV, its first): tracks 1..4's sounds (High, Drone, Accent, Bass), each scene its own, kept across a
+# power-off. Each knob turns through its kind after Scene (High and Accent struck: Harp, Drop, Mallet, Bell, Chime, Wood,
+# Stone, Glass, Metal, Gaya, Zither, Komun, Glint, Tri, Sine, Hollow, Sine Swell; Drone and Bass held: Soft Pad, Soft Swell, Deep
+# Pad, Organ, Wind, Choir, Analog, Reed, Halo, Veil, Bowl, Flute, Hum, Strings, Glow, Tri Pad, Sine Pad), passing over a sound another track plays now; Program Change on a track's channel picks
+# any; Scene the scene's own again. The sea's own: the Tri, the Tri Pad, the Hollow, the Tri Pad
+wait 800
+expect part1 214
+expect part2 216
+expect part3 218
+expect part4 216
+tap ENV
+wait 300
+expect mix 1
+expect mxpage 0
+# the Sound page, the mixer's last
+tap FX
+expect mxpage 5
+# High: Harp, the first of the struck ones
+spin K1 1
+wait 100
+expect part1 0
+# Drone: Soft Pad, Soft Swell, Deep Pad (none of them another track's); back to Scene
+spin K2 1
+expect tsound2 2
+spin K2 1
+expect tsound2 3
+spin K2 1
+expect tsound2 4
+wait 100
+expect part2 102
+spin K2 -3
+expect tsound2 0
+wait 100
+expect part2 216
+# back from Scene: Sine Pad, then Glow (the Tri Pad passed over: the Bass plays it, the sea's own); and forward
+# over it again to Scene
+spin K2 -1
+expect tsound2 25
+spin K2 -1
+expect tsound2 21
+spin K2 2
+expect tsound2 0
+wait 100
+expect part2 216
+# Accent: Harp is the High's now, so Drop
+spin K3 1
+wait 100
+expect part3 103
+# Bass: Soft Pad, Soft Swell, Deep Pad; back to Scene
+spin K4 1
+expect tsound4 2
+spin K4 1
+expect tsound4 3
+expect part4 101
+spin K4 1
+expect tsound4 4
+spin K4 -3
+expect tsound4 0
+expect part4 216
+expect textfit 0
+# Program Change on channel 4 (track 3: the accent): Mallet, the page's value too; 13 the Analog (slot 200 + 6),
+# 34 none (the scene's own)
+midi C3 0D 00
+wait 100
+expect part3 206
+expect tsound3 14
+midi C3 22 00
+wait 100
+expect tsound3 0
+midi C3 05 00
+wait 100
+expect part3 104
+expect tsound3 6
+# the snow (from the first screen): its own sounds; back to the sea, the sea's choices again
+tap ENV
+spin PRESET 1
+wait 2500
+expect scene 1
+expect part1 104
+expect part2 204
+expect part3 202
+spin PRESET -1
+wait 2500
+expect scene 0
+expect part1 0
+expect part3 104
+# kept across a power-off
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect part1 0
+expect part3 104
+expect tsound1 1
+expect tsound3 6
+# Scene: the scene's own again (the sea's Tri on track 1, its Tone; the host keeps the mixer's page over a reboot)
+tap ENV
+wait 300
+expect mxpage 5
+spin K1 -1
+wait 100
+expect part1 214
+expect stale 0
+expect race 0

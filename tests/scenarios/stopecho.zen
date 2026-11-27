@@ -1,0 +1,42 @@
+# a key's echo with the music stopped: heard with a tempo as without (with one it was dropped at the grid's step).
+# The key and its two echoes go out over MIDI (Melody, channel 1), each let
+# go; nothing of the scene's own starts
+wait 800
+tap SEL
+spin K4 100
+expect knob10 100
+tap PLAY
+wait 3000
+expect stopped 1
+expect tempobpm 80
+midireset
+tapkey w5
+wait 20000
+expect midion1 3
+expect midiopen 0
+expect cdqn 0
+expect drones 0
+# no tempo: the same
+tap FX
+tap FX
+expect page 5
+spin K1 -41
+expect tempobpm 0
+midireset
+tapkey w5
+wait 20000
+expect midion1 3
+expect midiopen 0
+expect drones 0
+# Stop lets go what waits: a key, then PLAY twice before its echo: none
+spin K1 1
+expect tempobpm 80
+midireset
+tapkey w5
+wait 1000
+tap PLAY
+tap PLAY
+expect stopped 1
+wait 20000
+expect midion1 1
+expect midiopen 0

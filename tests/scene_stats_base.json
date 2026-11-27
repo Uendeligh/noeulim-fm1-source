@@ -1,0 +1,134 @@
+{
+ "sea": {
+  "Natural": {
+   "notes": 72,
+   "rms_db": -48.37
+  },
+  "Golden": {
+   "notes": 63,
+   "rms_db": -48.89
+  },
+  "Glow": {
+   "notes": 77,
+   "rms_db": -47.62
+  },
+  "Twilight": {
+   "notes": 52,
+   "rms_db": -49.37
+  },
+  "Moonlit": {
+   "notes": 56,
+   "rms_db": -51.71
+  }
+ },
+ "snow": {
+  "Natural": {
+   "notes": 47,
+   "rms_db": -49.2
+  },
+  "Snowfall": {
+   "notes": 61,
+   "rms_db": -49.2
+  },
+  "Blue Hour": {
+   "notes": 52,
+   "rms_db": -49.53
+  },
+  "Blizzard": {
+   "notes": 71,
+   "rms_db": -48.03
+  },
+  "Starlit": {
+   "notes": 38,
+   "rms_db": -49.34
+  }
+ },
+ "aurora": {
+  "Natural": {
+   "notes": 44,
+   "rms_db": -49.29
+  },
+  "Evening": {
+   "notes": 32,
+   "rms_db": -49.9
+  },
+  "Dance": {
+   "notes": 50,
+   "rms_db": -49.47
+  },
+  "Still": {
+   "notes": 35,
+   "rms_db": -49.61
+  },
+  "Dawn": {
+   "notes": 32,
+   "rms_db": -49.3
+  }
+ },
+ "rain": {
+  "Natural": {
+   "notes": 70,
+   "rms_db": -49.48
+  },
+  "Drizzle": {
+   "notes": 43,
+   "rms_db": -48.15
+  },
+  "Shower": {
+   "notes": 103,
+   "rms_db": -46.37
+  },
+  "Dusk Rain": {
+   "notes": 72,
+   "rms_db": -47.41
+  },
+  "Night Rain": {
+   "notes": 60,
+   "rms_db": -49.68
+  }
+ },
+ "willow": {
+  "Natural": {
+   "notes": 63,
+   "rms_db": -50.71
+  },
+  "Morning": {
+   "notes": 78,
+   "rms_db": -50.64
+  },
+  "Haze": {
+   "notes": 73,
+   "rms_db": -51.53
+  },
+  "Dusk": {
+   "notes": 76,
+   "rms_db": -51.03
+  },
+  "Night": {
+   "notes": 81,
+   "rms_db": -52.64
+  }
+ },
+ "bamboo": {
+  "Natural": {
+   "notes": 34,
+   "rms_db": -49.29
+  },
+  "Still": {
+   "notes": 38,
+   "rms_db": -51.47
+  },
+  "Maple": {
+   "notes": 39,
+   "rms_db": -50.12
+  },
+  "Cranes": {
+   "notes": 65,
+   "rms_db": -51.35
+  },
+  "Snow": {
+   "notes": 49,
+   "rms_db": -52.58
+  }
+ }
+}

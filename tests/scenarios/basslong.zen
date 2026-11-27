@@ -1,0 +1,101 @@
+# the bass's long phrases: a phrase longer than the engine's longest note
+# (32.767 s) was let go there, bars before its end (Bassline Slow at 80 BPM: most phrases). Held to its end now, let go
+# by every way out of a phrase; the counter line's length and the track's Length turned down as they were
+wait 800
+tap FX
+spin K3 -1
+expect tempobass 0
+expect tempobpm 80
+moutset 6,1,5,0
+midireset
+wait 35000
+# the first phrase, 11 bars (33 s, held 4 s past it: more than the engine's longest note): a bar from its end, still held
+expect bassleft 1
+expect bassheld 1
+wait 3000
+# the next, 13 bars, on the other id; the one before let go
+expect bassleft 13
+expect bassids 1
+wait 31000
+# 33 s into it, two bars left: held; the counter line's notes 6 s, as the length asked for gives them
+expect bassleft 2
+expect bassids 1
+expect midimaxlen1 >5500
+expect midimaxlen1 <6500
+wait 1000
+# every way out lets it go. Stop:
+tap PLAY
+wait 1000
+expect bassids 0
+wait 2000
+tap PLAY
+wait 2000
+expect bassleft >9
+expect bassids 2
+wait 5000
+# the track muted (ARP held, the fourth white key), and back:
+press ARP
+tapkey w3
+release ARP
+wait 1000
+expect bassids 0
+wait 2000
+press ARP
+tapkey w3
+release ARP
+wait 4000
+expect bassleft >9
+expect bassids 1
+wait 8000
+# left to MIDI (CC 80 on its channel), and back:
+midi B4 50 00
+wait 1000
+expect bassids 0
+wait 2000
+midi B4 50 7F
+wait 4000
+expect bassleft >9
+expect bassids 2
+wait 8000
+# its Notes Off (the track mode, the Bass's Play page), and back:
+tap EDIT
+spin PRESET -1
+wait 100
+spin PRESET -1
+wait 300
+expect etrack 3
+tap SEL
+expect tpage 1
+spin K1 -2
+wait 1000
+expect bassids 0
+wait 2000
+spin K1 2
+wait 5000
+expect bassleft >9
+expect bassids 1
+wait 2000
+# its Length turned down (-3: half): the note sounding stays (36 s in: held), the next ones are the engine's to
+# count, half its longest note (16.4 s) as they always were: 14 s in held, 20 s in let go, bars of the phrase left
+spin K4 -3
+tap EDIT
+wait 32000
+expect bassids 1
+wait 80000
+expect bassleft >9
+expect bassids 2
+wait 12000
+expect bassids 2
+wait 6000
+expect bassleft >5
+expect bassids 0
+wait 68000
+# the scene left: none of it held (Length as made again first: this note till its off)
+expect bassleft >9
+expect bassids 2
+spin PRESET 1
+wait 1000
+expect scene 1
+expect bassids 0
+expect stale 0
+expect race 0

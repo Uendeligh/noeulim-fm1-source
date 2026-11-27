@@ -1,0 +1,158 @@
+# the track mode (EDIT): a track's settings on the whole screen (the knobs' card put away); PRESETS the track (High,
+# Drone, Accent, Low, Play), FX the page before, SEL the next. EDIT's touch (Index, Attack, Decay, Level, -7..7, 0 the
+# patch as it is) on its pages (Track: Level K2; FM: Index K3; Env: Attack K1, Decay K2), each scene its own, kept
+# across a power-off. EDIT again or LFO put it away. CC 74, 73, 75 and 7 on a track's channel set
+# the same (0..127, 64 none)
+wait 800
+expect edit 0
+expect ledEDIT 1
+tap EDIT
+expect edit 1
+expect ledEDIT 2
+expect card 0
+expect etrack 0
+expect tpage 0
+# High: Index +3 (FM, K3), Attack -2 (Env, K1: a step a detent, stopping at either end)
+tap SEL
+tap SEL
+expect tpage 2
+spin K3 3
+expect ped10 3
+tap SEL
+expect tpage 4
+spin K1 -2
+expect ped11 -2
+spin K1 -20
+expect ped11 -7
+spin K1 5
+expect ped11 -2
+# PRESETS the next track (the Drone: the scene stays), a click a track, round past Play; the pages round
+spin PRESET 1
+wait 700
+expect etrack 1
+expect scene 0
+spin K2 4
+expect ped22 4
+spin PRESET -1
+wait 300
+spin PRESET -1
+wait 300
+expect etrack 4
+spin PRESET -1
+wait 300
+expect etrack 3
+spin PRESET 1
+wait 300
+spin PRESET 1
+wait 300
+expect etrack 0
+tap SEL
+tap SEL
+expect tpage 0
+tap FX
+expect tpage 5
+tap SEL
+shot edit.png
+expect textfit 0
+# EDIT again: the pages
+tap EDIT
+expect edit 0
+expect ledEDIT 1
+# CC 74 on channel 3 (track 2, the drone) at 127: its Bright +7; CC 7 at 64: its Level as it is
+midi B2 4A 7F
+wait 50
+expect ped20 7
+midi B2 07 40
+wait 50
+expect ped23 0
+# Level: a note on the drone's channel with the scene stopped, then 7 steps down: about 10 dB softer
+midi FC 00 00
+wait 8000
+peakreset
+midi 92 3C 64
+wait 1500
+expect peak_db_min -50
+midi 82 3C 00
+wait 8000
+midi B2 07 00
+wait 50
+expect ped23 -7
+peakreset
+midi 92 3C 64
+wait 1500
+expect peak_db_max -51
+midi 82 3C 00
+wait 8000
+# Decay: the High's bell, 2 s on, rings on louder at +7 (CC 75 on channel 2); Attack: its first 0.1 s softer at +7
+# (CC 73)
+midi 91 48 64
+wait 2000
+peakreset
+wait 500
+expect peak_db_max -43
+midi 81 48 00
+wait 8000
+midi B1 4B 7F
+wait 50
+expect ped12 7
+midi 91 48 64
+wait 2000
+peakreset
+wait 500
+expect peak_db_min -42
+midi 81 48 00
+wait 8000
+peakreset
+midi 91 48 64
+wait 100
+expect peak_db_min -40
+midi 81 48 00
+wait 8000
+midi B1 49 7F
+wait 50
+expect ped11 7
+peakreset
+midi 91 48 64
+wait 100
+expect peak_db_max -55
+midi 81 48 00
+midi FA 00 00
+wait 300
+# each scene its own: the snow untouched; back to the sea, the sea's again
+spin PRESET 1
+wait 2500
+expect scene 1
+expect ped10 0
+expect ped20 0
+expect ped23 0
+spin PRESET -1
+wait 2500
+expect scene 0
+expect ped10 3
+expect ped11 7
+expect ped12 7
+expect ped20 7
+expect ped22 4
+expect ped23 -7
+# kept across a power-off
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect ped10 3
+expect ped20 7
+expect ped23 -7
+# from the mixer's Sound page: EDIT shows the track just turned (the Accent); a turn of SELECT leaves it open
+tap ENV
+wait 300
+expect mxpage 0
+spin K3 1
+tap EDIT
+expect edit 1
+expect etrack 2
+spin SELECT 1
+expect edit 1
+tap EDIT
+expect edit 0
+expect stale 0
+expect race 0

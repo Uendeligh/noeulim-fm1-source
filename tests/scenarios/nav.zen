@@ -1,0 +1,70 @@
+# fewer steps: the effects' page shown is kept through HOME and a scene change
+# (its values the new scene's), the first again after a power-off; in the track mode FX and SEL pass over a Timbre page
+# with no knob on it (Noise, Formant, Analog, Phase), its number kept
+wait 800
+tap LFO
+tap SEL
+tap SEL
+expect fxpage 2
+tap HOME
+spin PRESET 1
+wait 2500
+expect scene 1
+tap LFO
+expect fxm 1
+expect fxpage 2
+tap LFO
+wait 6000
+reboot
+wait 1500
+expect scene 1
+tap LFO
+expect fxpage 0
+tap LFO
+# the High on Wind (Noise: program 11 on its channel): the Noise page (3/6), SEL to Env (5/6), FX back
+midi C1 0B 00
+wait 100
+tap EDIT
+expect etrack 0
+tap SEL
+tap SEL
+expect tpage 2
+tap SEL
+expect tpage 4
+tap FX
+expect tpage 2
+expect textfit 0
+shot nav-noise.png
+# on Harp (FM) the Timbre page is there; the sound changed under it (a sequencer's): the page stays, "No controls",
+# and the next move passes on
+midi C1 00 00
+wait 100
+tap SEL
+expect tpage 3
+midi C1 0B 00
+wait 100
+expect tpage 3
+shot nav-nocontrols.png
+spin K1 3
+tap FX
+expect tpage 2
+tap SEL
+expect tpage 4
+# the Play track's Keys page, then another track: its Track page, as before
+spin PRESET -1
+wait 300
+# (the Play track's own sound is the Harp's kind: its Timbre page is there)
+expect etrack 4
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+expect tpage 6
+spin PRESET 1
+wait 300
+expect etrack 0
+expect tpage 0
+tap EDIT
+expect stale 0
+expect race 0

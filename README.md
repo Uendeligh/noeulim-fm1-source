@@ -23,7 +23,8 @@ English · [한국어](README.ko.md)
 **Listen:** [Bamboo Grove · 20 seconds](web/site/field/grove.m4a?raw=true), recorded in the firmware simulator.  
 **Install:** [the web installer](https://uendeligh.github.io/noeulim-fm1-source/install/) in Chrome or Edge, or the [command line](#command-line).
 
-Made by [Uendeligh](https://www.youtube.com/@uendeligh). An independent project, not affiliated with M-VAVE.
+**Check out [my YouTube](https://www.youtube.com/@uendeligh) to learn Noeulim.**  
+By Uendeligh. An independent project, not affiliated with M-VAVE.
 
 ## First notes
 

@@ -23,7 +23,8 @@
 **들어 보기:** [대숲 · 20초](web/site/field/grove.m4a?raw=true), 펌웨어 시뮬레이터로 녹음했습니다.  
 **설치:** Chrome이나 Edge에서 [웹 설치기](https://uendeligh.github.io/noeulim-fm1-source/install/index.ko.html), 또는 [명령줄](#명령줄).
 
-만든 사람: [Uendeligh](https://www.youtube.com/@uendeligh). M-VAVE와 제휴 관계가 없는 독립 프로젝트입니다.
+**[제 유튜브](https://www.youtube.com/@uendeligh)에서 노을림을 배워 보세요.**  
+만든 사람: Uendeligh. M-VAVE와 제휴 관계가 없는 독립 프로젝트입니다.
 
 ## 첫 연주
 

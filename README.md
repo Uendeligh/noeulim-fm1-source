@@ -17,6 +17,8 @@ music. It is an independent project, not affiliated with M-VAVE.
 
 [Listen to Bamboo Grove · 20 seconds](web/site/field/grove.m4a?raw=true) — Recorded in the firmware simulator.
 
+Try it: [Emulator](https://uendeligh.github.io/noeulim-fm1-source/emu/) · [Installer](https://uendeligh.github.io/noeulim-fm1-source/install/).
+
 ## First notes
 
 Turn **PRESETS** to choose a scene, then tap **PLAY**. Turn **ALGORITHM** to change the mood or **SELECT** to change how often notes sound. Play the white keys to join in. See the [playing guide (Korean)](docs/사용설명서.md).

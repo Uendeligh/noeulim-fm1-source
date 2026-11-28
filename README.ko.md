@@ -15,6 +15,8 @@
 
 [대숲 데모 듣기 · 20초](web/site/field/grove.m4a?raw=true) — 펌웨어 시뮬레이터로 녹음했습니다.
 
+바로 열기: [에뮬레이터](https://uendeligh.github.io/noeulim-fm1-source/emu/index.ko.html) · [설치](https://uendeligh.github.io/noeulim-fm1-source/install/index.ko.html).
+
 ## 첫 연주
 
 **PRESETS**를 돌려 장면을 고르고 **PLAY**를 짧게 누르세요. **ALGORITHM**으로 분위기를 바꾸거나 **SELECT**로 음이 나는 빈도를 조절하세요. 흰 건반을 누르면 장면의 음계에 맞춰 함께 연주할 수 있습니다. [사용 설명서](docs/사용설명서.md)

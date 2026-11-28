@@ -209,6 +209,7 @@ def installs():
     rc, out, err = cli([p, "--yes"], dev)
     ok(rc == 0 and dev.bad == 0 and dev.upgrades == 2 and dev.served == 11 and "done: the FM-1 runs FM-1_900" in out
        and "100%" in out, f"install: running -> loader -> Felucca ({dev.served} reads)")
+    ok("Do not unplug" in out, "install --yes: the keep-connected warning is printed")
 
     class Noeulim(FakeFM1):
         def boot(self, identity, name):

@@ -2,8 +2,6 @@
 
 English · [한국어](README.ko.md)
 
-This source preview is for USB PID review and private testing. The application uses the unassigned PID 4601 under VID 1209. The loader uses test PID 0002. Public firmware distribution is pending USB allocation and hardware verification.
-
 Ambient firmware for the M-VAVE FM-1. Leave it on: small ink-wash landscapes move on the screen, and what
 happens in them (a wave breaking, a snowflake landing, a star, a raindrop, a bird, a bamboo leaf) becomes the
 music. It is an independent project, not affiliated with M-VAVE.
@@ -18,7 +16,6 @@ music. It is an independent project, not affiliated with M-VAVE.
 </p>
 
 [Listen to Bamboo Grove · 20 seconds](web/site/field/grove.m4a?raw=true) — Recorded in the firmware simulator.
-
 
 ## First notes
 
@@ -39,6 +36,38 @@ Turn **PRESETS** to choose a scene, then tap **PLAY**. Turn **ALGORITHM** to cha
 - **The keys:** play along in the scene's scale, one-finger chords, track mutes (ARP + white key), effect
   bypass (ARP + black key).
 - **MIDI:** five scene tracks in and out, transport and clock, program change, CC.
+
+## Install
+
+Back up your settings, projects and samples before switching. Noeulim uses its own project format and cannot import another firmware’s projects or sample libraries. Download and keep [M-VAVE’s stock V15 package](https://raw.githubusercontent.com/m-vave/fm1_open/4c7496daac04a95ff10d1afdcc8f9ead2dbabc41/sdk/firmware/FM-1_015.fwsc) for recovery.
+
+### Browser
+
+Connect the FM-1 directly to your computer with a USB data cable. Open **Install** on the local site in Chrome or Edge and follow the prompts.
+
+### Command line
+
+Download the firmware and matching source archive from [Releases](https://github.com/Uendeligh/noeulim-fm1-source/releases). Extract the source, put the firmware file in that folder and run the following commands there. Connect the FM-1 directly with a USB data cable. For version 1.0:
+
+```sh
+python3 -m pip install mido python-rtmidi
+python3 tools/noeulim_install.py --info
+python3 tools/noeulim_install.py noeulim-1.0.fwsc
+```
+
+**Do not unplug the USB cable during installation.** Keep it connected until the installer reports completion and the FM-1 restarts. Noeulim reports `FM-1_4XXYYZZ` (version 1.0 reports `FM-1_4010000`).
+
+### Stock V15 and recovery
+
+**Hardware test of this 1.0 package (SHA-256 prefix `1b5c3818`), 2026-11-28, one FM-1 with the original flash chip:** Noeulim 1.0 → [Felucca 1.8.2](https://github.com/hugelton/Felucca/releases/tag/v1.8.2) → Noeulim 1.0 → stock V15 → Noeulim 1.0, each identity confirmed after the restart. With an earlier 1.0 build, the first direct return to V15 on that unit stopped before writing and the unit kept its firmware; it succeeded after V15 had once been installed through Felucca 1.8.2 with [Felucca's web installer](https://hugelton.github.io/Felucca/). Units with the newer UC25HQ80 flash chip are untested.
+
+- **Newer FM-1 units** (sold from autumn 2026, flash chip UC25HQ80) are supported from Noeulim 1.0, but this
+  has not yet been tested on such a unit. If your unit has that chip and runs older firmware that does not
+  recognise it, an update may not start: put the stock firmware back through the chip's own update mode first.
+- Two failed boots in a row start a safe mode (no audio, USB on, installable). Recovery and the details are in
+  [BUILDING.md](BUILDING.md#install).
+
+Installing custom firmware is at your own risk.
 
 ## Build and test
 

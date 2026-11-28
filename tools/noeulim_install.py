@@ -4,6 +4,7 @@
 # Port discovery adapted from fm1_install.py, Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments.
 """Run the upstream installer with Noeulim's USB names and FM-1 target checks."""
 import re
+import sys
 
 import fm1_install as upstream
 
@@ -68,7 +69,13 @@ class NoeulimUpdater(upstream.Updater):
 upstream.PORT_RE = re.compile(r"\bnoeulim\b|" + upstream.PORT_RE.pattern, re.I)
 upstream.MidoBackend = NoeulimBackend
 upstream.Updater = NoeulimUpdater
-main = upstream.main
+
+
+def main(argv=None, backend=None, out=sys.stdout, ask=upstream.ask_tty):
+    args = sys.argv[1:] if argv is None else argv
+    if "--yes" in args and "--info" not in args:    # --yes skips the upstream prompt that carries this warning
+        print("Keep the USB cable connected until the FM-1 restarts. Do not unplug it while writing.", file=out)
+    return upstream.main(argv, backend, out, ask)
 
 if __name__ == "__main__":
     raise SystemExit(main())

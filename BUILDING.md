@@ -121,7 +121,7 @@ firmware back from a Mac; otherwise recovery needs
 
 `./build.sh --release X.Y` makes `build/noeulim-X.Y.fwsc` with the identity `FM-1_4XXYY00` (1.0 is `FM-1_4010000`).
 Run `sh tests/run_tests.sh build/noeulim-X.Y.fwsc` to test that exact package. Ship the matching source archive or source tag and the SHA-256 checksums.
-The current application uses the proposed USB PID `1209:4601`. The update loader uses `1209:0002`, a shared private-test PID. Use these builds only for private testing until release IDs are authorized and the loader has been updated and tested. [pid.codes test PID terms](https://pid.codes/1209/0002/)
+USB IDs: the application enumerates as `1209:4601`. This number is not registered with pid.codes; it was unassigned when chosen, but another device could be given it later. The update loader keeps `1209:0002`, the pid.codes test PID that the FM-1 firmware family's shared update loader uses, so installers that know that loader keep working. Neither ID is universally unique. [pid.codes test PID terms](https://pid.codes/1209/0002/)
 
 Always release a `--release` build: development builds carry the USB test hooks.
 
@@ -131,7 +131,7 @@ From a configured checkout, build the emulator, supply the verified 1.0 release 
 
 ```sh
 sh web/emu/build.sh
-NOEULIM_REPO=https://github.com/Uendeligh/noeulim-fm1 python3 tools/make_pages.py build/noeulim-1.0.fwsc 1.0 build/site
+NOEULIM_REPO=https://github.com/Uendeligh/noeulim-fm1-source python3 tools/make_pages.py build/noeulim-1.0.fwsc 1.0 build/site
 PORT=8776 sh tools/serve_site.sh
 ```
 

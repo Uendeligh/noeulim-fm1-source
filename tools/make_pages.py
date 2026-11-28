@@ -172,7 +172,7 @@ def main(pkg, version, out):
             page = page.replace("</head>", f'<link rel="stylesheet" href="{root}site.css"><script src="{root}language.js"></script></head>', 1)
             page = page.replace("<body>", f'<body class="site-page {route or "home"}">{bar}', 1)
             if route:
-                foot = (f'<footer class="colophon"><span><a href="{root}{suffix}">Noeulim</a> · <a href="https://www.youtube.com/@uendeligh" rel="me noopener">Uendeligh</a></span>'
+                foot = (f'<footer class="colophon"><span><a href="{root}{suffix}">Noeulim</a> · Uendeligh · <a href="https://www.youtube.com/@uendeligh" rel="me noopener">{("Check out my YouTube to learn Noeulim", "제 유튜브에서 노을림을 배워 보세요")[index]}</a></span>'
                         f'<span>FM-1 · {html.escape(version)} · GPL-3.0</span></footer>')
                 if route in ("guide", "emu"):
                     page = page.replace(bar, bar + '<canvas id="ink-field" aria-hidden="true"></canvas>', 1)

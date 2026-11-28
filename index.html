@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noeulim · 노을림</title><meta name="description" content="Explore six living landscapes and play Noeulim, generative ambient firmware for the M-VAVE FM-1.">
+<link rel="stylesheet" href="./site.css"><script src="./language.js"></script></head><body class="site-page home"><div class="sitebar"><div class="sitebar-inner"><a class="signature" href="./">Noeulim</a><nav aria-label="Site menu"><a href="./" aria-current="page">Overview</a><a href="./guide/">Guide</a><a href="./emu/">Emulator</a><a href="./install/">Install</a></nav><a class="language-choice" lang="ko" hreflang="ko" href="index.ko.html?lang=ko">한국어</a></div></div><canvas id="ink-field" aria-hidden="true"></canvas><main class="folio">
+<section class="opening" aria-labelledby="instrument">
+<div class="opening-copy"><p class="instrument-type">M-VAVE FM-1 · Ambient firmware</p>
+<h1 id="instrument">Noeulim<span lang="ko">노을림</span></h1>
+<p class="intro">A breaking wave. A falling snowflake.<br>Six landscapes that play their own music.</p>
+<div class="actions"><a class="listen" href="emu/">Play in your browser <span aria-hidden="true">↗</span></a><a href="#panel">Explore the instrument ↓</a></div></div>
+<figure class="scene-print"><div class="print-window"><img src="img/gallery/sea.png" alt=""><canvas id="showreel" width="240" height="138" aria-label="Six animated landscapes from the firmware renderer" role="img"></canvas></div>
+<figcaption><span id="scene-count">01 / 06</span><strong id="scene-name">Sunset Sea</strong><button id="motion-toggle" hidden type="button">Pause motion</button></figcaption></figure>
+</section>
+<nav class="chapter-links" aria-label="On this page">
+<a href="#sound">Sound</a><a href="#panel">Playing guide</a><a href="#usb">On your FM-1</a>
+</nav>
+
+<section id="sound" class="listening chapter">
+<div class="listening-copy"><p class="section-label">Scene recording</p>
+<h2>Listen to<br>Bamboo Grove.</h2>
+<p>Falling maple leaves trigger clear notes. Listen for longer tones as ink strokes spread through the grove.</p></div>
+<figure class="audio-print"><div class="lcd-mat"><img src="field/grove-lcd.png" alt="FM-1 LCD showing the Bamboo Grove scene in Natural mood" width="240" height="240"></div>
+<div class="waveform" aria-hidden="true"><img src="field/grove-wave.png" alt=""><span></span></div>
+<figcaption>FM-1 LCD capture (1.0.1 beta) · 20-second audio from the firmware simulator</figcaption>
+<audio id="scene-audio" controls preload="metadata" aria-label="Bamboo Grove audio sample" src="field/grove.m4a"></audio></figure>
+</section>
+
+<section id="panel" class="panel-chapter chapter">
+<header class="chapter-heading"><p class="section-label">M-VAVE FM-1</p><h2>Play the landscape.</h2></header>
+<div class="walkthrough">
+<figure class="panel-print"><div class="device-drawing"><img class="device-base" src="field/instrument.webp" alt="FM-1 emulator panel"><img class="device-screen" src="img/gallery/sea.png" alt=""></div>
+<figcaption><b id="panel-mode">PRESETS · PLAY</b><a href="emu/">Try the emulator ↗</a></figcaption></figure>
+<div class="panel-steps">
+<article data-screen="sea" data-mode="PRESETS · PLAY"><h3>Choose a landscape</h3><p>Turn PRESETS through six scenes. Tap PLAY to start or stop. Hold PLAY to draw a new picture of the same landscape.</p></article>
+<article data-screen="track" data-mode="EDIT · ALGORITHM"><h3>Shape the phrase</h3><p>ALGORITHM changes the mood and scale. Turn SELECT to leave more space between notes or make the scene busier. Play the white keys in its scale. Press EDIT to shape an individual track.</p></article>
+<article data-screen="mixer" data-mode="ENV"><h3>Balance the tracks</h3><p>Press ENV for the mixer. Bring the drone forward, lower the bass or change the instrument on the Sound page. The Play track carries your own keys alongside the scene.</p></article>
+<article data-screen="effects" data-mode="LFO · SAVE"><h3>Leave a little space</h3><p>Press LFO to adjust reverb, delay and chorus. Tap SAVE to keep the scene and your edits. In the browser, SAVE keeps the emulator settings on this computer.</p><a href="guide/">Full panel guide ↗</a></article>
+</div></div></section>
+
+<section id="usb" class="hardware chapter"><header class="chapter-heading"><p class="section-label">USB MIDI</p><h2>Take it to the FM-1.</h2></header>
+<div class="tool-columns"><article><h3>Install the firmware</h3><p>Keep a copy of M-VAVE’s stock V15 firmware for recovery. Connect your FM-1 directly with a USB data cable, close other MIDI applications and open the installer in desktop Chrome or Edge. Leave it connected through the restart.</p><a class="action-link" href="install/">Open installer ↗</a></article>
+</div>
+<p class="hardware-note">Version 1.0 is a pre-release. Installation and saving on units with the UC25HQ80 flash chip still need hardware verification.</p></section>
+</main><footer class="colophon">Noeulim · Uendeligh <span>FM-1 firmware 1.0 · GPL-3.0 · Independent, not affiliated with M-VAVE</span></footer>
+<script type="module" src="inkfield.js"></script><script type="module" src="motion.js"></script></body></html>

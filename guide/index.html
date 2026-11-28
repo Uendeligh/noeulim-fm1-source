@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     Copyright (C) 2026 Uendeligh -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOEULIM Playing guide</title>
+<style>
+:root { --ground:#faf4e8; --ink:#48392f; --muted:#6e5c4b; --rule:#e6dccb; --accent:#b84a1e; }
+@media (prefers-color-scheme: dark) { :root { --ground:#26211c; --ink:#efe6d8; --muted:#b8a998; --rule:#463c32; --accent:#ec8a5c; } }
+body { margin:0 auto; max-width:46rem; padding:1.5rem; background:var(--ground); color:var(--ink); font:16px/1.6 system-ui, sans-serif; }
+h1 { color:var(--accent); margin-bottom:.3rem; } a { color:var(--accent); }
+img { width:200px; max-width:31%; border-radius:12px; } td, th { border-bottom:1px solid var(--rule); padding:.3rem .5rem; text-align:left; vertical-align:top; }
+table { border-collapse:collapse; width:100%; } .small { color:var(--muted); font-size:.9rem; }
+</style>
+<link rel="stylesheet" href="../site.css"><script src="../language.js"></script></head><body class="site-page guide"><div class="sitebar"><div class="sitebar-inner"><a class="signature" href="../">Noeulim</a><nav aria-label="Site menu"><a href="../">Overview</a><a href="../guide/" aria-current="page">Guide</a><a href="../emu/">Emulator</a><a href="../install/">Install</a></nav><a class="language-choice" lang="ko" hreflang="ko" href="index.ko.html?lang=ko">한국어</a></div></div><canvas id="ink-field" aria-hidden="true"></canvas><main>
+<h1>Playing guide</h1>
+<p class="guide-source">The LCD screens were captured over USB from an FM-1: the Grove screen on the 1.0.1 beta, the others on a development build. The panel illustration comes from the emulator.</p>
+<h2>Your first notes</h2><ol><li>In your browser, open the <a href="../emu/">emulator</a> and switch it on. On hardware, power up the FM-1.</li><li>Turn PRESETS to choose a scene. Tap PLAY to start.</li><li>Turn ALGORITHM to change the mood and SELECT to adjust how often notes sound. The white keys follow the scene’s scale.</li></ol><div class="guide-plates"><figure><img src="../field/grove-lcd.png" alt="" loading="lazy"><figcaption>PRESETS · Select Grove, then press PLAY to start.</figcaption></figure><figure><img src="../field/instrument.webp" alt="" loading="lazy"><figcaption>Panel layout · PRESETS is on the left. PLAY/STOP is above the keys on the right.</figcaption></figure></div>
+<h2>Panel controls</h2>
+<div class="guide-plates"><figure><img src="../img/gallery/track.png" alt="" loading="lazy"><figcaption>EDIT · Shape one track.</figcaption></figure><figure><img src="../img/gallery/mixer.png" alt="" loading="lazy"><figcaption>ENV · Balance the tracks.</figcaption></figure><figure><img src="../img/gallery/effects.png" alt="" loading="lazy"><figcaption>LFO · Adjust the effects.</figcaption></figure></div>
+<table>
+<tr><th>PRESETS</th><td>Select a scene, a track in track mode, or the Play strip in the mixer</td></tr>
+<tr><th>ALGORITHM</th><td>Mood</td></tr>
+<tr><th>SELECT</th><td>Activity</td></tr>
+<tr><th>FX · SEL</th><td>Previous page · next page</td></tr>
+<tr><th>PLAY</th><td>Tap to play or stop. Hold to draw a new picture</td></tr>
+<tr><th>HOME</th><td>Return home. Hold for the landscape alone</td></tr>
+<tr><th>EDIT</th><td>Track mode</td></tr>
+<tr><th>LFO</th><td>Effects</td></tr>
+<tr><th>ENV</th><td>Mixer</td></tr>
+<tr><th>GLO</th><td>Global settings</td></tr>
+<tr><th>SEQ</th><td>Toggle the scene’s musical response to the keys</td></tr>
+<tr><th>SAVE</th><td>Tap to save. Hold for three seconds to open the reset confirmation</td></tr>
+<tr><th>Keys</th><td>White keys play with the scene. Black keys trigger notes and events such as birds, chimes and meteors</td></tr>
+</table>
+<h2>MIDI input</h2><div class="guide-plates"><figure><img src="../img/gallery/midi-in.png" alt="" loading="lazy"><figcaption>GLO → MIDI In · Track Ch above K4 sets the first scene track’s MIDI channel.</figcaption></figure></div><p><a href="noeulim-manual.ko.md" download>Download the full Korean manual (.md)</a></p><p class="small">Version 1.0. <a href="../">NOEULIM</a></p>
+</main><footer class="colophon"><a href="../">Noeulim · Uendeligh</a><span>FM-1 · 1.0 · GPL-3.0</span><button id="ink-toggle" type="button" hidden></button></footer><script type="module" src="../inkfield.js"></script></body></html>

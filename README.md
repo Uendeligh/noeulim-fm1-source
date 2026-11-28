@@ -1,10 +1,13 @@
 # Noeulim
 
+**Ambient firmware for the M-VAVE FM-1**  
+six ink-wash landscapes that play themselves: a wave, a snowflake or a bird on the screen becomes a note
+
+[![Latest release](https://img.shields.io/github/v/release/Uendeligh/noeulim-fm1-source?label=release)](https://github.com/Uendeligh/noeulim-fm1-source/releases/latest) [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE) ![Hardware: M-VAVE FM-1](https://img.shields.io/badge/hardware-M--VAVE%20FM--1-555)
+
 English · [한국어](README.ko.md)
 
-Ambient firmware for the M-VAVE FM-1. Leave it on: small ink-wash landscapes move on the screen, and what
-happens in them (a wave breaking, a snowflake landing, a star, a raindrop, a bird, a bamboo leaf) becomes the
-music. It is an independent project, not affiliated with M-VAVE.
+**New in 1.0:** the first release: six scenes with five moods each, a conductor that turns what happens in them into music, 36 instruments, a mixer and effects on the unit, MIDI in and out · [the release notes](https://github.com/Uendeligh/noeulim-fm1-source/releases/tag/v1.0)
 
 <p>
 <img src="docs/img/gallery/sea.png" width="200" alt="Sunset sea">
@@ -15,11 +18,12 @@ music. It is an independent project, not affiliated with M-VAVE.
 <img src="docs/img/gallery/grove.png" width="200" alt="Bamboo grove">
 </p>
 
-[Listen to Bamboo Grove · 20 seconds](web/site/field/grove.m4a?raw=true) — Recorded in the firmware simulator.
+**New to Noeulim?** [The guide](https://uendeligh.github.io/noeulim-fm1-source/guide/): first notes, the panel controls and MIDI input. Start with [first notes](#first-notes).  
+**Try it first:** [Noeulim in your browser](https://uendeligh.github.io/noeulim-fm1-source/emu/), the firmware itself on a drawn FM-1.  
+**Listen:** [Bamboo Grove · 20 seconds](web/site/field/grove.m4a?raw=true), recorded in the firmware simulator.  
+**Install:** [the web installer](https://uendeligh.github.io/noeulim-fm1-source/install/) in Chrome or Edge, or the [command line](#command-line).
 
-By [Uendeligh](https://www.youtube.com/@uendeligh).
-
-Try it: [Emulator](https://uendeligh.github.io/noeulim-fm1-source/emu/) · [Installer](https://uendeligh.github.io/noeulim-fm1-source/install/).
+Made by [Uendeligh](https://www.youtube.com/@uendeligh). An independent project, not affiliated with M-VAVE.
 
 ## First notes
 

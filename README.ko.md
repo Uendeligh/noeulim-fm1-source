@@ -1,8 +1,13 @@
-# Noeulim
+# Noeulim · 노을림
+
+**M-VAVE FM-1용 앰비언트 펌웨어**  
+스스로 연주하는 수묵 풍경 여섯: 화면 속 파도, 눈송이, 새가 음이 됩니다
+
+[![Latest release](https://img.shields.io/github/v/release/Uendeligh/noeulim-fm1-source?label=release)](https://github.com/Uendeligh/noeulim-fm1-source/releases/latest) [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE) ![Hardware: M-VAVE FM-1](https://img.shields.io/badge/hardware-M--VAVE%20FM--1-555)
 
 [English](README.md) · 한국어
 
-노을림은 M-VAVE FM-1용 앰비언트 펌웨어입니다. 켜 두면 화면 속 수묵 풍경이 움직이고, 부서지는 파도와 내려앉는 눈송이, 별, 빗방울, 새, 댓잎이 음악이 됩니다. M-VAVE와 제휴 관계가 없는 독립 프로젝트입니다.
+**1.0의 새 기능:** 첫 릴리스. 분위기 다섯씩인 장면 여섯, 장면에서 일어나는 일을 음악으로 바꾸는 지휘자, 악기 36개, 기기 안의 믹서와 이펙트, MIDI 입출력 · [릴리스 노트](https://github.com/Uendeligh/noeulim-fm1-source/releases/tag/v1.0)
 
 <p>
 <img src="docs/img/gallery/sea.png" width="200" alt="노을 바다">
@@ -13,11 +18,12 @@
 <img src="docs/img/gallery/grove.png" width="200" alt="대숲">
 </p>
 
-[대숲 데모 듣기 · 20초](web/site/field/grove.m4a?raw=true) — 펌웨어 시뮬레이터로 녹음했습니다.
+**처음이신가요?** [사용법](https://uendeligh.github.io/noeulim-fm1-source/guide/index.ko.html): 첫 연주, 패널 조작, MIDI 입력. [첫 연주](#첫-연주)부터 시작하세요.  
+**먼저 해 보기:** [브라우저에서 노을림](https://uendeligh.github.io/noeulim-fm1-source/emu/index.ko.html), 그림으로 그린 FM-1 위에서 펌웨어 그대로 돌아갑니다.  
+**들어 보기:** [대숲 · 20초](web/site/field/grove.m4a?raw=true), 펌웨어 시뮬레이터로 녹음했습니다.  
+**설치:** Chrome이나 Edge에서 [웹 설치기](https://uendeligh.github.io/noeulim-fm1-source/install/index.ko.html), 또는 [명령줄](#명령줄).
 
-만든 사람: [Uendeligh](https://www.youtube.com/@uendeligh)
-
-바로 열기: [에뮬레이터](https://uendeligh.github.io/noeulim-fm1-source/emu/index.ko.html) · [설치](https://uendeligh.github.io/noeulim-fm1-source/install/index.ko.html).
+만든 사람: [Uendeligh](https://www.youtube.com/@uendeligh). M-VAVE와 제휴 관계가 없는 독립 프로젝트입니다.
 
 ## 첫 연주
 

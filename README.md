@@ -17,6 +17,8 @@ music. It is an independent project, not affiliated with M-VAVE.
 
 [Listen to Bamboo Grove · 20 seconds](web/site/field/grove.m4a?raw=true) — Recorded in the firmware simulator.
 
+By [Uendeligh](https://www.youtube.com/@uendeligh).
+
 Try it: [Emulator](https://uendeligh.github.io/noeulim-fm1-source/emu/) · [Installer](https://uendeligh.github.io/noeulim-fm1-source/install/).
 
 ## First notes

@@ -15,6 +15,8 @@
 
 [대숲 데모 듣기 · 20초](web/site/field/grove.m4a?raw=true) — 펌웨어 시뮬레이터로 녹음했습니다.
 
+만든 사람: [Uendeligh](https://www.youtube.com/@uendeligh)
+
 바로 열기: [에뮬레이터](https://uendeligh.github.io/noeulim-fm1-source/emu/index.ko.html) · [설치](https://uendeligh.github.io/noeulim-fm1-source/install/index.ko.html).
 
 ## 첫 연주

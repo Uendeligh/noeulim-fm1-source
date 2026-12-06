@@ -87,12 +87,14 @@ void plat_leds(uint32_t buttons, uint32_t keys)
 /* MIDI: Felucca's rings carry 4-byte USB-MIDI event packets, byte 0 = cable / CIN. USB's and the TRS jack's share
  * midi_in_q (usb.c, midi_uart.c: kept as they are); each slot's source is marked here, a bit each (1 the jack), by
  * the TIMER5 ISR right after the poll that filled it (main_fm1.c mi_mark), before the main loop can read it */
-static uint32_t mi_trs[MQ / 32u];
+static uint32_t mi_trs[MQ / 32u], mi_ts[MQ], mi_last_ts;
 static void mi_mark(uint32_t from, uint32_t trs)   /* TIMER5: the slots written since `from` came from USB (0), the jack */
 {
+    uint32_t now = fm1_ms;
     for (; from != mi_w; from++) {
         uint32_t s = from % MQ;
         mi_trs[s >> 5] = trs ? mi_trs[s >> 5] | 1u << (s & 31u) : mi_trs[s >> 5] & ~(1u << (s & 31u));
+        mi_ts[s] = now;
     }
 }
 int plat_midi_in(uint32_t *pkt)
@@ -102,10 +104,12 @@ int plat_midi_in(uint32_t *pkt)
         return 0;
     s = mi_r % MQ;
     *pkt = midi_in_q[s];
+    mi_last_ts = mi_ts[s];
     s = mi_trs[s >> 5] >> (s & 31u) & 1u;
     mi_r++;
     return 1 + (int)s;
 }
+uint32_t plat_midi_ts(void) { return mi_last_ts; }
 void plat_midi_out(uint32_t pkt) { midi_out_event(pkt); }
 void plat_midi_thru(uint32_t pkt)                  /* main loop: the audio ISR writes the same ring (fm_midi_out) */
 {

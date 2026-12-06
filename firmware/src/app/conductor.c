@@ -158,7 +158,7 @@ static int cd_left(int part) { return (int)(cd_mute >> part & 1u); }
 static int8_t cd_tn[FM_NPART];
 /* the tempo (the Tempo page, each scene its own, 0 off: no meter, as made): the scene's events as ever, their notes on a
  * grid of cd_div a quarter. A step falls on a frame, so it is as exact as the frames are (17..60 ms) */
-static int cd_bpm, cd_div = 1;
+static int cd_bpm, cd_internal_bpm, cd_div = 1;
 /* the player's mutes (ARP, REC with a key: ui.c), bits by part, not saved; muted now, to change at the next bar */
 static uint8_t cd_umute, cd_upend;
 static int cd_off(int part) { return cd_left(part) || cd_tn[part] <= -2 || (cd_umute >> part & 1u); }
@@ -555,31 +555,18 @@ static void cd_scale_set(int s)
 }
 
 static void cd_change_mode(int m) { cd.change_mode = m < 0 ? 0 : m > 2 ? 2 : m; }
-/* a mood's key and scale (they come with the mood; SELECT and ALGORITHM turn Activity and
- * the Mood): a named mood holds its own scale (SC_*) and key (cents from the player's: 0, +-500, +-700); scale < 0
- * (Natural): from the player's own, drifting slowly as before */
+/* a scene's scale (fixed across moods in the same scene; Key page overrides via cd_scale_of):
+ * changing mood within a scene never changes the root (key_off) or scale */
 static void cd_tune(int scale, float key_off)
 {
     int j;
+    (void)key_off;
     cd.m_scale = scale;
-    cd.m_key = key_off;
-    if (scale < 0) {                          /* Natural: the key home (it drifts from there), the scale the
-                                                * light's (cd_light) */
-        cd_change_mode(1);
-        cd.light_now = 1;
-        if (cd.key_off != 0.0f) {
-            cd.key_off = 0.0f;
-            cd.drone_wait = 60;
-        }
+    scale = cd_scale_of(scale >= 0 ? scale : proj.par[P_SCALE]);
+    if (cd.scale_cur == scale)
         return;
-    }
-    cd_change_mode(0);
-    scale = cd_scale_of(scale);
-    if (cd.key_off == key_off && cd.scale_cur == scale)
-        return;
-    cd.key_off = key_off;
     cd_scale_set(scale);
-    for (j = 0; j < CD_NECHO; j++)            /* nothing of the old key echoes into the new */
+    for (j = 0; j < CD_NECHO; j++)            /* nothing of the old scale echoes into the new */
         cd.echo[j].at = 0;
     cd.drone_wait = 60;
 }
@@ -978,29 +965,6 @@ static int cd_note_key(int k, float pos, float strength, int dur_ms, int part, u
     return 1;
 }
 
-/* Natural: the scale the light asks for (a scene's, each step: Yo by day, Min'yo from golden hour through the night),
- * taken when the notes rest (within a minute anyway: or at once when Natural is just chosen), the drone gliding to it.
- * The three scales share three notes: only two move */
-static void cd_light(int scale)
-{
-    int j;
-    scale = cd_scale_of(scale);
-    if (!cd.change_mode || scale == cd.scale_cur) {
-        cd.light_since = 0;
-        cd.light_now = 0;
-        return;
-    }
-    if (!cd.light_since)
-        cd.light_since = cd.now_ms | 1u;
-    if (!cd.light_now && !cd_quiet() && cd.now_ms - cd.light_since < 60000u)
-        return;
-    cd.light_now = 0;
-    cd.light_since = 0;
-    cd_scale_set(scale);
-    for (j = 0; j < CD_NECHO; j++)            /* nothing of the old scale echoes into the new */
-        cd.echo[j].at = 0;
-    cd.drone_wait = 60;
-}
 /* the scene's keys: white key b plays note b + shift (sixteen notes, each its own, rising) */
 
 /* the chord's root in the bass's octave nearest the bass's last note (a fourth down rather than a fifth up), kept in
@@ -1051,19 +1015,103 @@ static void cd_mute_tap(int part, int bar)
 }
 /* the bar: the scene has no meter, so four of the loops' steps (3 s); with a MIDI clock running, four quarters from Start */
 #define CD_BAR_S 3.0f
-static float cd_bar_s, cd_step_s, cd_mclk_age = 9.0f, cd_bar_len = CD_BAR_S;   /* seconds into the bar, the step, since the
-                                                  * clock's last pulse; the last bar's length */
-static uint8_t cd_mclk_n, cd_bar_due, cd_step_due, cd_bar_hit;
+#define CD_CLK_WIN 48u                          /* 2 quarter-note beats (47 intervals) for jitter-free BPM */
+static float cd_bar_s, cd_step_s, cd_bar_len = CD_BAR_S;
+static uint32_t cd_clk_last, cd_clk_ring[CD_CLK_WIN];
+static uint8_t cd_clk_head, cd_clk_fill, cd_clk_step, cd_clk_fast, cd_clk_active;
+static float cd_clk_period, cd_clk_bpm_f;       /* cd_clk_period != 0 indicates locked external clock */
+static uint8_t cd_mclk_n, cd_mclk_src, cd_bar_due, cd_step_due, cd_bar_hit;
 static int cd_bspeed = 1;                       /* the Tempo page's Bass: 0 Slow, 1 Medium, 2 Fast (cd_bass_mode) */
 static void cd_bass_mode(int m) { cd_bspeed = m < 0 ? 0 : m > 2 ? 2 : m; }
 static uint32_t cd_bar_n;
-static void cd_clock(int start)
+static void cd_clock_from(int cmd, int src)     /* cmd: 0 pulse (F8), 1 Start (FA), 2 Continue (FB), -1 Stop/port off;
+                                                 * src: 1 USB, 2 TRS, 0 unspecified (host) */
 {
-    cd_mclk_age = 0.0f;
-    if (start) {
-        cd_mclk_n = 0;
-        cd_step_due = 1;
+    uint32_t now = cmd == 0 ? plat_midi_ts() : plat_ms();
+    if ((cmd < 0 && (!src || src == cd_mclk_src)) ||
+        (cd_clk_active && (int32_t)(now - cd_clk_last) >= 1000)) {
+        cd_clk_active = cd_mclk_src = cd_mclk_n = 0;
+        cd_clk_head = cd_clk_fill = cd_clk_step = cd_clk_fast = 0;
+        cd_clk_period = cd_clk_bpm_f = 0.0f;
+        cd_bpm = cd_internal_bpm;
+        cd_step_due = cd_bar_due = 0;
+        cd_step_s = cd_bar_s = 0.0f;
+    }
+    if (cmd < 0)
         return;
+    if (cmd == 1 || !cd_clk_active) {
+        int changed = src && cd_mclk_src && src != cd_mclk_src;
+        cd_mclk_src = (uint8_t)src;
+        cd_clk_active = 1;
+        cd_clk_last = now;
+        if (cmd == 1) {
+            cd_mclk_n = cd_bar_due = 0;
+            cd_bar_s = cd_step_s = 0.0f;
+            cd_step_due = 1;
+            if (changed || !cd_clk_period) {
+                cd_clk_head = cd_clk_fill = cd_clk_step = cd_clk_fast = 0;
+                cd_clk_period = cd_clk_bpm_f = 0.0f;
+                cd_bpm = cd_internal_bpm;
+            }
+        }
+    }
+    if (cmd || (src && src != cd_mclk_src))
+        return;
+    if (cd_clk_fill) {
+        int32_t dt = (int32_t)(now - cd_clk_last);
+        if (dt < 0)
+            now = cd_clk_last;
+        else if (dt > 500)
+            cd_clk_fill = cd_clk_step = cd_clk_fast = 0;
+    }
+    cd_clk_last = now;
+    cd_clk_ring[cd_clk_head] = now;
+    cd_clk_head = (uint8_t)((cd_clk_head + 1u) % CD_CLK_WIN);
+    if (cd_clk_fill < CD_CLK_WIN)
+        cd_clk_fill++;
+    if (cd_clk_fill >= 13u && (!cd_clk_period || ++cd_clk_step >= 6u)) {
+        uint8_t n = (uint8_t)(cd_clk_fill - 1u);
+        uint32_t span = 0;
+        float raw = 0.0f, alpha = 0.18f;
+        cd_clk_step = 0;
+        if (cd_clk_fill == CD_CLK_WIN) {
+            uint8_t k;
+            for (k = 0; k < 4u; k++) {
+                uint8_t hi = (uint8_t)((cd_clk_head + CD_CLK_WIN - 1u - k) % CD_CLK_WIN);
+                uint8_t lo = (uint8_t)((cd_clk_head + CD_CLK_WIN - CD_CLK_WIN + 3u - k) % CD_CLK_WIN);
+                span += cd_clk_ring[hi] - cd_clk_ring[lo];
+            }
+            if (span >= 176u * 8u)
+                raw = 440000.0f / (float)span;      /* 4 overlapping 44-interval spans = 176 intervals */
+        } else {
+            uint8_t old = (uint8_t)((cd_clk_head + CD_CLK_WIN - cd_clk_fill) % CD_CLK_WIN);
+            span = now - cd_clk_ring[old];
+            if (span >= (uint32_t)n * 8u)
+                raw = (2500.0f * (float)n) / (float)span;
+        }
+        if (cd_clk_bpm_f > 0.0f) {
+            uint8_t old12 = (uint8_t)((cd_clk_head + CD_CLK_WIN - 13u) % CD_CLK_WIN);
+            uint32_t span12 = now - cd_clk_ring[old12];
+            if (span12 >= 96u) {
+                float raw12 = 30000.0f / (float)span12;
+                if (fm_fabsf(raw12 - cd_clk_bpm_f) > 5.0f) {
+                    if (++cd_clk_fast >= 2u) {
+                        raw = raw12;
+                        alpha = 0.4f;
+                    }
+                } else {
+                    cd_clk_fast = 0;
+                }
+            }
+        }
+        if (raw >= 20.0f && raw <= 300.0f) {
+            cd_clk_bpm_f = cd_clk_bpm_f > 0.0f ? cd_clk_bpm_f + (raw - cd_clk_bpm_f) * alpha : raw;
+            cd_clk_period = 30000.0f / cd_clk_bpm_f;
+            if (!cd_bpm || cd_clk_fill < 24u || fm_fabsf(cd_clk_bpm_f - (float)cd_bpm) >= 0.70f) {
+                int b = (int)(cd_clk_bpm_f + 0.5f);
+                cd_bpm = b < 20 ? 20 : b > 300 ? 300 : b;
+            }
+        }
     }
     if (++cd_mclk_n >= 96u) {
         cd_mclk_n = 0;
@@ -1072,17 +1120,22 @@ static void cd_clock(int start)
     if (cd_mclk_n % (24 / cd_div) == 0)
         cd_step_due = 1;
 }
+static void cd_clock(int start) { cd_clock_from(start, 0); }
 static void cd_tempo(int bpm, int div)          /* (the Tempo page) */
 {
-    cd_bpm = bpm;
+    cd_internal_bpm = bpm;
+    if (!cd_clk_period)
+        cd_bpm = bpm;
     cd_div = div;
 }
 static void cd_bar_tick(float dt)
 {
-    int i, ext = (cd_mclk_age += dt) < 1.0f;
+    int i;
+    if (cd_clk_active && plat_ms() - cd_clk_last >= 1000u)
+        cd_clock_from(-1, 0);
     float bar = cd_bpm ? 240.0f / (float)cd_bpm : CD_BAR_S, step = bar / (float)(4 * cd_div);
     cd_bar_s += dt;
-    if (!ext && (cd_step_s += dt) >= step) {
+    if (!cd_clk_active && (cd_step_s += dt) >= step) {
         cd_step_s -= step;
         cd_step_due = 1;
     }
@@ -1090,11 +1143,11 @@ static void cd_bar_tick(float dt)
         cd_step_due = 0;
         cd_q_flush();
     }
-    if (ext ? !cd_bar_due : cd_bar_s < bar)
+    if (cd_clk_active ? !cd_bar_due : cd_bar_s < bar)
         return;
-    cd_bar_len = ext ? cd_bar_s : bar;
+    cd_bar_len = cd_clk_active && !cd_clk_period ? cd_bar_s : bar;
     cd_bar_due = 0;
-    cd_bar_s = ext ? 0.0f : cd_bar_s - bar;
+    cd_bar_s = cd_clk_active ? 0.0f : cd_bar_s - bar;
     cd_step_s = cd_bar_s;                       /* (the steps start on the bar) */
     cd_bar_hit = 1;
     cd_bar_n++;
@@ -1384,10 +1437,8 @@ static void cd_step(uint32_t dt_ms)
                 if (need >> j & 1)
                     cd_dv_breath(j, cents);
         }
-        if (send != cd.drone_sent) {
-            fm_part_level(2, send);
-            cd.drone_sent = send;
-        }
+        if (send != cd.drone_sent && fm_part_level(2, send))
+            cd.drone_sent = send;                  /* (dropped: sent again the next step) */
     }
     cd_bar_tick((float)dt_ms * 0.001f);
     hit = cd_bar_hit;

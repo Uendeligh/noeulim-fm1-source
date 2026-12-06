@@ -1,0 +1,74 @@
+# review7 DSP fixes (bundle 95): H1 delay upsampler, H2 non-FM pad re-trigger/steal,
+# H3 FM SCENE_HOLD & keep-drone non-FM switch, M4 string allpass, M5 dbus tone, M6 FX_Q, M7 dly_clr/gr init
+wait 800
+# 1. H3: Rain (FM Soft Pad drone) -> Willow (Flute non-FM) keeps SCENE_HOLD voices alive
+turn PRESET 1 600
+turn PRESET 1 600
+turn PRESET 1 600
+wait 15000
+expect drones >0
+expect nvoices >0
+turn PRESET 1 600
+wait 300
+expect nvoices >0
+expect cmddrops 0
+# 2. M7 + H1: Grains delay on -> off (incremental dly_clr) -> back on -> reboot clean
+tap LFO
+tap SEL
+tap SEL
+expect fxpage 2
+spin K1 4
+spin K4 60
+wait 200
+midi 90 45 70
+wait 4000
+expect grains >0
+expect dlon 1
+expect grbad 0
+midi 80 45 00
+spin K4 -60
+wait 20000
+expect dlon 0
+# Re-enable delay after incremental clear
+spin K4 60
+wait 500
+expect dlon 1
+expect grbad 0
+# 3. M5: Delay Send 99% with High Cut 0 (Color) keeps dbus filtered, no spike
+tap SEL
+tap SEL
+expect fxpage 4
+spin K2 -100
+tap LFO
+tap ENV
+tap SEL
+tap SEL
+tap SEL
+expect mxpage 3
+spin K2 -1
+wait 1000
+expect dlon 1
+expect peak_db_max <0
+tap ENV
+# 4. M6 + M4: Bamboo (Geomun/string/modal) with Chorus 60% and high notes
+turn PRESET 1 600
+tap LFO
+tap FX
+expect fxpage 3
+spin K3 60
+tap LFO
+midi 90 54 64
+midi 90 58 64
+midi 90 5B 64
+wait 2000
+midi 80 54 00
+midi 80 58 00
+midi 80 5B 00
+wait 1000
+expect peak_db_max <0
+expect cmddrops 0
+# 5. Reboot clears grains/delay state cleanly (M7 fx_init)
+reboot
+wait 800
+expect grbad 0
+expect cmddrops 0

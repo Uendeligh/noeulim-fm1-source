@@ -124,11 +124,14 @@ typedef struct { uint8_t c, a; } off_cmd_t;
 static off_cmd_t off_q[OFF_QN];
 static volatile uint32_t off_w, off_r;
 
+uint32_t fm_cmd_drops;
 static cmd_t *post_slot(uint32_t c, int a, int b, float f)   /* fill the rest, then post_commit */
 {
     uint32_t w = q_w;
-    if (w - q_r >= QN || off_w != off_r)
+    if (w - q_r >= QN || off_w != off_r) {
+        fm_cmd_drops++;
         return 0;                                 /* post() retains releases separately */
+    }
     q[w % QN].c = (uint8_t)c;
     q[w % QN].a = (uint8_t)a;
     q[w % QN].b = (int16_t)b;
@@ -140,27 +143,29 @@ static void post_commit(void)
     BARRIER();
     q_w = q_w + 1;
 }
-static void post(uint32_t c, int a, int b, float f)
+static int post(uint32_t c, int a, int b, float f)   /* 1: posted (a release: kept, at least) */
 {
     if (post_slot(c, a, b, f)) {
         post_commit();
-        return;
+        return 1;
     }
     if (c == C_KEY && !b && (unsigned)a < FM_NKEY)
         c = C_NOTE;                               /* same note_off handler */
     if (!(c == C_NOTE && !b) && c != C_VOICE_OFF && c != C_VOICE_ALL_OFF && c != C_PANIC)
-        return;
+        return 0;
+    fm_cmd_drops--;                               /* (counted by post_slot, but kept here: not dropped) */
     uint32_t w = off_w;
     for (uint32_t i = off_r; i != w; i++) {
         off_cmd_t old = off_q[i % OFF_QN];
         if (old.c == c && old.a == (uint8_t)a)
-            return;
+            return 1;
     }
     off_q[w % OFF_QN] = (off_cmd_t){(uint8_t)c, (uint8_t)a};
     BARRIER();
     off_w = w + 1;
+    return 1;
 }
-void fm_set(int p, int v) { post(C_SET, p, v, 0.0f); }
+int fm_set(int p, int v) { return post(C_SET, p, v, 0.0f); }
 void fm_key(int key, int on) { post(C_KEY, key, on, 0.0f); }
 void fm_note(int id, int on, float cents) { post(C_NOTE, id, on ? 1 : 0, cents); }
 void fm_note_vel(int id, int on, float cents, int vel)   /* b: bit 0 on, bits 1.. the velocity (MIDI in) */
@@ -198,14 +203,14 @@ void fm_part_patch(int part, int slot)
     }
     post_part(part, PART_PATCH, slot);
 }
-void fm_part_sound(int part, int slot)
+int fm_part_sound(int part, int slot)
 {
     if (part < 1 || part >= FM_NPART)
-        return;
+        return 0;
     part_ovr[part] = (uint8_t)(slot < 0 ? 0 : slot + 1);
     slot = slot < 0 ? part_own[part] : slot;
     fm_part_patch_set[part] = (uint8_t)slot;
-    post_part(part, PART_PATCH, slot);
+    return post_part(part, PART_PATCH, slot);
 }
 void fm_part_release(int part, int ms)
 {
@@ -219,7 +224,7 @@ void fm_part_release(int part, int ms)
     post_part(part, PART_RELEASE, ms);
 }
 uint8_t fm_part_level_set[FM_NPART];             /* each part's level, as last set (the host's tests) */
-void fm_part_level(int part, int pct)
+int fm_part_level(int part, int pct)
 {
     int f;
     if (part >= 0 && part < FM_NPART) {
@@ -228,7 +233,7 @@ void fm_part_level(int part, int pct)
             if (part_fol[f] == part + 1)
                 fm_part_level(f, pct);
     }
-    post_part(part, PART_LEVEL, pct);
+    return post_part(part, PART_LEVEL, pct);
 }
 int8_t fm_part_fader_set[FM_NPART] = {-1, -1, -1, -1, -1, -1, -1, -1};
 void fm_part_fader(int part, int pct)
@@ -368,13 +373,13 @@ void fm_bed_vol(int pct)
     post(C_BED_VOL, 0, fm_bed_vol_set, 0.0f);
 }
 uint8_t fm_fx_set[FM_NFX];                       /* (the host's tests) */
-void fm_fx(int what, int v)
+int fm_fx(int what, int v)
 {
     if (what < 0 || what >= FM_NFX)
-        return;
+        return 0;
     v = v < 0 ? 0 : v > 100 ? 100 : v;
     fm_fx_set[what] = (uint8_t)v;
-    post(C_FX, (uint8_t)what, v, 0.0f);
+    return post(C_FX, (uint8_t)what, v, 0.0f);
 }
 uint8_t fm_tape_set;                             /* (the host's tests) */
 void fm_tape(int pct)
@@ -500,7 +505,7 @@ static float level_cur;
 static float yo_mult;                             /* 余韻: the multiplier per sample after key-up */
 static float k_fast, k_slide;                     /* the voice smoother's coefficients: 12 ms, the slide time */
 static float a4_cents;                            /* the A reference as an offset: 1200 log2(A / 440) */
-static float hp_a, hp_s[3], lp_a, lp_s1[3], lp_s2[3], warm_s[3], char_amt, rev_send, rv_in = 1.0f, rv_in_to = 1.0f;   /* (2: the reverb's own bus) */
+static float hp_a, hp_s[4], lp_a, lp_s1[4], lp_s2[4], warm_s[4], char_amt, rev_send, rv_in = 1.0f, rv_in_to = 1.0f;   /* (2: rbus, 3: dbus) */
 /* NOEULIM's FX mode: the parts' reverb sends (any part's under 1: the reverb takes its own bus, rbus, through the
  * voicing as the mix does; else the mix as it was), the lows the reverb takes in (a low cut; 0: all), its width */
 static int sends_on, dsends_on;                    /* (dsends_on: a part's delay send not 1: dbus) */
@@ -791,6 +796,8 @@ static void pluck_part(int i, int id, float cents, float next_up, int fresh, int
     /* the nearest MIDI note of the pitch: the FM6 core's keyboard level and rate scaling and its detune curve
      * are set from it at note-on, as on the DX7 (the pitch itself comes from the cents, per block) */
     int mn = (int)fm_floorf((cents + parts[part].ucents + 6900.0f) * 0.01f + 0.5f);
+    int was_down = v->live && v->down;
+    int stolen = v->live && v->id != id && !(part == 0 && par[P_MONO] && was_down);
     mn = mn < 0 ? 0 : mn > 127 ? 127 : mn;
     midi_off(v);                                   /* (a voice re-plucked or stolen: its last note ends) */
     eng_budget(i, parts[part].eng);
@@ -819,7 +826,7 @@ static void pluck_part(int i, int id, float cents, float next_up, int fresh, int
     v->dur = -1;
     v->order = ++order_n;
     if (parts[part].eng)
-        eng_begin(&v->u.e, parts[part].slot - FM_ENG_SLOT, &parts[part], vel, fresh, i);
+        eng_begin(&v->u.e, parts[part].slot - FM_ENG_SLOT, &parts[part], vel, fresh, !was_down || stolen, stolen, i);
     else
         fm6_note_init(&v->u.n, pp, mn, vel, fresh);
     v->eng = parts[part].eng;
@@ -1093,6 +1100,27 @@ static void part_shape(part_t *pt)
 {
     const int8_t *r = part_rec[pt - parts];
     int k, i, j = 0;
+    if (pt->eng) {                                 /* non-FM: update LFO only so any ringing FM voice keeps its operators */
+        uint8_t tmp[FP_SIZE + 1];
+        patch_unpack(pt->slot, tmp);
+        pt->pat[FP_LFS] = tmp[FP_LFS];
+        pt->pat[FP_LFD] = tmp[FP_LFD];
+        pt->pat[FP_LFW] = tmp[FP_LFW];
+        pt->pat[FP_LKS] = tmp[FP_LKS];
+        pt->pat[FP_LPMD] = 0;
+        pt->pat[FP_LAMD] = 0;
+        if (r) {
+            static const uint8_t LFO_K[4] = {FM_TR_RATE, FM_TR_WAVE, FM_TR_VIB, FM_TR_TREM};
+            for (k = 0; k < 4; k++) {
+                int f = LFO_K[k];
+                if (r[f] > 0)
+                    pt->pat[TR_AT[f]] = (uint8_t)tr_clamp(r[f] - 1, 0, TR_HI[f]);
+            }
+        }
+        if (pt->motion && !(r && r[FM_TR_TREM] > 0))
+            pt->pat[FP_LAMD] = 0;
+        return;
+    }
     patch_unpack(pt->slot, pt->pat);
     if (r) {
         uint8_t *p = pt->pat;
@@ -1150,14 +1178,23 @@ static void part_cmd(int part, int what, int v)
 {
     part_t *pt = &parts[part];
     switch (what) {
-    case PART_PATCH:                               /* sounding notes of the part take it from their next block */
-        pt->slot = (int16_t)(v >= ZN_PATCH_BASE && v < ZN_PATCH_BASE + ZN_NPATCH ? v
-                             : fm_slot_engine(v) ? v : v < 0 ? 0 : v >= FM_NPATCH ? FM_NPATCH - 1 : v);
-        pt->eng = (uint8_t)fm_slot_engine(pt->slot);
+    case PART_PATCH: {                             /* sounding notes of the part take it from their next block */
+        int16_t to = (int16_t)(v >= ZN_PATCH_BASE && v < ZN_PATCH_BASE + ZN_NPATCH ? v
+                               : fm_slot_engine(v) ? v : v < 0 ? 0 : v >= FM_NPATCH ? FM_NPATCH - 1 : v);
+        int i, to_eng = fm_slot_engine(to);
+        if (to != pt->slot && !pt->keep && !to_eng) /* (an FM note reads its part's operators each block: a new FM
+                                                     * patch mid-note jumped, a click. Let go in ~10 ms instead; a kept
+                                                     * part's or a scene-held note stays, and a non-FM patch leaves pat) */
+            for (i = 0; i < FM_NVOICE; i++)
+                if (vc[i].live && vc[i].part == part && !vc[i].eng && !(vc[i].id == -1 && vc[i].dur >= 0))
+                    eng_cut(i);
+        pt->slot = to;
+        pt->eng = (uint8_t)to_eng;
         part_shape(pt);
         fm6_lfo_reset(&pt->lfo, pt->pat);
         part_vals(pt);
         break;
+    }
     case PART_SHAPE: {                             /* its track settings changed: its sounding notes too (their
                                                     * operators' pitches; the LFO's phase kept) */
         int i, k;
@@ -1316,6 +1353,7 @@ void fm_init(void)
 {
     int i;
     q_w = q_r = off_w = off_r = 0;
+    fm_cmd_drops = 0;
     tuning_defaults(&tun);
     bend_init(&bend);
     plate_init();
@@ -1354,7 +1392,7 @@ void fm_init(void)
     ms_acc = 0.0f;
     vib_ph = vib_cur = 0.0f;
     trill_left = 0.0f;
-    for (i = 0; i < 3; i++)
+    for (i = 0; i < 4; i++)
         hp_s[i] = lp_s1[i] = lp_s2[i] = warm_s[i] = 0.0f;
     fx_init();
     sends_on = dsends_on = 0;
@@ -1705,6 +1743,8 @@ static void render_block(int32_t *out, float gain)
     delay_block();
     rv_in += (rv_in_to - rv_in) * 0.1f;           /* (the bypass: the reverb's input glides, ~20 ms) */
     plate_freeze_block();
+    if (pl_clr)
+        plate_clear_block();
     if (fm_ticks) {
         uint32_t a = fm_ticks();
         FM_FAR(render_voices)();
@@ -1736,10 +1776,14 @@ static void render_block(int32_t *out, float gain)
             rin -= rlow_s;
         }
         if (dly_on) {                              /* the delay's echoes, into the reverb too */
-            delay((dsends_on ? dbus[k] : (ml + mr) * 0.5f) * dly_send, &dl, &dr);
+            delay((dsends_on ? tone(3, dbus[k]) : (ml + mr) * 0.5f) * dly_send, &dl, &dr);
             rin += (dl + dr) * 0.5f;
         }
-        reverb(rin * rev_send * rv_in * 0.5f, &wl, &wr);
+        if (pl_clr)                                /* (its tank being cleared: run, it carried the old kind's ring on
+                                                    * into the part already cleared; the wet is off then anyway) */
+            wl = wr = 0.0f;
+        else
+            reverb(rin * rev_send * rv_in * 0.5f, &wl, &wr);
         if (rv_next >= 0 || rv_xg < 1.0f) {        /* a kind changing: the wet down (~60 ms), the kind, up (~0.4 s) */
             if (rv_next >= 0) {
                 rv_xg -= 1.0f / (0.06f * FM_SR);
@@ -1748,7 +1792,7 @@ static void render_block(int32_t *out, float gain)
                     plate_kind(rv_next);
                     rv_next = -1;
                 }
-            } else if ((rv_xg += 1.0f / (0.4f * FM_SR)) > 1.0f)
+            } else if (!pl_clr && (rv_xg += 1.0f / (0.4f * FM_SR)) > 1.0f)
                 rv_xg = 1.0f;
             wl *= rv_xg;
             wr *= rv_xg;

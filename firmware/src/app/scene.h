@@ -4,6 +4,8 @@
  * and every loop is bounded (the watchdog). Included by ui.c. */
 #pragma once
 #include "sc_clock.h"                       /* a scene's own clock (sc_clock_t: weeks on, never stalling) */
+#include "scene_art.h"                      /* 6개 수묵담채 배경 시안(180x105, 48색 정규 허프만) */
+#include "scene_spr.h"                      /* 4종 RLE 히어로 스프라이트 */
 
 /* a scene's knobs: four pages of four (KNOB 1..4; FX steps the page), kept in the project and given to the
  * scene at enter (a copy the glue writes back after each turn). kv[0..3] the scene's, kv[4..7] MIX (the levels),
@@ -61,10 +63,11 @@ static void sc_mood_set(int16_t *kv, const sc_set_t *s, int n)
 /* the mood a knob value holds (always one of the scene's n; anything else, as from an old save, Natural) */
 static int sc_mood_base(int v, int n) { return v >= 0 && v < n ? v : SC_MOOD_NATURAL; }
 
-/* a mood's time of day reached gently: over 30 s,
+/* a mood's time of day reached gently: over 3.5 s,
  * eased at both ends, the shorter way round (Night to Morning through the small hours; Afternoon to Morning back
- * through the day, not round through a whole night) */
-#define SC_GLIDE_S 30.0f
+ * through the day, not round through a whole night). sc_q16 still commits the art palette only about a dozen
+ * times across that glide. sea.zen: dayat 0.25, then Golden, and 300 ms later seaday stays under 300. */
+#define SC_GLIDE_S 3.5f
 typedef struct {
     float hold_was, from, dist, t;
 } sc_glide_t;
@@ -90,6 +93,76 @@ static float sc_glide(sc_glide_t *g, float day, float hold, float dt)   /* the d
     u = u * u * (3.0f - 2.0f * u);
     day = g->from + g->dist * u;
     return day - fm_floorf(day);
+}
+
+/* picture crossfade. Objects ease over 1.4 s (u); the art banks ease over the same 3.5 s as the day (pu).
+ * Natural calls sc_glide_at every frame, so this clock is its own and does not snap when the day is free. */
+#define SC_MOOD_S 1.4f
+typedef struct {
+    float u, pu;
+    int8_t a, b;
+} sc_pic_t;
+static float sc_pic_ease(float t)
+{
+    float u = fm_clampf(t, 0.0f, 1.0f);
+    return u * u * (3.0f - 2.0f * u);
+}
+static void sc_pic_at(sc_pic_t *p, int m)            /* a scene starting: already this mood */
+{
+    p->a = (int8_t)m;
+    p->b = (int8_t)m;
+    p->u = 1.0f;
+    p->pu = 1.0f;
+}
+static void sc_pic_step(sc_pic_t *p, int m, float dt)
+{
+    if ((int)p->b != m) {
+        p->a = p->b;
+        p->b = (int8_t)m;
+        p->u = 0.0f;
+        p->pu = 0.0f;
+    }
+    if (p->u < 1.0f) {
+        p->u += dt / SC_MOOD_S;
+        if (p->u > 1.0f)
+            p->u = 1.0f;
+    }
+    if (p->pu < 1.0f) {
+        p->pu += dt / SC_GLIDE_S;
+        if (p->pu > 1.0f)
+            p->pu = 1.0f;
+    }
+}
+static float sc_pic_w(const sc_pic_t *p, int m)
+{
+    float e;
+    if ((int)p->a == (int)p->b)
+        return (int)p->b == m ? 1.0f : 0.0f;
+    e = sc_pic_ease(p->u);
+    if ((int)p->b == m)
+        return e;
+    if ((int)p->a == m)
+        return 1.0f - e;
+    return 0.0f;
+}
+static float sc_pic_pu(const sc_pic_t *p) { return sc_pic_ease(p->pu); }
+/* sprite wash/night amounts: mood 0 keeps the natural pair, moods 1..4 read mw/mn[0..3] */
+static void sc_pic_pair(const sc_pic_t *p, float nat_w, float nat_n, const float *mw, const float *mn,
+                        float *ow, float *on)
+{
+    int a = (int)p->a, b = (int)p->b;
+    float u = sc_pic_pu(p), aw, an, bw, bn;
+    aw = a >= 1 && a <= 4 ? mw[a - 1] : nat_w;
+    an = a >= 1 && a <= 4 ? mn[a - 1] : nat_n;
+    bw = b >= 1 && b <= 4 ? mw[b - 1] : nat_w;
+    bn = b >= 1 && b <= 4 ? mn[b - 1] : nat_n;
+    if (a == b || u >= 1.0f) {
+        *ow = bw;
+        *on = bn;
+    } else {
+        *ow = aw + (bw - aw) * u;
+        *on = an + (bn - an) * u;
+    }
 }
 
 static uint32_t sc_rnd_state = 1u;
@@ -201,11 +274,46 @@ static void sc_stroke(surf_t *s, float x0, float y0, float x1, float y1, float w
             sc_ink(s->px + y * s->w + x, x, y, a, base, n, seed);
         }
 }
+/* 담채 5-뱅크 레이어 ID: SKY(0..11), FAR(12..21), MID(22..31), NEAR(32..43), ACC(44..47) */
+enum { SC_L_SKY = 0, SC_L_FAR = 1, SC_L_MID = 2, SC_L_NEAR = 3, SC_L_ACC = 4 };
+static int sc_art_layer(uint8_t c, uint8_t c0)
+{
+    int k = (int)c - (int)c0;
+    if ((unsigned)k >= (unsigned)SC_ART_NC)
+        return -1;
+    if (k < 12) return SC_L_SKY;
+    if (k < 22) return SC_L_FAR;
+    if (k < 32) return SC_L_MID;
+    if (k < 44) return SC_L_NEAR;
+    return SC_L_ACC;
+}
+/* 담채 배경 픽셀(c0 .. c0+SC_ART_NC-1) 위에 뱅크 로컬 먹 번짐 적용 (ACC 주홍 보호) */
+static uint8_t sc_ink_art(uint8_t c, float d, int32_t x, int32_t y, uint8_t c0, uint32_t seed)
+{
+    int lay = sc_art_layer(c, c0);
+    int32_t lo, loc, t, nk;
+    float cl;
+    if (d <= 0.0f || lay < 0 || lay == SC_L_ACC)
+        return c;
+    lo = (int32_t)SC_ART_BANK0[lay];
+    loc = (int32_t)c - (int32_t)c0 - lo;
+    if (loc <= 0)
+        return c;
+    cl = d > 1.0f ? 1.0f : d;
+    t = (int32_t)((float)loc * (1.0f - cl) * 16.0f);
+    nk = (t >> 4) + sc_mott(x, y, t & 15, seed);
+    if (nk < 0)
+        nk = 0;
+    if (nk > loc)
+        nk = loc;
+    return (uint8_t)((int32_t)c0 + lo + nk);
+}
 /* a blot of ink spreading on wet paper (a sound): r its reach across (its height r * sq: the ground seen aslant), amt
  * 0..1 the ink in it (less as it dries); its middle lighter, its rim darker (the water carries the ink to its edge as
  * it dries), its outline uneven (salt: its own). ink(c, d, x, y): the scene's color c with ink d over it */
 typedef uint8_t (*sc_ink_fn)(uint8_t c, float d, int32_t x, int32_t y);
-static void sc_blot(float cx, float cy, float r, float sq, float amt, uint32_t salt, sc_ink_fn ink)
+static void sc_blot_ex(float cx, float cy, float r, float sq, float amt, uint32_t salt, sc_ink_fn ink, uint8_t c0,
+                       uint32_t seed)
 {
     float ry = r * sq, k, ky, g[9][9];
     int32_t x, y, i, j, x0 = (int32_t)(cx - r * 1.15f), x1 = (int32_t)(cx + r * 1.15f), y0 = (int32_t)(cy - ry * 1.15f),
@@ -221,7 +329,7 @@ static void sc_blot(float cx, float cy, float r, float sq, float amt, uint32_t s
     for (y = y0 < 0 ? 0 : y0; y <= y1 && y < R8_H; y++)
         for (x = x0 < 0 ? 0 : x0; x <= x1 && x < R8_W; x++) {
             float dx = ((float)x + 0.5f - cx) * k, dy = ((float)y + 0.5f - cy) * ky, gx = (dx + 1.15f) * 3.478f,
-                  gy = (dy + 1.15f) * 3.478f, fx, fy, n, q;
+                  gy = (dy + 1.15f) * 3.478f, fx, fy, n, q, d;
             uint8_t *p;
             i = (int32_t)gx;
             j = (int32_t)gy;
@@ -235,8 +343,17 @@ static void sc_blot(float cx, float cy, float r, float sq, float amt, uint32_t s
             if (q >= 1.0f)
                 continue;
             p = r8_fb.px + y * R8_W + x;
-            *p = ink(*p, amt * (0.28f + 0.15f * (1.0f - q) + 0.55f * sc_smooth((q - 0.5f) * 2.2f)), x, y);
+            d = amt * (0.28f + 0.15f * (1.0f - q) + 0.55f * sc_smooth((q - 0.5f) * 2.2f));
+            *p = ink ? ink(*p, d, x, y) : sc_ink_art(*p, d, x, y, c0, seed);
         }
+}
+static void sc_blot(float cx, float cy, float r, float sq, float amt, uint32_t salt, sc_ink_fn ink)
+{
+    sc_blot_ex(cx, cy, r, sq, amt, salt, ink, 0, 0);
+}
+static void sc_blot_art(float cx, float cy, float r, float sq, float amt, uint32_t salt, uint8_t c0, uint32_t seed)
+{
+    sc_blot_ex(cx, cy, r, sq, amt, salt, 0, c0, seed);
 }
 /* the sun brushed on in red: a disc, its edge a little uneven, its color not quite even (nc tones from c: c its rim,
  * the rest its body), flattened to fl of its height; only over the open sky (below `top`), above row ymax */
@@ -502,4 +619,293 @@ static float sc_ink_moon(const sc_moon_t *m, float cx, float cy, uint8_t top, ui
         }
     }
     return on ? (float)seen / (float)on : 0.0f;
+}
+
+/* ----------------------------------------------------- damchae art --- */
+/* 수묵담채 배경 시안(idx: 0..5)을 정규 허프만 디코딩하며 180x105 -> 240x140(R8_W x R8_H)로 스케일링해 dst에 c0+px 기록.
+ * 정적 RAM을 추가하지 않고 스택 임시 버퍼만 사용한다. */
+SC_SMALL static void sc_art_decode(int idx, uint8_t *dst, uint8_t c0)
+{
+    uint8_t count[16], offs[16], syms[SC_ART_NC], row[SC_ART_W];
+    const uint8_t *data, *lens;
+    uint32_t sz, pos = 0, acc = 0;
+    int32_t nbits = 0, cur_sy = -1, dy, dx, l, s, sum = 0;
+    int eof = 0;
+
+    if (idx < 0 || idx >= SC_ART_N || !dst)
+        return;
+    data = SC_ART_DATA[idx];
+    sz = (uint32_t)SC_ART_SIZE[idx];
+    lens = SC_ART_LEN[idx];
+
+    for (l = 0; l < 16; l++)
+        count[l] = 0;
+    for (s = 0; s < SC_ART_NC; s++) {
+        l = (int32_t)lens[s];
+        if (l > 0 && l <= 15)
+            count[l]++;
+    }
+    for (l = 1; l <= 15; l++) {
+        offs[l] = (uint8_t)sum;
+        sum += (int32_t)count[l];
+    }
+    for (s = 0; s < SC_ART_NC; s++) {
+        l = (int32_t)lens[s];
+        if (l > 0 && l <= 15)
+            syms[offs[l]++] = (uint8_t)s;
+    }
+
+    for (dy = 0; dy < R8_H; dy++) {
+        int32_t sy = (dy * SC_ART_H) / R8_H;
+        uint8_t *out = dst + dy * R8_W;
+        while (cur_sy < sy && cur_sy + 1 < SC_ART_H) {
+            int32_t x, prev = 0;
+            for (x = 0; x < SC_ART_W; x++) {
+                int32_t code = 0, first = 0, idx_sym = 0, sym = 0;
+                if (!eof) {
+                    for (l = 1; l <= 15; l++) {
+                        if (nbits == 0) {
+                            if (pos >= sz) {
+                                eof = 1;
+                                break;
+                            }
+                            acc = (uint32_t)data[pos++];
+                            nbits = 8;
+                        }
+                        nbits--;
+                        code = (code << 1) | (int32_t)((acc >> (uint32_t)nbits) & 1u);
+                        if (code - first < (int32_t)count[l]) {
+                            sym = (int32_t)syms[idx_sym + (code - first)];
+                            break;
+                        }
+                        idx_sym += (int32_t)count[l];
+                        first = (first + (int32_t)count[l]) << 1;
+                    }
+                }
+                prev += sym;
+                if (prev >= SC_ART_NC)
+                    prev -= SC_ART_NC;
+                row[x] = (uint8_t)prev;
+            }
+            cur_sy++;
+        }
+        for (dx = 0; dx < R8_W; dx++)
+            out[dx] = (uint8_t)(c0 + row[(dx * SC_ART_W) / R8_W]);
+    }
+}
+
+/* 1/16 양자화(불필요한 팔레트 해시 변경 억제), 별 반짝임 4단계 양자화 */
+static float sc_q16(float amt)
+{
+    int q = (int)(fm_clampf(amt, 0.0f, 1.0f) * 16.0f + 0.5f);
+    return (float)q * (1.0f / 16.0f);
+}
+static float sc_tw4(float tw)
+{
+    int q = (int)(fm_clampf((tw - 0.4f) * (1.0f / 0.6f), 0.0f, 1.0f) * 3.0f + 0.5f);
+    return 0.4f + (float)q * 0.2f;
+}
+
+/* 담채 배경 팔레트 구간(k0 .. k0+n-1)에 1/16 양자화된 워시/밤 색조 적용 */
+SC_SMALL static void sc_art_pal_range(int idx, uint8_t c0, int k0, int n, uint32_t wash_rgb, float wash_amt,
+                                      uint32_t night_rgb, float night_amt)
+{
+    int k;
+    float wa, na;
+    if (idx < 0 || idx >= SC_ART_N)
+        return;
+    wa = sc_q16(wash_amt);
+    na = sc_q16(night_amt);
+    for (k = k0; k < k0 + n && k < SC_ART_NC; k++) {
+        const uint8_t *rgb = SC_ART_PAL[idx][k];
+        uint32_t c = ((uint32_t)rgb[0] << 16) | ((uint32_t)rgb[1] << 8) | (uint32_t)rgb[2];
+        c = r8_mix(c, wash_rgb, wa);
+        c = r8_mix(c, night_rgb, na);
+        r8_pal_set((int)c0 + k, c);
+    }
+}
+SC_SMALL static void sc_art_pal_bank(int idx, uint8_t c0, int layer, uint32_t wash_rgb, float wash_amt,
+                                     uint32_t night_rgb, float night_amt)
+{
+    if (layer < 0 || layer >= SC_ART_NLAYER)
+        return;
+    sc_art_pal_range(idx, c0, SC_ART_BANK0[layer], SC_ART_BANKN[layer], wash_rgb, wash_amt, night_rgb, night_amt);
+}
+
+/* one mood's five art banks. Layers 0..3 share wash except FAR, which may be its own colour; ACC is separate
+ * so the vermilion seal is not painted with the sky. Amounts are w/n[SKY,FAR,MID,NEAR,ACC]. */
+typedef struct {
+    uint32_t wash, far, night, acc_w, acc_n;
+    float w[5], n[5];
+} sc_bank_t;
+static void sc_bank_lerp(sc_bank_t *o, const sc_bank_t *a, const sc_bank_t *b, float u)
+{
+    int i;
+    float v = 1.0f - u;
+    o->wash = r8_mix(a->wash, b->wash, u);
+    o->far = r8_mix(a->far, b->far, u);
+    o->night = r8_mix(a->night, b->night, u);
+    o->acc_w = r8_mix(a->acc_w, b->acc_w, u);
+    o->acc_n = r8_mix(a->acc_n, b->acc_n, u);
+    for (i = 0; i < 5; i++) {
+        o->w[i] = a->w[i] * v + b->w[i] * u;
+        o->n[i] = a->n[i] * v + b->n[i] * u;
+    }
+}
+static void sc_bank_sel(sc_bank_t *o, int m, const sc_bank_t *nat, const sc_bank_t *tab)
+{
+    if (m >= 1 && m <= 4)
+        *o = tab[m - 1];
+    else
+        *o = *nat;
+}
+static void sc_bank_blend(sc_bank_t *o, const sc_pic_t *p, const sc_bank_t *a, const sc_bank_t *b)
+{
+    float u = sc_pic_pu(p);
+    if ((int)p->a == (int)p->b || u >= 1.0f)
+        *o = *b;
+    else
+        sc_bank_lerp(o, a, b, u);
+}
+static void sc_bank_apply(int idx, uint8_t c0, const sc_bank_t *b)
+{
+    sc_art_pal_bank(idx, c0, SC_L_SKY, b->wash, b->w[0], b->night, b->n[0]);
+    sc_art_pal_bank(idx, c0, SC_L_FAR, b->far, b->w[1], b->night, b->n[1]);
+    sc_art_pal_bank(idx, c0, SC_L_MID, b->wash, b->w[2], b->night, b->n[2]);
+    sc_art_pal_bank(idx, c0, SC_L_NEAR, b->wash, b->w[3], b->night, b->n[3]);
+    sc_art_pal_bank(idx, c0, SC_L_ACC, b->acc_w, b->w[4], b->acc_n, b->n[4]);
+}
+
+/* 수면 스캔라인 시프트: 플래시 32 B 사인 LUT, amp 0..2, 홀짝 인터레이스, SC_L_MID만 이동 */
+static const int8_t SC_WAVE_LUT[32] = {
+     0,  25,  49,  71,  90, 106, 117, 125,
+   127, 125, 117, 106,  90,  71,  49,  25,
+     0, -25, -49, -71, -90,-106,-117,-125,
+  -127,-125,-117,-106, -90, -71, -49, -25,
+};
+static void sc_art_shear_mid(uint8_t *fb, const uint8_t *bg, int y0, int y1, int phase, int amp, uint8_t c0, int odd)
+{
+    int y, x;
+    if (amp <= 0)
+        return;
+    if (amp > 2)
+        amp = 2;
+    if (y0 < 0)
+        y0 = 0;
+    if (y1 > R8_H)
+        y1 = R8_H;
+    odd &= 1;
+    for (y = y0; y < y1; y++) {
+        int v, s;
+        uint8_t *row;
+        const uint8_t *brow;
+        if ((y & 1) != odd)
+            continue;
+        v = (int)SC_WAVE_LUT[(y * 3 + phase) & 31];
+        s = (v * amp + (v > 0 ? 63 : v < 0 ? -63 : 0)) / 127;
+        if (!s)
+            continue;
+        row = fb + y * R8_W;
+        brow = bg + y * R8_W;
+        for (x = 0; x < R8_W; x++) {
+            int sx = x - s;
+            uint8_t c;
+            if ((unsigned)sx >= (unsigned)R8_W)
+                continue;
+            c = brow[sx];
+            if (sc_art_layer(c, c0) == SC_L_MID && sc_art_layer(row[x], c0) == SC_L_MID)
+                row[x] = c;
+        }
+    }
+}
+
+/* 투명 RLE 스프라이트 블리터: 바이트 (run << 3) | (idx & 7).
+ * idx == 0 투명 건너뜀, idx 1..7 -> pal_base + idx - 1.
+ * max_layer >= 0 이면 목적지 픽셀의 sc_art_layer(r8_fb.px[k], art_c0) > max_layer 인 곳은 가림(건너뜀).
+ * 정적 RAM 0 B, 0..R8_W-1 / 0..R8_H-1 안전 클리핑. */
+static void sc_spr_blit_rle(const uint8_t *rle, int rle_len, int w, int h, int x0, int y0,
+                            uint8_t pal_base, int flip_x, int max_layer, uint8_t art_c0)
+{
+    int i = 0, sx = 0, sy = 0;
+    if (!rle || rle_len <= 0 || w <= 0 || h <= 0)
+        return;
+    while (i < rle_len && sy < h) {
+        uint8_t b = rle[i++];
+        int run = (int)(b >> 3);
+        int idx = (int)(b & 7u);
+        if (run <= 0)
+            continue;
+        if (idx == 0) {
+            sx += run;
+            while (sx >= w) {
+                sx -= w;
+                sy++;
+            }
+            continue;
+        }
+        {
+            uint8_t col = (uint8_t)(pal_base + (uint8_t)(idx - 1));
+            while (run-- > 0 && sy < h) {
+                int dx = x0 + (flip_x ? (w - 1 - sx) : sx);
+                int dy = y0 + sy;
+                if ((unsigned)dx < (unsigned)R8_W && (unsigned)dy < (unsigned)R8_H) {
+                    int k = dy * R8_W + dx;
+                    if (max_layer < 0 || sc_art_layer(r8_fb.px[k], art_c0) <= max_layer)
+                        r8_fb.px[k] = col;
+                }
+                if (++sx >= w) {
+                    sx = 0;
+                    sy++;
+                }
+            }
+        }
+    }
+}
+
+static const uint16_t SC_SPR_RLE_SZ[SC_SPR_N] = {
+    (uint16_t)(sizeof SC_SPR_RLE_SEA_BOAT),
+    (uint16_t)(sizeof SC_SPR_RLE_SNOW_BERRY),
+    (uint16_t)(sizeof SC_SPR_RLE_AU_BOAT),
+    (uint16_t)(sizeof SC_SPR_RLE_WO_RIDER),
+};
+
+/* 스프라이트 팔레트(nc색)에 워시/밤 색조 적용. protect_last != 0이면 마지막 색(주홍 열매/등불)의 밤 틴트를 0.15배로 억제 */
+SC_SMALL static void sc_spr_pal(int id, uint8_t pal_base, uint32_t wash_rgb, float wash_amt,
+                                uint32_t night_rgb, float night_amt, int protect_last)
+{
+    const sc_spr_t *sp;
+    float wa, na, pna;
+    int k;
+    if (id < 0 || id >= SC_SPR_N)
+        return;
+    sp = &SC_SPR[id];
+    wa = sc_q16(wash_amt);
+    na = sc_q16(night_amt);
+    pna = sc_q16(night_amt * 0.15f);
+    for (k = 0; k < (int)sp->nc; k++) {
+        const uint8_t *rgb = sp->pal + k * 3;
+        uint32_t c = ((uint32_t)rgb[0] << 16) | ((uint32_t)rgb[1] << 8) | (uint32_t)rgb[2];
+        float kna = (protect_last && k == (int)sp->nc - 1) ? pna : na;
+        c = r8_mix(c, wash_rgb, wa);
+        c = r8_mix(c, night_rgb, kna);
+        r8_pal_set((int)pal_base + k, c);
+    }
+}
+
+/* RLE 히어로 스프라이트의 지정 프레임을 (x0, y0)에 그림 */
+SC_SMALL static void sc_spr_draw(int id, int frame, int x0, int y0, uint8_t pal_base,
+                                 int flip_x, int max_layer, uint8_t art_c0)
+{
+    const sc_spr_t *sp;
+    int off, end;
+    if (id < 0 || id >= SC_SPR_N)
+        return;
+    sp = &SC_SPR[id];
+    if (frame < 0)
+        frame = 0;
+    if (frame >= (int)sp->nframe)
+        frame = (int)sp->nframe - 1;
+    off = (int)sp->frame_off[frame];
+    end = (frame + 1 < (int)sp->nframe) ? (int)sp->frame_off[frame + 1] : (int)SC_SPR_RLE_SZ[id];
+    sc_spr_blit_rle(sp->rle + off, end - off, (int)sp->w, (int)sp->h, x0, y0, pal_base, flip_x, max_layer, art_c0);
 }

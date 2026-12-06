@@ -158,7 +158,7 @@ void plat_leds_dim(uint32_t b, uint32_t k)   /* (a scene's panel: these dim) */
 void plat_play_red(int red) { (void)red; }      /* the device's PLAY color: green, red while recording */
 
 #define MQ 256
-static uint32_t min_q[MQ], mi_w, mi_r;
+static uint32_t min_q[MQ], min_ts[MQ], min_last_ts, mi_w, mi_r;
 static uint8_t min_trs[MQ];                      /* each slot's source: 1 the TRS jack (miditrs), 0 USB (midi) */
 static FILE *midi_log;
 static uint32_t midi_out_count, clock_out_count;
@@ -172,8 +172,10 @@ int plat_midi_in(uint32_t *pkt)
     if (mi_r == mi_w)
         return 0;
     *pkt = min_q[mi_r % MQ];
+    min_last_ts = min_ts[mi_r % MQ];
     return 1 + min_trs[mi_r++ % MQ];
 }
+uint32_t plat_midi_ts(void) { return min_last_ts; }
 void plat_midi_out(uint32_t pkt)
 {
     midi_out_count++;
@@ -805,6 +807,8 @@ static int expect(const char *what, const char *val)
     int got;
     if (!strcmp(what, "autorestored"))
         got = memcmp(&proj, &auto_before, sizeof proj) == 0 && ui.dirty == auto_dirty_before && amb.stopped == auto_stopped_before && jr.writes == auto_writes_before;
+    else if (!strcmp(what, "shownbpm")) { char n[12], v[12];
+        amb_knob_text(SC_NKNOB, n, v); got = atoi(v); }
     else if (!strcmp(what, "tempobpm"))                 /* the Tempo page's, this scene's; notes waiting for the grid */
         got = amb_bpm(proj.tempo[amb_slot()]);   /* (0: Off) */
     else if (!strcmp(what, "bassl"))               /* the Blend page's Bass level, this scene's (its Notes' till turned) */
@@ -844,7 +848,8 @@ static int expect(const char *what, const char *val)
     else if (!strcmp(what, "sunover")) {          /* the sun's pixels over anything but the sky (the cape, clouds) */
         int k;
         for (got = 0, k = 0; k < R8_W * R8_H; k++)
-            got += r8_fb.px[k] >= SEA_C_SUN && r8_fb.px[k] < SEA_C_SUN + 6 && r8_bg.px[k] >= SEA_C_CLOUD;
+            got += r8_fb.px[k] >= SEA_C_SUN && r8_fb.px[k] < SEA_C_SUN + 6 &&
+                   sc_art_layer(r8_bg.px[k], SEA_C_ART) != SC_L_SKY;
     } else if (!strcmp(what, "snflakes")) {       /* Snowfield: flakes that settled since the last look (or since
                                                   * it started: a smaller count than last seen is a new start) */
         static uint32_t seen;
@@ -858,10 +863,11 @@ static int expect(const char *what, const char *val)
         got = (int)sn.keys;
     else if (!strcmp(what, "snveil"))             /* Snowfield: the sky's grey x 100 */
         got = (int)(sn.veil * 100.0f);
-    else if (!strcmp(what, "sunlit")) {           /* the sun's pixels on the frame (it is drawn: Sunset Sea) */
+    else if (!strcmp(what, "sunlit")) {           /* the sun's pixels on the frame (ACC disc + sunset halo when lit) */
         int k;
         for (got = 0, k = 0; k < R8_W * R8_H; k++)
-            got += r8_fb.px[k] >= SEA_C_SUN && r8_fb.px[k] < SEA_C_SUN + 6;
+            got += (sc_art_layer(r8_fb.px[k], SEA_C_ART) == SC_L_ACC && sea.night <= 0.7f) ||
+                   (r8_fb.px[k] >= SEA_C_SUN && r8_fb.px[k] < SEA_C_SUN + 6);
     } else if (!strcmp(what, "snsunlit")) {       /* (the Snowfield's) */
         int k;
         for (got = 0, k = 0; k < R8_W * R8_H; k++)
@@ -918,11 +924,13 @@ static int expect(const char *what, const char *val)
     else if (!strcmp(what, "aulit")) {            /* the aurora's pixels on the frame (none over the land) */
         int k;
         for (got = 0, k = 0; k < R8_W * R8_H; k++)
-            got += r8_fb.px[k] >= AU_C_AUR && r8_fb.px[k] < AU_C_AUR + AU_NAB * AU_NAL && r8_bg.px[k] < AU_C_AUR;
+            got += r8_fb.px[k] >= AU_C_AUR && r8_fb.px[k] < AU_C_AUR + AU_NAB * AU_NAL &&
+                   sc_art_layer(r8_bg.px[k], AU_C_ART) == SC_L_SKY;
     } else if (!strcmp(what, "auover")) {         /* the aurora's (the moon's, a star's) pixels over the land */
         int k;
         for (got = 0, k = 0; k < R8_W * R8_H; k++)
-            got += r8_fb.px[k] >= AU_C_AUR && r8_fb.px[k] < AU_C_INK && r8_bg.px[k] >= AU_C_AUR;
+            got += r8_fb.px[k] >= AU_C_AUR && r8_fb.px[k] < AU_C_INK &&
+                   sc_art_layer(r8_bg.px[k], AU_C_ART) != SC_L_SKY;
     } else if (!strcmp(what, "bbleaves"))         /* Bamboo Grove: maple leaves landed, those heard, knocks, gusts'
                                                   * swells, strokes drawn, cranes' calls, keys; the moon seen x 100 */
         got = (int)bb.leaves;
@@ -990,7 +998,8 @@ static int expect(const char *what, const char *val)
     else if (!strcmp(what, "snsunover")) {        /* its sun's pixels over anything but the sky */
         int k;
         for (got = 0, k = 0; k < R8_W * R8_H; k++)
-            got += r8_fb.px[k] >= SN_C_SUN && r8_fb.px[k] < SN_C_SUN + 6 && r8_bg.px[k] >= SN_C_CLOUD;
+            got += r8_fb.px[k] >= SN_C_SUN && r8_fb.px[k] < SN_C_SUN + 6 &&
+                   sc_art_layer(r8_bg.px[k], SN_C_ART) != SC_L_SKY;
     } else if (!strncmp(what, "ptone", 5))        /* ptoneN: part N's tone as last set (fm_part_tone, -100..100) */
         got = fm_part_tone_set[atoi(what + 5) % FM_NPART];
     else if (!strncmp(what, "plevel", 6))         /* plevelN: part N's level, as last set */
@@ -1559,6 +1568,8 @@ static int expect(const char *what, const char *val)
         got = cd_mute;
     else if (!strcmp(what, "nvoices"))
         got = fm_nvoices;
+    else if (!strcmp(what, "cmddrops"))           /* engine commands dropped so far (its queue full) */
+        got = (int)fm_cmd_drops;
     else if (!strcmp(what, "custom"))
         got = fm_patch_custom;
     else if (!strcmp(what, "grains"))             /* the delay's Grains: pieces begun, heads that crossed the writing */
@@ -1690,9 +1701,11 @@ int main(int argc, char **argv)
             uint32_t s = (uint32_t)strtoul(a, 0, 16), d1 = (uint32_t)strtoul(b, 0, 16), d2 = (uint32_t)strtoul(c, 0, 16);
             uint32_t cin = s >= 0xF0 ? 0x0F : s >> 4;
             min_trs[mi_w % MQ] = (uint8_t)(cmd[4] == 't');
+            min_ts[mi_w % MQ] = now_ms;
             min_q[mi_w++ % MQ] = cin | s << 8 | d1 << 16 | d2 << 24;
         } else if (!strcmp(cmd, "midiclk")) {        /* midiclk N: N pulses of a MIDI clock */
             int n = atoi(a);
+            min_last_ts = now_ms;
             while (n-- > 0)
                 cd_clock(0);
         } else if (!strcmp(cmd, "wav")) {

@@ -33,10 +33,8 @@ static struct {
     uint8_t reset_shown, reset_done;
     uint8_t oct_role[2];               /* OCT- / OCT+ while held: 0 up, 2 down (the octave, or both: reserved) */
     uint8_t dirty;
-    uint32_t act_t, saved_t;
     char msg[2][24];
     uint32_t msg_until;
-    uint32_t frame;
 } ui;
 
 #if ZN_HUD
@@ -186,9 +184,9 @@ static int32_t sel_step(int role)
  * Bright, Attack, Decay and Level: 64 none; channel 1 the Play track's). Start and Continue, Stop: the scene's own music on, or held
  * (amb_transport) */
 #define MIDI_NSLOT 16                              /* (FM_MIDI_VID ..: the parts' notes held at once) */
-static uint16_t midi_slot[MIDI_NSLOT];             /* its channel << 7 | note, + 1 (0: free) */
+static uint16_t midi_slot[MIDI_NSLOT];             /* its port (TRS) << 11 | channel << 7 | note, + 1 (0: free) */
 static uint8_t midi_rr;
-static void amb_transport(int run, int ext);
+static void amb_transport(int run);
 static void amb_track(int t, int scene);
 static void amb_sound(int t, uint32_t prog);
 static int amb_ted_set(int t, int i, int v);
@@ -198,7 +196,7 @@ static void amb_cf_no(void);
 static struct {
     project_t saved;
     uint32_t ping;
-    uint8_t on, state, dirty, scene_save, stopped, ext, mute, umute, upend, fxbyp;
+    uint8_t on, state, dirty, scene_save, stopped, mute, umute, upend, fxbyp;
 } amb_auto;
 static void amb_auto_cmd(int v);
 static void amb_auto_end(void);
@@ -255,21 +253,41 @@ static void amb_mout_init(void)                    /* (an older project: MIDI Ou
 }
 static int8_t midi_last = -1;                      /* the part the last note in went to, -1 dropped (the host's tests) */
 static uint8_t midi_thru;                          /* and the jack's sent on to USB (Thru), counted */
-static void midi_notes_off(void)                   /* every note MIDI in holds, let go (a port turned off: its offs
-                                                    * would be dropped) */
+static void midi_notes_off_ch(int src, int ch)     /* MIDI in's held notes (src 1 USB, 2 the jack, 0 both; ch 0..15 or < 0 all) */
 {
     int i;
     for (i = 0; i < MIDI_NSLOT; i++)
         if (midi_slot[i]) {
-            fm_voice_off(FM_MIDI_VID + i);
-            midi_slot[i] = 0;
+            uint32_t k = midi_slot[i] - 1u;
+            if ((!src || (k >> 11) == (uint32_t)(src == 2)) && (ch < 0 || ((k >> 7) & 0x0Fu) == (uint32_t)ch)) {
+                fm_voice_off(FM_MIDI_VID + i);
+                midi_slot[i] = 0;
+            }
         }
-    fm_play_bend(0.0f);                            /* (and its wheel: back at the center nothing would say so) */
 }
-static void midi_part_note(uint32_t ch, uint32_t part, uint32_t n, uint32_t v)   /* (ch: as it came, 0..15) */
+static int midi_has_play(void)                     /* any held MIDI note still on a Play channel */
+{
+    int i;
+    for (i = 0; i < MIDI_NSLOT; i++)
+        if (midi_slot[i]) {
+            uint32_t c = ((midi_slot[i] - 1u) >> 7) & 0x0Fu;
+            if (c + 1u - (uint32_t)amb_tch() > 4u)
+                return 1;
+        }
+    return 0;
+}
+static void midi_notes_off(int src)                /* every note MIDI in holds (src 1 USB's, 2 the jack's, 0 both),
+                                                    * let go (a port turned off: its offs would be dropped) */
+{
+    midi_notes_off_ch(src, -1);
+    if (!src || !midi_has_play())
+        fm_play_bend(0.0f);                        /* (and its wheel: back at the center nothing would say so) */
+}
+static void midi_part_note(int src, uint32_t ch, uint32_t part, uint32_t n, uint32_t v)   /* (ch: as it came, 0..15) */
 {
     int i, s = -1;
-    uint16_t key = (uint16_t)((ch << 7 | n) + 1u);
+    uint16_t key = (uint16_t)(((uint32_t)(src == 2) << 11 | ch << 7 | n) + 1u);   /* (the same note from USB and the
+                                                    * jack: two voices, each let go by its own off) */
     for (i = 0; i < MIDI_NSLOT; i++)
         if (midi_slot[i] == key)
             s = i;
@@ -321,7 +339,7 @@ static void midi_in(void)
         if (amb_auto.on && !(b == 0xBFu && src != 2 && (n == 119u || n == 116u))) {
             if (b == 0xFCu) {
                 amb_auto_end();
-                amb_transport(0, 1);
+                amb_transport(0);
             }
             continue;                            /* trial input cannot change persistent settings */
         }
@@ -367,20 +385,21 @@ static void midi_in(void)
 #endif
         if (b == 0xF8u) {
             if (!(f & MF_NO_TRANSPORT))
-                cd_clock(0);                       /* (Pattern Mute's bar) */
+                cd_clock_from(0, src);             /* (Pattern Mute's bar: locked to Start's port) */
         } else if (b == 0xFAu || b == 0xFBu || b == 0xFCu) {
             if (!(f & MF_NO_TRANSPORT)) {
-                if (b == 0xFAu)
-                    cd_clock(1);
-                amb_transport(b != 0xFCu, 1);
+                cd_clock_from(b == 0xFAu ? 1 : b == 0xFBu ? 2 : -1, src);
+                amb_transport(b != 0xFCu);
             }
         } else if (st == 0x90u || st == 0x80u)
-            midi_part_note(ch, t, n, st == 0x90u ? v : 0u);
-        else if (st == 0xB0u && (n == 123u || n == 120u)) {   /* (always, whatever CC says) */
-            fm_panic();                            /* (every voice: the parts' notes too) */
-            for (v = 0; v < MIDI_NSLOT; v++)
-                midi_slot[v] = 0;
-            wheel = -1;
+            midi_part_note(src, ch, t, n, st == 0x90u ? v : 0u);
+        else if (st == 0xB0u && (n == 123u || n == 120u)) {   /* (always, whatever CC says: that port and channel's notes) */
+            midi_notes_off_ch(src, (int)ch);       /* MIDI in's notes on this port and channel (a sequencer's stop or loop
+                                                    * sends it): the scene's own music is MIDI Stop's to hold */
+            if (!t && !midi_has_play()) {
+                fm_play_bend(0.0f);
+                wheel = -1;
+            }
         } else if (st == 0xE0u) {                  /* (the Play track's channels, under Receive's CC) */
             if (!t && !(f & MF_NO_CC))
                 wheel = (int)((v & 0x7Fu) << 7 | n);
@@ -418,22 +437,6 @@ static int play_held(void) { return held_long(B_PLAY, ui.play_t); }   /* (a new 
 static void save_hold(void);
 
 /* ------------------------------------------------------------- screen --- */
-static void cv_round(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint16_t c)
-{
-    static const uint8_t IN[7][6] = {{0}, {1}, {1, 0}, {2, 1, 0}, {2, 1, 0, 0}, {3, 2, 1, 0, 0}, {4, 2, 1, 1, 0, 0}};
-    int32_t j;
-    if (r > 6)
-        r = 6;
-    if (r > h / 2)
-        r = h / 2;
-    cv_rect(x, y + r, w, h - 2 * r, c);
-    for (j = 0; j < r; j++) {
-        int32_t d = IN[r][j];
-        cv_rect(x + d, y + j, w - 2 * d, 1, c);
-        cv_rect(x + d, y + h - 1 - j, w - 2 * d, 1, c);
-    }
-}
-
 static void text_c(int32_t cx, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
 {
     cv_text(cx - text_w(f, s) / 2, y, f, s, c);
@@ -537,6 +540,8 @@ static void hud_line(char *b)
 #define AMB_FADE_MS 450u
 #define AMB_AUTOSAVE_MS 90000u                  /* a save that will erase a sector (the journal is full) */
 #define AMB_AUTOSAVE_QUICK_MS 20000u           /* a journal save (no pause): soon after the last change */
+#define AMB_STOP_SAVE_MS 10000u                /* stopped, a save that erases: this long after the last input (PLAY
+                                                * too; the tails gone) */
 #define AMB_SCENE_SAVE_MS 3000u                /* a new scene: saved this long after the last turn (journal only) */
 #define AMB_PRESET_MS 500u                     /* PRESETS: the scene shown is switched to this long after the last click */
 #define AMB_PRESET_QUIET_MS 400u               /* and PRESETS rests this long after a scene has loaded */
@@ -557,7 +562,7 @@ static struct {
     uint32_t seed, regrows;
     int8_t fade_dir;                    /* -1 to dark (then a new picture), +1 back, 0 still */
     uint32_t save_at, act_t;            /* a save asked for (non-zero), the last input */
-    uint8_t save_say, save_phase;       /* the breath: 1 fading out, 2 written, fading back in */
+    uint8_t save_say, save_phase, save_again; /* the breath: 1 fading out, 3 writing, 2 fading back in; save_again: re-save after fade-in */
     uint8_t save_fails;                 /* saves failed in a row (AMB_SAVE_TRIES) */
     uint32_t save_retry;                /* .. the next autosave not before this */
     uint8_t jw, jw_say;                 /* a journal save under way, a piece a frame; SAVED when done */
@@ -570,7 +575,6 @@ static struct {
     float save_lvl;                     /* 1 .. 0 .. 1 */
     uint8_t stopped;                    /* the scene's own music held (cd_hold): at power-on and on MIDI's Stop, till
                                          * Start, Continue or PLAY */
-    uint8_t ext;                        /* MIDI's Start or Continue started it (the bar's "EXT"); PLAY, or stopped: 0 */
     uint8_t load;                       /* the audio's load as the bar shows it, %: once a second */
     uint8_t page;                       /* the knobs' page: 0 the scene's, 1 Mix, 2 Nature, 3 Music, 4 Key */
     uint8_t edit, etrack;               /* the track mode (EDIT: amb_tr), its track shown (0..3 the scene's, 4 Play) */
@@ -588,7 +592,9 @@ static struct {
     int8_t pre_to;                      /* PRESETS: the scene chosen, not yet switched to (-1: none) */
     uint32_t pre_at, pre_quiet;         /* its last click; PRESETS ignored until (a scene just loaded) */
     int16_t kv[SC_NKNOB];               /* the scene's knobs (written back to the project after each turn) */
-    uint8_t demo;                       /* the demo (HOME held + PLAY: amb_demo_set), never saved: off at power-on */
+    uint32_t defer_at;                  /* "Not saved yet" said for the input at this time (the journal full,
+                                         * playing: amb_save_tick) */
+    uint8_t demo, demo_wait;            /* the demo (HOME held + PLAY: amb_demo_set), never saved; demo_wait: deferred until quiet-save write ends */
     uint8_t fxbyp;                      /* the effects' bypass (ARP held + the first five black keys: AMB_BYP_*), as the
                                          * mutes: every scene, never saved, the settings kept */
     uint32_t demo_el;                   /* ms played in this mood of it (the transport stopped: not counted) */
@@ -846,7 +852,7 @@ static const uint8_t AMB_SCALE_AT[17] = {0, 4, 9, 5, 6, 7, 8, 10, 2, 3, 1, 11, 1
  * in: seven FM patches, then the other engines' twenty (fumi.h FM_ES_*: eng.c). Program Change on a track's channel
  * sets the same (amb_sound), and the track mode's Sound (amb_tr). A sound's whole name has its engine first ("Modal
  * Wood": amb_sound_full, the track mode's title and the messages); the knobs' narrow cells show the rest */
-#define AMB_NSOUND 37
+#define AMB_NSOUND 46
 #define AMB_NPC 34                              /* Program Change 0..33: the first thirty-four, as ever (34..127 the
                                                 * scene's own); the ones after are the knobs' alone */
 static const uint8_t AMB_SOUND_SLOT[AMB_NSOUND - 1] = {
@@ -857,13 +863,16 @@ static const uint8_t AMB_SOUND_SLOT[AMB_NSOUND - 1] = {
     FM_ENG_SLOT + FM_ES_GLOW, FM_ENG_SLOT + FM_ES_TRI, FM_ENG_SLOT + FM_ES_SINE, FM_ENG_SLOT + FM_ES_TRIPAD,
     FM_ENG_SLOT + FM_ES_SINEPAD, FM_ENG_SLOT + FM_ES_HOLLOW, FM_ENG_SLOT + FM_ES_SINESWELL, ZN_CHIME, ZN_ORGAN,
     FM_ENG_SLOT + FM_ES_GEOMUN, FM_ENG_SLOT + FM_ES_REED, FM_ENG_SLOT + FM_ES_HALO, FM_ENG_SLOT + FM_ES_VEIL,
-    FM_ENG_SLOT + FM_ES_GLINT, ZN_TINE, FM_ENG_SLOT + FM_ES_SOFTBASS};
+    FM_ENG_SLOT + FM_ES_GLINT, ZN_TINE, FM_ENG_SLOT + FM_ES_SOFTBASS,
+    ZN_DAMJONG, ZN_INK, FM_ENG_SLOT + FM_ES_FOAM, FM_ENG_SLOT + FM_ES_DRIFT, FM_ENG_SLOT + FM_ES_DRIP,
+    FM_ENG_SLOT + FM_ES_PIRI, FM_ENG_SLOT + FM_ES_UNDER, FM_ENG_SLOT + FM_ES_MUTE, FM_ENG_SLOT + FM_ES_TUBE};
 static const char *const AMB_SOUND_VAL[AMB_NSOUND] = {"Scene", "Harp", "Soft Pad", "Soft Swell", "Deep Pad", "Drop",
                                                      "Mallet", "Bell", "Wood", "Stone", "Glass", "Metal", "Wind",
                                                      "Choir", "Pad", "Gaya", "Zither", "Bowl", "Flute", "Hum",
                                                      "Strings", "Glow", "Tri", "Sine", "Tri Pad", "Sine Pad",
                                                      "Hollow", "Sine Swell", "Chime", "Organ", "Komun", "Reed", "Halo", "Veil", "Glint",
-                                                     "Tine", "Soft Bass"};   /* (the Warm Tine: its column's width) */
+                                                     "Tine", "Soft Bass",
+                                                     "Dam Jong", "Ink", "Foam", "Drift", "Drip", "Piri", "Under", "Mute", "Tube"};   /* (the Warm Tine: its column's width) */
 static const char *const AMB_ENG_NAME[FM_NENG] = {"FM", "Modal", "Noise", "Formant", "Analog", "String", "Phase"};   /* (fumi.h FM_ENG_*) */
 /* the tracks: the scene's four (parts 1..4, each scene its own) and the Play track (the panel's keys and MIDI channel
  * 1: fumi.h FM_PLAY_PART, following part 1's sound, level and release; every scene's) */
@@ -871,25 +880,33 @@ static const char *const AMB_TRACK_NAME[AMB_NTRACK] = {"High", "Drone", "Accent"
 /* each track's knob turns through its kind (High and Accent struck, Drone and Low held), after the scene's own, and
  * passes over a sound another track plays now (fm_part_patch_set); the Play track through all; Program Change picks
  * any of the thirty-four */
-static const uint8_t AMB_TLIST[4][19] = {{0, 1, 5, 6, 7, 28, 35, 8, 9, 10, 11, 15, 16, 30, 34, 22, 23, 26, 27},
-                                         {0, 2, 3, 4, 29, 12, 13, 14, 31, 32, 33, 17, 18, 19, 20, 21, 24, 25},
-                                         {0, 1, 5, 6, 7, 28, 35, 8, 9, 10, 11, 15, 16, 30, 34, 22, 23, 26, 27},
-                                         {0, 2, 3, 4, 29, 36, 12, 13, 14, 31, 32, 33, 17, 18, 19, 20, 21, 24, 25}};
-static const uint8_t AMB_TLIST_N[4] = {19, 18, 19, 19};   /* (the Warm Tine struck; the Soft Bass the Bass's alone) */
+static const uint8_t AMB_TLIST[4][23] = {
+    {0, 1, 5, 6, 7, 28, 35, 38, 8, 9, 10, 11, 15, 16, 30, 44, 34, 22, 23, 26, 27},
+    {0, 2, 3, 4, 29, 37, 12, 39, 40, 13, 14, 31, 32, 33, 17, 18, 19, 20, 21, 24, 25},
+    {0, 1, 5, 6, 7, 28, 35, 38, 8, 9, 10, 11, 45, 41, 42, 15, 16, 30, 34, 22, 23, 26, 27},
+    {0, 2, 3, 4, 29, 36, 37, 43, 12, 13, 14, 31, 32, 33, 17, 18, 19, 20, 21, 24, 25}};
+static const uint8_t AMB_TLIST_N[4] = {21, 21, 23, 21};   /* (High +Ink/Mute; Drone +Damjong/Foam/Drift; Accent +Ink/Tube/Drip/Piri; Bass +Damjong/Under) */
 static int amb_tpart(int t) { return t == AMB_PLAY ? FM_PLAY_PART : t + 1; }
 static int amb_tsound(int t)                      /* track t's, this scene's (the Play track's: every scene's) */
 {
     uint8_t v = t == AMB_PLAY ? proj.psound : proj.tsound[amb_slot()][t];
     return v < AMB_NSOUND ? v : 0;
 }
+static uint8_t amb_tsound_lost;                    /* the tracks whose sound the engine's queue dropped (bit t) */
 static void amb_tsound_apply(int t)
 {
-    fm_part_sound(amb_tpart(t), amb_tsound(t) ? AMB_SOUND_SLOT[amb_tsound(t) - 1] : -1);
+    if (fm_part_sound(amb_tpart(t), amb_tsound(t) ? AMB_SOUND_SLOT[amb_tsound(t) - 1] : -1))
+        amb_tsound_lost &= (uint8_t)~(1u << t);
+    else
+        amb_tsound_lost |= (uint8_t)(1u << t);
 }
 static int amb_tsound_set(int t, int v)       /* 1: changed (the same again does nothing: a sequencer's loop) */
 {
-    if (amb_tsound(t) == v)
+    if (amb_tsound(t) == v) {
+        if (amb_tsound_lost >> t & 1u)
+            amb_tsound_apply(t);                   /* (the same again, but the last never reached the engine) */
         return 0;
+    }
     if (t == AMB_PLAY)
         proj.psound = (uint8_t)v;
     else
@@ -1119,6 +1136,18 @@ static int amb_fx(int i)
         return v < (i == AMB_FX_RV_TYPE ? FM_RV_N : FM_DL_N) ? v : 0;
     return i == AMB_FX_FREEZE ? v != 0 : v > 100 ? 100 : v;
 }
+/* Fit a clocked eighth note to the delay line, halving again for slow clocks. */
+static int amb_delay_time(void)
+{
+    if (!cd_clk_period)
+        return amb_fx(AMB_FX_DL_TIME);
+    float ms = 30000.0f / (float)cd_bpm;
+    int max_ms = amb_fx(AMB_FX_DL_TYPE) == FM_DL_PING ? 375 : 740;
+    while (ms > (float)max_ms)
+        ms *= 0.5f;
+    return (int)(fm_log2f(ms / 40.0f) * (100.0f / 4.209f) + 0.5f);
+}
+static int amb_delay_sent = -1;
 static void amb_fx_put(int i, int v)
 {
     if (i < PROJ_NFX)
@@ -1139,7 +1168,7 @@ static struct {
     int8_t sent[AMB_NDRIFT];                       /* the offset sent last (-128: the setting itself, as applied) */
     uint8_t on;
 } amb_dr;
-static void amb_fx_send(int i, int v);
+static int amb_fx_send(int i, int v);
 static void amb_drift_base(int i)                  /* effect i set as it is (amb_fx_apply): the drift sends again */
 {
     int k;
@@ -1170,10 +1199,8 @@ static void amb_drift_tick(uint32_t dt)
         off = (int)(w * (float)(DRIFT_D[k] * amt) * 0.01f + (w < 0.0f ? -0.5f : 0.5f));
         v = base + off < 0 ? 0 : base + off > 100 ? 100 : base + off;
         off = v - base;                            /* (as heard: kept inside 0 .. 100) */
-        if (off != amb_dr.sent[k]) {
-            amb_fx_send(DRIFT_I[k], v);
-            amb_dr.sent[k] = (int8_t)off;
-        }
+        if (off != amb_dr.sent[k] && amb_fx_send(DRIFT_I[k], v))
+            amb_dr.sent[k] = (int8_t)off;          /* (dropped: sent again the next frame) */
     }
 }
 static void amb_fx_apply(int i)
@@ -1184,7 +1211,7 @@ static void amb_fx_apply(int i)
     amb_drift_base(i);
     amb_fx_send(i, v);
 }
-static void amb_fx_send(int i, int v)              /* effect i to the engine at v (the drift's, or as set) */
+static int amb_fx_send(int i, int v)               /* effect i to the engine at v (the drift's, or as set): 0 dropped */
 {
     static const int8_t ENG[AMB_NFX] = {-1, FM_FX_TONE, FM_FX_LOWS, FM_FX_MOTION, FM_FX_WIDTH, FM_FX_FREEZE, -1, -1, -1, -1,
                                         FM_FX_CH_RATE, FM_FX_CH_DEPTH, FM_FX_CH_MIX, FM_FX_CH_WIDTH, FM_FX_DL_TIME,
@@ -1195,14 +1222,23 @@ static void amb_fx_send(int i, int v)              /* effect i to the engine at 
         v = 0;                                     /* (bypassed: off in the engine, the setting as it is) */
     if (i == AMB_FX_FREEZE)
         v ^= amb.fxbyp >> AMB_BYP_FRZ & 1u;        /* (its key: the freeze the other way) */
+    if (i == AMB_FX_DL_TIME) {
+        int time = amb_delay_time();
+        if (!fm_fx(FM_FX_DL_TIME, time))
+            return 0;
+        amb_delay_sent = time;
+        return 1;
+    }
     if (ENG[i] >= 0)
-        fm_fx(ENG[i], v);
-    else if (i >= AMB_FX_SEND && i < AMB_FX_SEND + 4)
-        fm_part_send(i - AMB_FX_SEND + 1, v);
+        return fm_fx(ENG[i], v);
+    if (i >= AMB_FX_SEND && i < AMB_FX_SEND + 4)
+        fm_part_send(i - AMB_FX_SEND + 1, v);      /* (it keeps what it sent itself) */
     else if (i == AMB_FX_TAPE)
         fm_tape(v);
     else
-        fm_set(i == AMB_FX_DECAY ? P_REV_SIZE : i == AMB_FX_LOWCUT ? P_LOWCUT : i == AMB_FX_HIGHCUT ? P_HIGHCUT : P_CHARACTER, v);
+        return fm_set(i == AMB_FX_DECAY ? P_REV_SIZE : i == AMB_FX_LOWCUT ? P_LOWCUT : i == AMB_FX_HIGHCUT ? P_HIGHCUT
+                                                                                                    : P_CHARACTER, v);
+    return 1;
 }
 static void amb_byp_tap(int k)                     /* ARP + black key k: that effect's bypass the other way */
 {
@@ -1306,7 +1342,7 @@ static void amb_fx_text(int k, char *n, char *v)   /* FX knob k on the page show
         itoa_u(1u + (uint32_t)((float)x * 0.009f * 6.6f), v);
     } else if (i == AMB_FX_DL_TIME) {              /* (fx.c: 40 .. 740 ms; ping-pong at most 375; grains their size) */
         int e = 0, grain = amb_fx(AMB_FX_DL_TYPE) == FM_DL_GRAINS,
-            ms = (int)(40.0f * fm_exp2f(4.209f * (float)x * 0.01f) * (grain ? 0.55f : 1.0f) + 0.5f);
+            ms = (int)(40.0f * fm_exp2f(4.209f * (float)amb_delay_time() * 0.01f) * (grain ? 0.55f : 1.0f) + 0.5f);
         if (grain)
             copy_str(n, "Size", 11);
         itoa_u((uint32_t)(amb_fx(AMB_FX_DL_TYPE) == FM_DL_PING && ms > 375 ? 375 : ms), v);
@@ -1610,8 +1646,8 @@ static void amb_knob_text(int i, char *n, char *v) /* a knob's name and value, t
         n[0] = v[0] = 0;
         if (i == SC_NKNOB) {
             copy_str(n, "BPM", 11);
-            if (amb_bpm(t))
-                itoa_u((uint32_t)amb_bpm(t), v);
+            if (cd_bpm)
+                itoa_u((uint32_t)cd_bpm, v);
             else
                 copy_str(v, "Off", 11);
         } else if (i == SC_NKNOB + 1) {
@@ -1697,7 +1733,7 @@ static void amb_menu_val(int k, char *v)            /* and its value */
  * moods are the player's again (the one playing stays) */
 #define AMB_DEMO_MS 300000u
 static uint32_t amb_demo_ms = AMB_DEMO_MS;          /* (the host's demoms) */
-static void amb_transport(int run, int ext);
+static void amb_transport(int run);
 static void amb_enter(void);
 static void amb_demo_go(int scene, int m)
 {
@@ -1715,15 +1751,24 @@ static void amb_demo_go(int scene, int m)
 static void amb_demo_set(int on)
 {
     int i;
-    if (on == amb.demo)
-        return;
-    amb.demo = (uint8_t)on;
     if (on) {
+        if (amb.demo)
+            return;
+        if (amb.save_phase == 1 || amb.save_phase == 3) {   /* (a quiet save fading out / writing: enter demo once the write ends) */
+            amb.demo_wait = 1;
+            return;
+        }
+        amb.demo_wait = 0;
+        amb.demo = 1;
         memcpy(amb.demo_mood, proj.mood, sizeof amb.demo_mood);
-        amb_transport(1, 0);
+        amb_transport(1);
         amb_demo_go(0, 0);
         return;
     }
+    amb.demo_wait = 0;
+    if (!amb.demo)
+        return;
+    amb.demo = 0;
     for (i = 0; i < PROJ_NSLOT; i++)
         if (i != amb_slot())
             proj.mood[i] = amb.demo_mood[i];
@@ -1787,8 +1832,13 @@ static void amb_menu_turn(int k, int32_t e)        /* knob k turned: right the s
     }
     else if (f < 0) {                              /* (the MIDI flags: Thru's bit is its on, the others' their off) */
         proj.midiflags = (uint8_t)((proj.midiflags & ~(1u << (-f - 3))) | ((e > 0) == (f == AM_THRU)) << (-f - 3));
-        if ((f == AM_USBIN || f == AM_TRSIN) && e < 0)
-            midi_notes_off();                      /* (which port held a note is not kept: all of MIDI in's) */
+        if (f == AM_TRANSPORT && e < 0)
+            cd_clock_from(-1, 0);
+        if ((f == AM_USBIN || f == AM_TRSIN) && e < 0) {
+            int p = f == AM_USBIN ? 1 : 2;
+            midi_notes_off(p);                     /* (that port's notes) */
+            cd_clock_from(-1, p);                  /* (release clock lock if held by this port) */
+        }
     }
     else
         proj.barhide = (uint8_t)(e > 0 ? proj.barhide & ~(1u << f) : proj.barhide | 1u << f);
@@ -1843,6 +1893,7 @@ static void amb_enter(void)
     amb.touch_until = 0;
 }
 
+static void amb_save_failed(uint32_t now);
 static void amb_quiet_save(int say_it)
 {
 #if ZN_HUD
@@ -1850,11 +1901,23 @@ static void amb_quiet_save(int say_it)
         return;
 #endif
     if (amb.save_at) {
-        amb.save_say |= (uint8_t)say_it;
+        if (amb.save_phase == 2)                   /* (already written, fading back in: save again right after fade-in) */
+            amb.save_again |= (uint8_t)(say_it ? 2u : 1u);
+        else
+            amb.save_say |= (uint8_t)say_it;
         return;
     }
     if (amb.jw) {                                  /* (one under way: it says SAVED, and saves again after) */
         amb.jw_say |= (uint8_t)say_it;
+        return;
+    }
+    if (!say_it && project_unchanged()) {          /* (an autosave of the project as saved: a knob at its end, a
+                                                    * value turned and back; SAVE always writes) */
+        ui.dirty = 0;
+        return;
+    }
+    if (!project_can_save()) {                     /* (saves off this power-on: no breath for nothing) */
+        amb_save_failed(plat_ms());
         return;
     }
     if (project_save_quick() && project_save_begin() == 0) {   /* the journal: a piece a frame (the lights
@@ -1868,6 +1931,7 @@ static void amb_quiet_save(int say_it)
     amb.save_phase = 1;
     amb.save_lvl = 1.0f;
     amb.save_say = (uint8_t)say_it;
+    amb.save_again = 0;
 }
 
 /* the level for a point x (0..1) of the breath, even in decibels: -30 dB .. 0 (the level knob is squared) */
@@ -1886,6 +1950,7 @@ static void amb_save_failed(uint32_t now)       /* a save took no write: the aut
 
 static void amb_save_tick(uint32_t now, uint32_t dt)
 {
+    int32_t quiet;
 #if ZN_HUD
     if (amb_auto.on)
         return;
@@ -1920,7 +1985,8 @@ static void amb_save_tick(uint32_t now, uint32_t dt)
             return;
         }
         amb.save_lvl = 0.0f;
-        fm_set(P_LEVEL, 0);
+        if (!fm_set(P_LEVEL, 0))
+            return;                                /* (dropped: nothing written under a sound still there) */
         amb.save_phase = 3;                        /* one more frame for the level to land at nothing */
         return;
     }
@@ -1941,6 +2007,11 @@ static void amb_save_tick(uint32_t now, uint32_t dt)
         } else {
             amb_save_failed(now);
         }
+        if (amb.demo_wait) {
+            amb.demo_wait = 0;
+            if (ok)
+                amb_demo_set(1);
+        }
         return;
     }
     if (amb.save_phase == 2) {                     /* fading back in */
@@ -1949,9 +2020,16 @@ static void amb_save_tick(uint32_t now, uint32_t dt)
             fm_set(P_LEVEL, amb_save_level(amb.save_lvl));
             return;
         }
-        fm_set(P_LEVEL, amb_save_level(1.0f));
+        if (!fm_set(P_LEVEL, amb_save_level(1.0f)))
+            return;                                /* (dropped: the level, again the next frame) */
         amb.save_phase = 0;
         amb.save_at = 0;
+        if (amb.save_again) {
+            int say_it = (amb.save_again & 2u) != 0;
+            amb.save_again = 0;
+            amb_quiet_save(say_it);
+            return;
+        }
     }
     if (!ui.dirty)
         amb.scene_save = 0;
@@ -1963,18 +2041,30 @@ static void amb_save_tick(uint32_t now, uint32_t dt)
         return;                                    /* (a reset asking: no new save of its own; one under way ends) */
     if (amb.save_fails && (amb.save_fails >= AMB_SAVE_TRIES || (int32_t)(now - amb.save_retry) < 0))
         return;                                    /* (a failed save: wait, or none more this power-on) */
-    if (ui.dirty && !amb.save_at && now - amb.act_t > (project_save_quick() ? AMB_AUTOSAVE_QUICK_MS : AMB_AUTOSAVE_MS))
+    if (amb.demo)
+        return;                                    /* (the demo's turns are never saved: the player's wait for its end) */
+    if ((int32_t)(now - amb.act_t) > 86400000)
+        amb.act_t = now - 86400000u;               /* (a day quiet is quiet enough: never so long it reads as to come) */
+    quiet = (int32_t)(now - amb.act_t);            /* (an input after now was read: not quiet yet) */
+    if (ui.dirty && !project_save_quick() && !amb.stopped) {
+        if (amb.defer_at != amb.act_t && quiet > (int32_t)AMB_AUTOSAVE_MS && !project_unchanged()) {
+            amb.defer_at = amb.act_t;              /* a save now would erase (a breath in the music): it waits for */
+            say("Not saved yet", "SAVE or stop");  /* a stop (PLAY, MIDI Stop) or SAVE; said again after each change */
+        }
+        return;
+    }
+    if (ui.dirty && !amb.save_at && quiet > (int32_t)(project_save_quick() ? AMB_AUTOSAVE_QUICK_MS : amb.stopped ?
+                                                      AMB_STOP_SAVE_MS : AMB_AUTOSAVE_MS))
         amb_quiet_save(0);
-    else if (amb.scene_save && !amb.save_at && project_save_quick() && now - amb.act_t > AMB_SCENE_SAVE_MS)
+    else if (amb.scene_save && !amb.save_at && project_save_quick() && quiet > (int32_t)AMB_SCENE_SAVE_MS)
         amb_quiet_save(0);                         /* the scene, soon: a power-off now still starts in it (no pause:
                                                     * the journal only; else the save above, as ever) */
 }
 
 /* the transport: the FM-1 starts stopped and waits for an outside sequencer's Start or Continue (midi_in), or PLAY;
  * MIDI's Stop, or PLAY again, holds the scene's own music, the picture going on (keys and MIDI in always play) */
-static void amb_transport(int run, int ext)   /* (ext: an outside sequencer's, MIDI's: "EXT" on the bar) */
+static void amb_transport(int run)
 {
-    amb.ext = (uint8_t)(run && ext);
     if ((run != 0) == !amb.stopped)
         return;
     amb.stopped = (uint8_t)!run;
@@ -2433,7 +2523,7 @@ static void amb_button(int b)                      /* on release, unless the pre
         amb_anim(-1);
         break;
     case B_PLAY:                                   /* the panel's transport: play, or stop (held: a new picture) */
-        amb_transport(amb.stopped, 0);
+        amb_transport(amb.stopped);
         break;
     case B_GLO:                                    /* the global menu (the screen, the bar, MIDI out), or the scene
                                                     * again */
@@ -2442,7 +2532,11 @@ static void amb_button(int b)                      /* on release, unless the pre
         amb_mpage(amb.mpage);
         amb_anim(amb.menu ? 1 : -1);
         break;
-    case B_SAVE: amb_quiet_save(1); break;
+    case B_SAVE:
+        if (amb.demo || amb.demo_wait)
+            amb_demo_set(0);                       /* (the demo's turns are never saved: it ends, and what plays is saved) */
+        amb_quiet_save(1);
+        break;
     default: break;
     }
 }
@@ -2462,7 +2556,7 @@ static void amb_auto_end(void)
         amb_auto.state = 0;
         return;
     }
-    midi_notes_off();
+    midi_notes_off(0);
     fm_panic();
     if (amb.sc)
         amb.sc->leave();
@@ -2473,7 +2567,6 @@ static void amb_auto_end(void)
     amb_midi_map();
     amb.fxbyp = amb_auto.fxbyp;
     amb.stopped = amb_auto.stopped;
-    amb.ext = amb_auto.ext;
     cd_mute = amb_auto.mute;
     cd_umute = amb_auto.umute;
     cd_upend = amb_auto.upend;
@@ -2534,7 +2627,6 @@ static void amb_auto_cmd(int v)
             amb_auto.dirty = ui.dirty;
             amb_auto.scene_save = amb.scene_save;
             amb_auto.stopped = amb.stopped;
-            amb_auto.ext = amb.ext;
             amb_auto.mute = cd_mute;
             amb_auto.umute = cd_umute;
             amb_auto.upend = cd_upend;
@@ -2552,7 +2644,7 @@ static void amb_auto_cmd(int v)
             return;
         amb_mood_set(3);                          /* Snow -> Cranes: retain the airborne flakes */
     } else {
-        midi_notes_off();
+        midi_notes_off(0);
         fm_panic();
         amb.sc->leave();
         sc_tone_reset();
@@ -2577,7 +2669,7 @@ static void amb_auto_cmd(int v)
         amb.fxbyp = cd_mute = cd_umute = cd_upend = 0;
         for (i = 0; i < FM_NPART; i++)
             fm_part_mute(i, 0);
-        amb.stopped = amb.ext = 0;
+        amb.stopped = 0;
         cd_hold(0);
         amb_enter();
         if (v != 2) {
@@ -2700,7 +2792,7 @@ static void amb_input(void)
                 if ((btn >> B_HOME & 1u) && !(ui.btn_cf >> B_HOME & 1u) && !amb_full()) {   /* HOME held + PLAY, on the first screen: the demo on or
                                                               * off (neither button's own then, nor their holds) */
                     ui.btn_used |= (1u << B_HOME) | (1u << B_PLAY);
-                    amb_demo_set(!amb.demo);
+                    amb_demo_set(!(amb.demo || amb.demo_wait));
                 }
             }
             else if (i == B_SAVE)
@@ -2956,6 +3048,23 @@ static void amb_tr_draw(int32_t sy, int32_t sh)
             amb_tr_text(t, f, v);
             amb_kcard(i, n, v, f != AMB_T_SOUND && f != FM_TR_WAVE && f != FM_TR_SCALE && f != FM_TR_PIC && *n && f < AMB_T_KLAY,
                       amb_tr_get(t, f), amb_t_lo(t, f), amb_t_hi(t, f));
+            if (f == AMB_T_SOUND && !amb_tsound(t)) {
+                int mid = 31 + i * 59 + amb_an_dx(i), len = 1;
+                const char *sound = AMB_SOUND_VAL[amb_sound_now(t)];
+                v[0] = '(';
+                while (*sound)
+                    v[len++] = *sound++;
+                v[len++] = ')';
+                v[len] = 0;
+                if (text_w(&FONT_XS, v) <= 53)
+                    text_c(mid, 181, &FONT_XS, v, K_DIM);
+                else {
+                    char words[2][12];
+                    amb_two_words(v, words[0], words[1]);
+                    text_c(mid, 181, &FONT_XS, words[0], K_DIM);
+                    text_c(mid, 194, &FONT_XS, words[1], K_DIM);
+                }
+            }
         }
 }
 
@@ -3133,7 +3242,14 @@ static int amb_over(int32_t sy, int32_t sh)
 #endif
 }
 
-static int amb_bar_msg(void) { return plat_ms() < ui.msg_until && ui.msg[0][0]; }   /* a message on the bar now */
+/* before a time to come (0: none): the wrap of the ms count (49.7 days on) taken in */
+static int amb_before(uint32_t *until)
+{
+    if (*until && (int32_t)(plat_ms() - *until) >= 0)
+        *until = 0;                                /* (gone: or 24.8 days on it would read as to come again) */
+    return *until != 0;
+}
+static int amb_bar_msg(void) { return amb_before(&ui.msg_until) && ui.msg[0][0]; }   /* a message on the bar now */
 
 /* a message, one sentence in ink from the left ("High: Modal Wood"), a short vermilion stroke before it, on the row y */
 static void amb_msg_line(int32_t cy)
@@ -3169,7 +3285,7 @@ static void amb_key_now(char *b)
 }
 
 /* the bar's status (no message): from the left the scene's name and its mood, playing or stopped (play: 0 stopped,
- * 1 playing, 2 an outside sequencer's Start: "EXT"), the key and scale; from the right the battery, the load and MIDI
+ * 1 playing, 2 playing on external clock, -1 stopped on external clock), the key and scale; from the right the battery, the load and MIDI
  * out (if on: a small port, AMB_MIDI_MARK), each while it fits after the left ones (the right ones go first). Drawn if
  * draw; returns where the left ones end, and how many on the right were shown (the host's textfit: all three with
  * every scene's first mood) */
@@ -3180,25 +3296,36 @@ static int32_t amb_bar_items(const char *sc, const char *mood, int play, const c
                              int pct, int *nright, int draw, unsigned hide)   /* (hide: the items not shown, AMB_BAR_*) */
 {
     int32_t x = 6, r = 234, w, k;
+    char clock[8] = "EXT";
+    if (cd_clk_period) {
+        int e = 0;
+        itoa_u((uint32_t)cd_bpm, clock);
+        while (clock[e])
+            e++;
+        copy_str(clock + e, " EXT", 4);
+    }
     if (!(hide >> AMB_BAR_SCENE & 1u)) {
         if (draw)
             cv_text(x, 4, &FONT_S, sc, K_TEXT);
         x += text_w(&FONT_S, sc) + 4;
+        if (cd_clk_period && !(hide >> AMB_BAR_PLAY & 1u) &&
+            x + text_w(&FONT_XS, mood) + text_w(&FONT_XS, clock) + text_w(&FONT_XS, key) + 23 > r)
+            mood = "";
         if (draw)
             cv_text(x, 6, &FONT_XS, mood, K_DIM);   /* (a smaller face on the same line: 9 px down to its letters) */
         x += text_w(&FONT_XS, mood) + 6;
     }
     if (!(hide >> AMB_BAR_PLAY & 1u)) {
-        if (draw && play)                           /* a triangle (playing), a square (stopped): 8 px */
+        if (draw && play > 0)                           /* a triangle (playing), a square (stopped): 8 px */
             for (k = 0; k < 9; k++)
                 cv_rect(x, 8 + k, 1 + (4 - (k < 4 ? 4 - k : k - 4)) * 7 / 4, 1, K_KOTO);
         else if (draw)
             cv_rect(x, 9, 7, 7, K_TEXT);
         x += 8;
-        if (play == 2) {
+        if (play == 2 || play < 0) {
             if (draw)
-                cv_text(x + 3, 6, &FONT_XS, "EXT", K_DIM);
-            x += 3 + text_w(&FONT_XS, "EXT");
+                cv_text(x + 3, 6, &FONT_XS, clock, K_DIM);
+            x += 3 + text_w(&FONT_XS, clock);
         }
         x += 6;
     }
@@ -3259,7 +3386,7 @@ static void amb_bar_draw(int32_t sy, int32_t sh)
     while (load[e])
         e++;
     copy_str(load + e, "%", 1);
-    amb_bar_items(amb.sc->name, amb.sc->mood_name(amb_mood()), amb.stopped ? 0 : amb.ext ? 2 : 1, key, load,
+    amb_bar_items(amb.sc->name, amb.sc->mood_name(amb_mood()), cd_clk_period ? (amb.stopped ? -1 : 2) : !amb.stopped, key, load,
                   proj.par[P_MIDI_OUT] != 0, amb_batt_pct(), &n, 1, proj.barhide);
 }
 
@@ -3329,7 +3456,7 @@ static void amb_card_draw(int32_t sy, int32_t sh)
     if (amb_ui_hidden())
         return;
     cv_rect(0, AMB_CARD_Y, 240, 1, K_PANEL);       /* (a rule between the scene and the foot) */
-    if (plat_ms() < amb.welcome_until) {           /* a first start: the four controls to begin with, a plain table */
+    if (amb_before(&amb.welcome_until)) {           /* a first start: the four controls to begin with, a plain table */
         static const char *const W[4][2] = {{"PRESETS", "scene"}, {"PLAY", "play, stop"}, {"ALGORITHM", "mood"},
                                             {"FX SEL", "pages"}};
         cv_text(8, AMB_CARD_Y + 5, &FONT_S, APP_NAME, K_TEXT);
@@ -3361,7 +3488,7 @@ static void amb_card_draw(int32_t sy, int32_t sh)
     for (i = 0; i < 4; i++) {                       /* the knobs' columns, 57 x 54 each (rows 184..237), no box */
         char n[12], v[12];
         int32_t cx = 3 + i * 59 + amb_an_dx(i), mid = cx + 28, y = AMB_CARD_Y + 20, w, x0;
-        int on = i == amb.touched && plat_ms() < amb.touch_until, x,
+        int on = i == amb.touched && amb_before(&amb.touch_until), x,
             dot = amb.page == 0 && i == 0 && amb_tweaked(amb_mood()) && amb.reset_m < 0;
         const felucca_font_t *f;
         amb_knob_text(amb_knob_at(amb.page * 4 + i), n, v);
@@ -3500,6 +3627,12 @@ static void amb_frame(void)
         dt = 50u;
     amb_input();
     amb_save_tick(now, dt);
+    if (amb_tsound_lost) {                         /* (a track's sound the engine's queue dropped: again, one a frame) */
+        int t = 0;
+        while (!(amb_tsound_lost >> t & 1u))
+            t++;
+        amb_tsound_apply(t);
+    }
     amb_demo_tick(left);
     amb_fade_tick(dt);
     amb_drift_tick(dt);
@@ -3513,6 +3646,8 @@ static void amb_frame(void)
 #if ZN_HUD
     amb.step_us += plat_us() - t0;
 #endif
+    if (amb_delay_sent != amb_delay_time())
+        amb_fx_apply(AMB_FX_DL_TIME);
     r8_ui_only = (uint8_t)amb_full();              /* (the whole screen the UI's) */
     r8_ui_bg = K_BG;
     if (!r8_ui_only)
@@ -3527,7 +3662,7 @@ static void amb_frame(void)
     amb.sent_px += r8_sent;
 #endif
     amb.frames++;
-    if (now - amb.t_sec >= 1000u) {
+    if ((int32_t)(now - amb.t_sec) >= 1000) {      /* (a scene entered after now was read: not a second yet) */
         amb.d10 = amb.draw_us / (amb.frames * 100u);
         amb.b10 = amb.blit_us / (amb.frames * 100u);
 #if ZN_HUD
@@ -3557,6 +3692,9 @@ static void reset_all(void)
     }
     amb.save_at = 0;
     amb.save_phase = 0;
+    amb.save_again = 0;
+    amb.demo_wait = 0;
+    amb.jw = 0;                                    /* (a journal save under way: left, its slot without a record) */
     {
         uint32_t seq = proj.save_seq;              /* the count goes on: the reset must be newer than every save */
         uint8_t scene = proj.scene;
@@ -3569,9 +3707,13 @@ static void reset_all(void)
     amb_midi_map();
     fm_bed_vol(amb_natl());
     r8_fade = 256;
+    if (!project_save_quick())
+        project_reclaim();                         /* (a full journal: a sector of it, as the breath does; the sound is
+                                                    * off now anyway) */
     ui.dirty = (uint8_t)(project_save() != 0);     /* (not written: said so, and the next save tries again) */
 #if ZN_HUD
-    hud.saves++;
+    if (!ui.dirty)
+        hud.saves++;
 #endif
     lcd_sync();
     lcd_fill(0, 0, 240, 240, K_BG);
@@ -3614,6 +3756,11 @@ void ui_init(void)
     memset(&amb_auto, 0, sizeof amb_auto);
 #endif
     memset(&ui, 0, sizeof ui);
+    amb.demo = 0;                                  /* (never on at power-on: the host's reboot keeps the RAM) */
+    amb.demo_wait = 0;
+    amb.save_again = 0;
+    amb.defer_at = 0;
+    cd_clock_from(-1, 0);
     fm_part_follow(FM_PLAY_PART, 1);               /* (the Play track: the High's sound, level and release, as made) */
     amb_migrate();
     amb_mout_init();
@@ -3640,7 +3787,6 @@ void ui_frame(void)
 #endif
     amb_frame();
     (void)amb_leds();
-    ui.frame++;
 }
 
 void ui_input_only(void)

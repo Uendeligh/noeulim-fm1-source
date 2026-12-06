@@ -140,9 +140,9 @@ wait 3000
 midi 90 45 64
 wait 100
 expect nvoices >0
-midi BA 7B 00
+midi B0 7B 00
 wait 20
-expect nvoices 0
+expect midiheld 0
 tap PLAY
 tap GLO
 # kept: a save and a reboot

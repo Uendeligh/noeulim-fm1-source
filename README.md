@@ -7,7 +7,7 @@ six ink-wash landscapes that play themselves: a wave, a snowflake or a bird on t
 
 English · [한국어](README.ko.md)
 
-**New in 1.0:** the first release: six scenes with five moods each, a conductor that turns what happens in them into music, 36 instruments, a mixer and effects on the unit, MIDI in and out · [the release notes](https://github.com/Uendeligh/noeulim-fm1-source/releases/tag/v1.0)
+**New in 1.1:** the six scenes repainted in ink with light colour washes, in layers, with a moving figure for each mood; nine new instruments (45 in all); the tempo follows an external MIDI clock; the USB name is now "NOEULIM FM-1", so FM-1 tools find the unit; saving no longer interrupts playback · [the release notes](https://github.com/Uendeligh/noeulim-fm1-source/releases/tag/v1.1)
 
 <p>
 <img src="docs/img/gallery/sea.png" width="200" alt="Sunset sea">
@@ -32,13 +32,13 @@ Turn **PRESETS** to choose a scene, then tap **PLAY**. Turn **ALGORITHM** to cha
 
 ## Features
 
-- **Six scenes** in ink and paper: Sunset (a sea at dusk), Snow, Aurora, Rain (a mountain village), Willow
+- **Six scenes** in ink and light colour washes on paper: Sunset (a sea at dusk), Snow, Aurora, Rain (a mountain village), Willow
   (spring willows, after Kim Hong-do) and Grove (wind in bamboo, after Yi Jeong). Each has five moods and its
   own pair of knobs.
 - **A conductor** decides which events are heard: a note budget, motifs that come back, three breathing drones,
   a bass that follows the chords, echoes, tides and rests. Scales include pentatonic, Korean Pyeongjo and
   Gyemyeon, the church modes, and just, overtone, slendro and pelog tunings.
-- **36 instruments:** 10 FM patches and 26 from other engines (modal resonators, noise, formant, virtual
+- **45 instruments:** 12 FM patches and 33 from other engines (modal resonators, noise, formant, virtual
   analog, plucked string, phase distortion).
 - **Editing on the unit:** track mode (EDIT), effects (LFO: reverb, delay with grains, chorus, tape colour,
   drift), mixer (ENV), global menu (GLO).
@@ -56,19 +56,19 @@ Connect the FM-1 directly to your computer with a USB data cable. Open **Install
 
 ### Command line
 
-Download the firmware and matching source archive from [Releases](https://github.com/Uendeligh/noeulim-fm1-source/releases). Extract the source, put the firmware file in that folder and run the following commands there. Connect the FM-1 directly with a USB data cable. For version 1.0:
+Download the firmware and matching source archive from [Releases](https://github.com/Uendeligh/noeulim-fm1-source/releases). Extract the source, put the firmware file in that folder and run the following commands there. Connect the FM-1 directly with a USB data cable. For version 1.1:
 
 ```sh
 python3 -m pip install mido python-rtmidi
 python3 tools/noeulim_install.py --info
-python3 tools/noeulim_install.py noeulim-1.0.fwsc
+python3 tools/noeulim_install.py noeulim-1.1.fwsc
 ```
 
-**Do not unplug the USB cable during installation.** Keep it connected until the installer reports completion and the FM-1 restarts. Noeulim reports `FM-1_4XXYYZZ` (version 1.0 reports `FM-1_4010000`).
+**Do not unplug the USB cable during installation.** Keep it connected until the installer reports completion and the FM-1 restarts. Noeulim reports `FM-1_4XXYYZZ` (version 1.1 reports `FM-1_4010100`).
 
 ### Stock V15 and recovery
 
-**Hardware test of this 1.0 package (SHA-256 prefix `1b5c3818`), 2026-11-28, one FM-1 with the original flash chip:** Noeulim 1.0 → [Felucca 1.8.2](https://github.com/hugelton/Felucca/releases/tag/v1.8.2) → Noeulim 1.0 → stock V15 → Noeulim 1.0, each identity confirmed after the restart. With an earlier 1.0 build, the first direct return to V15 on that unit stopped before writing and the unit kept its firmware; it succeeded after V15 had once been installed through Felucca 1.8.2 with [Felucca's web installer](https://hugelton.github.io/Felucca/). Units with the newer UC25HQ80 flash chip are untested.
+**Hardware test of this 1.0 package (SHA-256 prefix `1b5c3818`), 2026-11-28, one FM-1 with the original flash chip:** Noeulim 1.0 → [Felucca 1.8.2](https://github.com/hugelton/Felucca/releases/tag/v1.8.2) → Noeulim 1.0 → stock V15 → Noeulim 1.0, each identity confirmed after the restart. With an earlier 1.0 build, the first direct return to V15 on that unit stopped before writing and the unit kept its firmware; it succeeded after V15 had once been installed through Felucca 1.8.2 with [Felucca's web installer](https://hugelton.github.io/Felucca/). Units with the newer UC25HQ80 flash chip are untested. 1.1 carries the same update loader and installer; this round trip was not repeated with the 1.1 package.
 
 - **Newer FM-1 units** (sold from autumn 2026, flash chip UC25HQ80) are supported from Noeulim 1.0, but this
   has not yet been tested on such a unit. If your unit has that chip and runs older firmware that does not

@@ -47,7 +47,7 @@ tapkey w8
 wait 100
 expect snkeys 1
 expect blots >0
-expect fbmax <198
+expect fbmax <255
 wavstop
 expect peak_db_max -0.1
 # the moods (ALGORITHM; 30 s to glide there): the snow falling, its scale, the sky greying with it
@@ -59,24 +59,24 @@ expect snveil >70
 shot snow-snowfall.png
 spin ALGO 1
 wait 31000
-expect scalenow 2
+expect scalenow 0
 shot snow-bluehour.png
 spin ALGO 1
 wait 31000
-expect scalenow 2
+expect scalenow 0
 expect snveil >95
 shot snow-blizzard.png
 spin ALGO 1
 wait 31000
 expect knob0 4
-expect scalenow 1
+expect scalenow 0
 expect snveil <15
 shot snow-starlit.png
 # new pictures: each its own moon, left unpainted in the night's wash (drawn, over the sky)
 hold PLAY
 wait 3000
 expect snmoonseen >60
-expect fbmax <198
+expect fbmax <255
 shot snow-regrow-1.png
 hold PLAY
 wait 3000
@@ -108,7 +108,7 @@ wait 300
 expect snsunover 0
 dayat 0.75
 wait 61000
-expect scalenow 2
+expect scalenow 0
 # (midnight: the moon at its highest, its light round it inside the picture's top)
 shot snow-midnight.png
 # a new picture: the snow goes on (the flakes counted from just before it)

@@ -85,6 +85,14 @@ static const esnd_t ENG_SND[FM_NESND] = {
      * middle: one saw (hardly detuned) filtered low, so its first few partials carry it where a small speaker plays */
     {FM_ENG_VA, {WAVE_SAW, 0}, {0, 2, 52, 0}, 25, 900, 85, 12.0f},       /* Soft Bass (its level: the Deep Pad's an
                                                                          * octave or two under A2, the test's A4 within 4 dB) */
+    /* 2026-12-05: Phase 1 non-FM sounds */
+    {FM_ENG_AIR, {AIR_SURF, 2}, {0, 0, 40, 0}, 1800, 4000, 100, 9.0f},   /* Foam: low-passed surf drone */
+    {FM_ENG_AIR, {AIR_DUST, 4}, {0, 0, 25, 0}, 600, 3000, 70, 148.0f},   /* Drift: dry snow grains drone */
+    {FM_ENG_AIR, {AIR_RAIN, 5}, {0, 0, 60, 0}, 8, 1400, 0, 40.0f},       /* Drip: pitched raindrop accent */
+    {FM_ENG_VOICE, {8, 1}, {0, 0, 88, 0}, 70, 1600, 100, 4.75f},         /* Piri: vowel I, high buzz, little breath */
+    {FM_ENG_VA, {WAVE_SAW, 0}, {0, 8, 46, 0}, 900, 2400, 100, 18.0f},    /* Under: slow dark saw for bass */
+    {FM_ENG_STRING, {8, 1}, {10, 34, 22, 5}, 0, 1400, 100, 23.1f},       /* Mute: short finger-plucked string */
+    {FM_ENG_MODAL, {6, 0}, {0, 28, 0, 8}, 0, 900, 0, 26.6f},             /* Tube: short bamboo tube accent */
 };
 /* what a voice of each engine takes, in quarters of an FM voice's time: the FM-1's, measured (
  * 2026-11-01, four notes struck over and over, the scene stopped: FM Harp ~4.3 % a voice, Modal ~10.5..11.3, Air ~3.8,
@@ -154,17 +162,20 @@ static void eng_params(const esnd_t *S, const int8_t *r, int bright, float mv, i
 }
 
 static uint32_t eng_seeds;
-/* a note of sound snd on part pt's track; fresh: from silence (else it sounds on: a new hit, the envelope again from
- * where it is) */
-static void eng_begin(ev_t *e, int snd, const part_t *pt, int vel, int fresh, int vi)
+/* a note of sound snd on part pt's track; fresh: from silence; cut_env: restart attack (released or stolen);
+ * cut_buf: clear resonator/string (stolen or sound changed) */
+static void eng_begin(ev_t *e, int snd, const part_t *pt, int vel, int fresh, int cut_env, int cut_buf, int vi)
 {
     const esnd_t *S = &ENG_SND[snd];
     int32_t p[8];
+    int diff = e->snd != (uint8_t)snd;
     if (fresh) {
         uint32_t i;
         for (i = 0; i < 8u; i++)
             e->ph[i] = 0, e->s[i] = 0;
         e->rng = (int32_t)((++eng_seeds * 2654435761u) | 1u);   /* (each voice its own) */
+        e->env = 0.0f;
+    } else if (cut_env || diff) {
         e->env = 0.0f;
     }
     e->snd = (uint8_t)snd;
@@ -173,10 +184,10 @@ static void eng_begin(ev_t *e, int snd, const part_t *pt, int vel, int fresh, in
     switch (S->eng) {
     case FM_ENG_MODAL:
         FM_FAR(eng_params)(S, part_rec[pt - parts], pt->ed[FM_ED_BRIGHT], pt->mv, vel, p);
-        shard_begin(e, p, fresh);
+        shard_begin(e, p, fresh || cut_buf || diff);
         break;
     case FM_ENG_STRING:
-        str_begin(e, vi, fresh);
+        str_begin(e, vi, fresh || cut_buf || diff);
         break;
     case FM_ENG_AIR:
         if (fresh)

@@ -269,6 +269,21 @@ static int jr_boot(project_t *out, int have_obj)
 }
 
 /* the project into the next erased slot: 0 = written and read back */
+/* the project as last saved (or loaded): a save of the same is no save (a knob held at its end, a value turned and
+ * back: no journal slot spent, no breath) */
+static uint32_t jr_saved_crc;
+static uint8_t jr_saved_ok;
+static void jr_saved(uint32_t crc)
+{
+    jr_saved_crc = crc;
+    jr_saved_ok = 1;
+}
+int project_unchanged(void)
+{
+    return jr_saved_ok && jr_crc((const uint8_t *)&proj, sizeof proj) == jr_saved_crc;
+}
+int project_can_save(void) { return !jr.scan_failed; }
+
 static int jr_write(void)
 {
     jr_hdr_t h;
@@ -299,6 +314,7 @@ static int jr_write(void)
         if (ok && jr_slot_valid(s, &h) && memcmp(&jr_tmp, &proj, len) == 0) {
             jr.writes++;
             jr.last = s;
+            jr_saved(h.crc);
             return 0;
         }
         jr.fails++;
@@ -372,6 +388,7 @@ int project_save_step(void)
             jr.writes++;
             jr.last = jw.s;
             jw.active = 0;
+            jr_saved(jw.h.crc);
             return 0;
         }
     }
@@ -392,14 +409,17 @@ int project_load(void)
 {
     int n, have_obj, have_jr;
     jw.active = 0;
+    jr_saved_ok = 0;
     memset(&proj, 0, sizeof proj);
     n = plat_store_load(OBJ_PROJ, &proj, sizeof proj);
     project_upgrade(&proj);
     have_obj = n >= 8 && project_valid(&proj);
     have_jr = jr_boot(&proj, have_obj);
     project_len = (uint16_t)(have_jr ? jr_len : n > 0 ? (uint32_t)n : 0u);
-    if (have_jr || have_obj)
+    if (have_jr || have_obj) {
+        jr_saved(jr_crc((const uint8_t *)&proj, sizeof proj));
         return 0;
+    }
     project_defaults();
     project_fresh = 1;
     return -1;
@@ -438,7 +458,10 @@ int project_save(void)
     proj.save_seq++;
     if (jr_write() == 0)
         return 0;
-    return plat_store_save(OBJ_PROJ, &proj, sizeof proj);   /* the journal is full: the sector erase */
+    if (plat_store_save(OBJ_PROJ, &proj, sizeof proj) != 0)   /* the journal is full: the sector erase */
+        return -1;
+    jr_saved(jr_crc((const uint8_t *)&proj, sizeof proj));
+    return 0;
 }
 
 void project_apply(void)

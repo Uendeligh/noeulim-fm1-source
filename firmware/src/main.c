@@ -42,7 +42,7 @@ static inline int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ?
 /* USB identity (app/main_fm1.c usb_id_init): FoMni's 1209:0001 with no serial is what every Felucca-based firmware
  * sends, so a host cannot tell two of them apart. Ours alone: 0x4601 (SMK-37 is 0x4602). */
 #define NOEULIM_USB_PID 0x4601
-#define NOEULIM_USB_BCD 0x0402      /* raise it when a descriptor changes: hosts cache them per version */
+#define NOEULIM_USB_BCD 0x0403      /* raise it when a descriptor changes: hosts cache them per version */
 static int noeulim_usb_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l);
 #define NOEULIM_USB_DESC noeulim_usb_desc
 #include "usb.c"

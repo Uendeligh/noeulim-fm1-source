@@ -125,6 +125,27 @@ PATCHES = [
     # loudness. For the pond's soft events: a koi rising, a pebble, two passing, the memories (soft velocities
     # soften it more, so a memory still blooms). ~3 dB down, and
     # less velocity response, so the loud ones are nearer the soft ones.
+    # NOEULIM 2026-12-05: Phase 1 FM patches.
+    # Damjong: a distant bronze bell held as a drone/bass: algorithm 5 with partials 1, 2.76 and 4.17, gentle
+    # modulators opened by Bright and scene tone, slow attack and shallow tremolo.
+    ("DAMJONG", voice("Damjong", 5, [
+        op(r=(34, 40, 99, 35), l=(99, 96, 96, 0), ol=93, ams=1),
+        op(r=(30, 36, 99, 35), l=(99, 90, 90, 0), ol=34, fc=1),
+        op(r=(36, 40, 99, 35), l=(99, 94, 94, 0), ol=77, fc=2, ff=38, det=9, ams=1),
+        op(r=(32, 36, 99, 35), l=(99, 88, 88, 0), ol=26, fc=1),
+        op(r=(38, 40, 99, 35), l=(99, 92, 92, 0), ol=65, fc=4, ff=4, det=5),
+        op(r=(34, 40, 99, 35), l=(80, 80, 80, 0), ol=0),
+    ], fb=0, oks=0, lfs=11, lfd=0, lpmd=0, lamd=12, lks=0, lfw=4, lpms=0, trnsp=24)),
+    # Ink: a dry brush stroke on paper: a short 7th-partial onset (velocity-sensitive) over a dark detuned fundamental
+    # body that fades in 1..2 s, no pitch sweep.
+    ("INK", voice("Ink", 5, [
+        op(r=(99, 48, 28, 42), l=(99, 72, 0, 0), ol=97, kvs=2),
+        op(r=(99, 70, 40, 48), l=(99, 20, 0, 0), ol=48, fc=2, kvs=2),
+        op(r=(99, 78, 50, 50), l=(99, 0, 0, 0), ol=73, fc=7, kvs=4),
+        op(r=(99, 99, 99, 99), l=(0, 0, 0, 0), ol=0),
+        op(r=(99, 44, 26, 42), l=(99, 76, 0, 0), ol=81, det=8),
+        op(r=(99, 99, 99, 99), l=(0, 0, 0, 0), ol=0),
+    ], fb=0, oks=0, lfs=30, lfd=0, lpmd=0, lamd=0, lks=0, lfw=0, lpms=0, trnsp=24)),
 ]
 
 

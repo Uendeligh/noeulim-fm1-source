@@ -23,10 +23,10 @@ if ! git cat-file -e "$UPSTREAM^{commit}" 2>/dev/null || ! git cat-file -e "$INS
 fi
 fail=0
 # the one line allowed to differ: the USB product name (usb.c STR2: "ZEN-1 FM-1", FoMni's "FoMni FM-1"; the same
-# length; NOEULIM's is "NOEULIM", 16 bytes: only sizeof STR2 reads it) and the three NOEULIM_USB_DESC lines in usb.c get_desc (2026-11-10: the app answers
+# length; NOEULIM's is "NOEULIM FM-1", 26 bytes for FM-1 Hub/fm1buddy port discovery, or "NOEULIM" 16 bytes: only sizeof STR2 reads it) and the three NOEULIM_USB_DESC lines in usb.c get_desc (2026-11-10: the app answers
 # the device descriptor and the serial string, firmware/src/app/main_fm1.c; the update loader does not define it,
 # so it builds as upstream). Nothing else in the platform may change.
-ALLOW='^static const uint8_t STR2\[\] = \{(22|16|12), 3, |NOEULIM_USB_DESC'
+ALLOW='^static const uint8_t STR2\[\] = \{(26|22|16|12), 3, |NOEULIM_USB_DESC'
 # shellcheck disable=SC2086
 if ! git diff --quiet -I"$ALLOW" "$UPSTREAM" -- $PROTECTED; then
     echo "guard: protected platform files differ from upstream $UPSTREAM:"

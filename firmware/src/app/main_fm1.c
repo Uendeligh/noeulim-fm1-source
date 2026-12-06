@@ -122,6 +122,16 @@ void fm1_timer5_irq(void)
             uac_service();
 #endif
     }
+    {
+        static uint32_t last, acc;
+        uint32_t now = fm1_ticks();
+        acc += now - last;
+        last = now;
+        while (acc >= 1000u * FM1_TICKS_PER_US) {
+            acc -= 1000u * FM1_TICKS_PER_US;
+            fm1_ms++;
+        }
+    }
     if (usb_due && !om_dbg.in_audio) {
         uint32_t w = mi_w;
         usb_due = 0;
@@ -135,16 +145,6 @@ void fm1_timer5_irq(void)
     }
     if (++sub == 10u)
         sub = 0;
-    {
-        static uint32_t last, acc;
-        uint32_t now = fm1_ticks();
-        acc += now - last;
-        last = now;
-        while (acc >= 1000u * FM1_TICKS_PER_US) {
-            acc -= 1000u * FM1_TICKS_PER_US;
-            fm1_ms++;
-        }
-    }
 }
 extern void isr_timer5(void);
 

@@ -106,6 +106,8 @@ int project_save(void);                  /* 0 = saved and verified (the journal:
 int project_save_quick(void);            /* 1: the next save goes to the journal (no pause in the sound) */
 int project_save_begin(void);            /* a journal save a piece at a time: 0 begun, -1 no room */
 int project_save_step(void);             /* its next piece: 1 more to come, 0 saved and verified, -1 failed */
+int project_unchanged(void);             /* 1: the project is as last saved or loaded (saving it again: no use) */
+int project_can_save(void);              /* 0: saves are off this power-on (the boot scan failed: both stores kept) */
 int project_reclaim(void);               /* the journal full: erase a sector of it (a pause: call it in the quiet) */
 void project_apply(void);                /* every value to the engine (boot, load) */
 

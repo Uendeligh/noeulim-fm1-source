@@ -17,6 +17,7 @@ static const int DL_LEN[L_N] = {PRE_N, DS(142), DS(107), DS(379), DS(277), DS(67
 #define DL_TOTAL (PRE_N + DS(142) + DS(107) + DS(379) + DS(277) + DS(672) + DS(4453) + DS(1800) + DS(3720) + DS(908) + \
                   DS(4217) + DS(2656) + DS(3163) + 2 * (3 * EXC + 2))
 static float pl_buf[DL_TOTAL] FM_POOL;
+static int32_t pl_clr;                               /* the tank's values still to clear (plate_kind) */
 typedef struct {
     float *b;
     int n, i;
@@ -186,11 +187,21 @@ static void plate_kind(int k)
     rv_mod = K[k].mod;
     rv_dadd = K[k].dadd;
     rv_dkm = K[k].dkm;
-    for (i = 0; i < DL_TOTAL; i++)
-        pl_buf[i] = 0.0f;
+    pl_clr = DL_TOTAL;                                 /* (the tank: a piece a block, plate_clear_block) */
+    pl_bw = 0.0f;
     for (i = 0; i < SH_N; i++)
         sh_buf[i] = 0;
     pl_damp_l = pl_damp_r = sh_lp = sh_fb = 0.0f;
+}
+
+/* the tank cleared after a kind's change, 1024 values a block (all 142 KB in one 0.7 ms block went over its time on
+ * the FM-1); the wet stays off till it is done (fumi.c rv_xg) */
+static void plate_clear_block(void)
+{
+    int32_t n = pl_clr < 1024 ? pl_clr : 1024, i;
+    for (i = pl_clr - n; i < pl_clr; i++)
+        pl_buf[i] = 0.0f;
+    pl_clr -= n;
 }
 
 static void plate_size(float v01)                      /* the plate's decay: a small room to a long hall (past the

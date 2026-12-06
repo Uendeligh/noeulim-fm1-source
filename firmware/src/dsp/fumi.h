@@ -53,7 +53,8 @@ enum { ORN_VIB, ORN_TRILL, ORN_DAMP, ORN_STRONG, ORN_N };   /* fm_ornament */
 
 /* commands (main loop -> render) */
 void fm_init(void);
-void fm_set(int param, int value);
+int fm_set(int param, int value);                /* (these: 1 posted, 0 dropped, the queue full) */
+extern uint32_t fm_cmd_drops;                    /* commands dropped so far (the queue full; the host's tests) */
 void fm_key(int key, int on);                    /* a panel key, FM_NKEY ids */
 void fm_note(int id, int on, float cents);       /* any pitch (cents from A4): MIDI, the bench; id >= FM_NOTE_ID */
 void fm_note_vel(int id, int on, float cents, int vel);   /* the same at a velocity (MIDI in: 1..127) */
@@ -64,10 +65,10 @@ void fm_panic(void);
  * follows P_VOICE and 余韻; fm_part_* on part 0 is ignored. */
 void fm_part_patch(int part, int slot);          /* a built-in patch on part 1..7: P_VOICE numbering, or
                                                   * ZN_PATCH_BASE + n for ZEN-1's own (zen_patches.h) */
-void fm_part_sound(int part, int slot);          /* the player's patch for part 1..7 (MIDI Program Change), over
+int fm_part_sound(int part, int slot);          /* the player's patch for part 1..7 (MIDI Program Change), over
                                                   * the scene's (kept over a scene change); slot < 0: the scene's own */
 void fm_part_release(int part, int ms);          /* after a note's end: the time to -60 dB, 20 .. 8000 ms */
-void fm_part_level(int part, int pct);           /* 0 .. 100 */
+int fm_part_level(int part, int pct);           /* 0 .. 100 */
 void fm_part_mute(int part, int how);            /* 0 plays; no new notes, sounding ones 1 ring out, 2 cut (~10 ms) */
 extern uint8_t fm_part_patch_set[FM_NPART];      /* the patch each part was last given (tests, ui.c Sounds page) */
 extern uint8_t fm_part_level_set[FM_NPART];      /* each part's level, as last set (for tests) */
@@ -135,7 +136,8 @@ enum { FM_ENG_FM, FM_ENG_MODAL, FM_ENG_AIR, FM_ENG_VOICE, FM_ENG_VA, FM_ENG_STRI
 enum { FM_ES_WOOD, FM_ES_STONE, FM_ES_GLASS, FM_ES_METAL, FM_ES_WIND, FM_ES_CHOIR, FM_ES_ANALOG, FM_ES_GAYAGEUM,
        FM_ES_ZITHER, FM_ES_BOWL, FM_ES_FLUTE, FM_ES_HUM, FM_ES_STRINGS, FM_ES_GLOW,
        FM_ES_TRI, FM_ES_SINE, FM_ES_TRIPAD, FM_ES_SINEPAD, FM_ES_HOLLOW, FM_ES_SINESWELL, FM_ES_GEOMUN, FM_ES_REED, FM_ES_HALO, FM_ES_VEIL,
-       FM_ES_GLINT, FM_ES_SOFTBASS, FM_NESND };
+       FM_ES_GLINT, FM_ES_SOFTBASS,
+       FM_ES_FOAM, FM_ES_DRIFT, FM_ES_DRIP, FM_ES_PIRI, FM_ES_UNDER, FM_ES_MUTE, FM_ES_TUBE, FM_NESND };
 int fm_slot_engine(int slot);                    /* the engine a slot's sound plays (FM_ENG_*) */
 /* the notes part `part` sounds now (part < 0: every part's), a bit each of the 128 in n[4]: held, or letting go still
  * above -20 dB (the keys' lights; read outside the audio: a block late at worst) */
@@ -165,7 +167,7 @@ enum { FM_FX_TONE, FM_FX_LOWS, FM_FX_MOTION, FM_FX_WIDTH, FM_FX_FREEZE, FM_FX_CH
  * (pieces of the line played over each other: Time their size, Feedback how many) */
 enum { FM_RV_PLATE, FM_RV_ROOM, FM_RV_HALL, FM_RV_CLOUD, FM_RV_SHIMMER, FM_RV_N };
 enum { FM_DL_WIDE, FM_DL_PING, FM_DL_TAPE, FM_DL_MONO, FM_DL_GRAINS, FM_DL_N };
-void fm_fx(int what, int v);
+int fm_fx(int what, int v);
 extern uint8_t fm_fx_set[FM_NFX];                /* as last set (the host's tests) */
 extern uint8_t fm_tape_set;                      /* (the same, the tape) */
 void fm_part_send(int part, int pct);            /* part 1..7's reverb send, 0..100 (100: as the mix) */

@@ -11,7 +11,7 @@
  *           fed back), ping-pong (one line of twice the time: the left at the time, the right at twice it, which feeds
  *           back: each echo on the other side, every one the feedback softer; at most 375 ms), tape (heads at the time
  *           and half of it, the time wavering 0.5 Hz and 6 Hz, dark, driven a little), mono (one in the middle), grains (below). */
-#define FX_Q 16384.0f                               /* the 16-bit lines' scale: +-2 fits */
+#define FX_Q 8192.0f                                /* the 16-bit lines' scale: +-4 fits */
 static inline int16_t fx_q(float x)
 {
     x *= FX_Q;
@@ -56,7 +56,7 @@ static void chorus_block(void)                      /* depth and mix glide (~20 
 
 #define DLY_N 16538                                 /* 0.75 s at 22.05 kHz */
 static int16_t dly_buf[DLY_N];
-static int dly_i, dly_odd, dly_on, dly_kind;
+static int dly_i, dly_odd, dly_on, dly_kind, dly_clr;
 static float dly_t, dly_t_to = 6800.0f, dly_fb, dly_tone = 0.5f, dly_lp, dly_send, dly_in, dly_l0, dly_l1, dly_r0, dly_r1,
              dly_env, dly_wph, dly_fph;
 
@@ -185,21 +185,32 @@ static inline void delay(float in, float *l, float *r)
         dly_l1 = yl;
         dly_r1 = yr;
         dly_env += (fm_fabsf(yl) + fm_fabsf(x) - dly_env) * 0.001f;
-        *l = dly_l1;
-        *r = dly_r1;
+        *l = dly_l0;
+        *r = dly_r0;
     }
     dly_odd ^= 1;
 }
 static void delay_block(void)                       /* off once nothing is sent and the echoes have died away */
 {
+    if (dly_clr) {
+        int n = dly_clr < 1024 ? dly_clr : 1024, i;
+        for (i = dly_clr - n; i < dly_clr; i++)
+            dly_buf[i] = 0;
+        dly_clr -= n;
+        if (!dly_clr && dly_send > 0.0f)
+            dly_on = 1;
+        return;
+    }
     if (dly_send > 0.0f)
         dly_on = 1;
     else if (dly_on && dly_env < 1e-6f) {
         int i;
         dly_on = 0;
-        for (i = 0; i < DLY_N; i++)
-            dly_buf[i] = 0;
+        dly_clr = DLY_N;
         dly_lp = dly_l0 = dly_l1 = dly_r0 = dly_r1 = dly_env = 0.0f;
+        for (i = 0; i < GR_N; i++)
+            gr[i].dph = 0.0f;
+        gr_wait = 0.0f;
     }
 }
 
@@ -210,7 +221,11 @@ static void fx_init(void)
         ch_buf[0][i] = ch_buf[1][i] = 0;
     for (i = 0; i < DLY_N; i++)
         dly_buf[i] = 0;
-    ch_i = dly_i = dly_odd = dly_on = 0;
+    for (i = 0; i < GR_N; i++)
+        gr[i] = (grain_t){0};
+    gr_wait = 0.0f;
+    gr_rnd = 1u;
+    ch_i = dly_i = dly_odd = dly_on = dly_clr = 0;
     ch_ph = ch_mix = ch_mix_to = 0.0f;
     ch_inc = 0.2f / FM_SR;
     ch_dep = ch_dep_to = 0.003f * FM_SR;

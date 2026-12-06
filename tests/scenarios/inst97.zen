@@ -1,0 +1,151 @@
+# Bundle 97: Phase 1 nine new instruments (IDs 37..45: Damjong, Ink, Foam, Drift, Drip, Piri, Under, Mute, Tube).
+# Verifies default scene invariance, selection via Mixer Sound page, playback without clipping (<= -0.1 dBFS),
+# textfit, and persistence across reboot.
+wait 800
+# Sea default sounds unchanged
+expect part1 214
+expect part2 216
+expect part3 218
+expect part4 216
+expect textfit 0
+
+# Open Mixer -> Sound page (mxpage 5)
+tap ENV
+wait 300
+expect mix 1
+tap FX
+expect mxpage 5
+
+# Record audio while auditioning all 9 new instruments
+wav inst97.wav
+
+# 1. Damjong (ID 37, ZN_DAMJONG = 109) on Drone (K2)
+spin K2 5
+wait 100
+expect tsound2 37
+expect part2 109
+midi 92 36 5A
+midi 92 3D 5A
+wait 900
+expect nvoices >0
+midi 82 36 00
+midi 82 3D 00
+wait 200
+
+# 2. Foam (ID 39, FM_ENG_SLOT + FM_ES_FOAM = 226) on Drone (K2)
+spin K2 2
+wait 100
+expect tsound2 39
+expect part2 226
+midi 92 38 5A
+wait 900
+expect nvoices >0
+midi 82 38 00
+wait 200
+
+# 3. Drift (ID 40, FM_ENG_SLOT + FM_ES_DRIFT = 227) on Drone (K2)
+spin K2 1
+wait 100
+expect tsound2 40
+expect part2 227
+midi 92 3E 5A
+wait 900
+expect nvoices >0
+midi 82 3E 00
+wait 200
+
+# 4. Ink (ID 38, ZN_INK = 110) on High (K1)
+spin K1 7
+wait 100
+expect tsound1 38
+expect part1 110
+midi 91 48 64
+wait 400
+expect nvoices >0
+midi 81 48 00
+wait 200
+
+# 5. Mute (ID 44, FM_ENG_SLOT + FM_ES_MUTE = 231) on High (K1)
+spin K1 8
+wait 100
+expect tsound1 44
+expect part1 231
+midi 91 4D 64
+wait 400
+expect nvoices >0
+midi 81 4D 00
+wait 200
+
+# 6. Tube (ID 45, FM_ENG_SLOT + FM_ES_TUBE = 232) on Accent (K3)
+spin K3 12
+wait 100
+expect tsound3 45
+expect part3 232
+midi 93 45 64
+wait 400
+expect nvoices >0
+midi 83 45 00
+wait 200
+
+# 7. Drip (ID 41, FM_ENG_SLOT + FM_ES_DRIP = 228) on Accent (K3)
+spin K3 1
+wait 100
+expect tsound3 41
+expect part3 228
+midi 93 4A 64
+wait 400
+expect nvoices >0
+midi 83 4A 00
+wait 200
+
+# 8. Piri (ID 42, FM_ENG_SLOT + FM_ES_PIRI = 229) on Accent (K3)
+spin K3 1
+wait 100
+expect tsound3 42
+expect part3 229
+midi 93 45 5A
+wait 600
+expect nvoices >0
+midi 83 45 00
+wait 200
+
+# 9. Under (ID 43, FM_ENG_SLOT + FM_ES_UNDER = 230) on Bass (K4)
+spin K4 7
+wait 100
+expect tsound4 43
+expect part4 230
+midi 94 26 5A
+wait 900
+expect nvoices >0
+midi 84 26 00
+wait 300
+
+wavstop
+expect peak_db_max -0.1
+
+# Save and reboot: verify new sound IDs (44, 40, 42, 43) persist cleanly
+tap SAVE
+wait 600
+reboot
+wait 1500
+expect scene 0
+expect tsound1 44
+expect part1 231
+expect tsound2 40
+expect part2 227
+expect tsound3 42
+expect part3 229
+expect tsound4 43
+expect part4 230
+
+# Switch to Snow: verify untouched default scene sounds
+spin PRESET 1
+wait 2500
+expect scene 1
+expect part1 104
+expect part2 204
+expect part3 202
+expect part4 102
+
+expect stale 0
+expect race 0

@@ -491,6 +491,13 @@ spin K2 20
 wait 30000
 expect jr_reclaims 0
 wait 65000
+# playing: a save that would erase waits (no breath in the music), said; stopped, it is made 10 s after the last input (PLAY)
+expect jr_reclaims 0
+expect dirty 1
+tap PLAY
+wait 8000
+expect jr_reclaims 0
+wait 4000
 expect jr_reclaims 1
 expect dirty 0
 expect store_writes 0

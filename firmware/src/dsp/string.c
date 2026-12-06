@@ -25,17 +25,19 @@ static void str_begin(ev_t *v, int vi, int fresh)
         uint32_t k;
         for (k = 0; k < STR_N; k++)
             str_line[vi][k] = 0;
+        v->s[0] = v->s[1] = v->s[2] = v->s[3] = 0;
     }
 }
 
 static void str_block(ev_t *v, const int32_t *p, int32_t *mono)
 {
     int16_t *L = str_line[v->ph[1]];
-    uint32_t w = v->ph[0], left = v->ph[2], age = v->ph[3], pk, dq;
+    uint32_t w = v->ph[0], left = v->ph[2], age = v->ph[3], pk, di;
     int32_t rng = v->rng, i;
     float ct = (float)p[4] * fm_expf(-(float)age * (1.0f / 120.0f));
     float a = 0.25f + 0.75f * (float)p[1] * (1.0f / 127.0f), h = 0.05f + 0.95f * (float)p[2] * (1.0f / 127.0f);
-    float lp = (float)v->s[0] * (1.0f / 256.0f), nl = (float)v->s[1] * (1.0f / 256.0f), per, g;
+    float lp = (float)v->s[0] * (1.0f / 256.0f), nl = (float)v->s[1] * (1.0f / 256.0f);
+    float apx = (float)v->s[2] * (1.0f / 256.0f), apy = (float)v->s[3] * (1.0f / 256.0f), per, g, df, eta, apc;
     if (age > 300u) {                           /* (0.2 s on: the shake grows in over the next 0.5 s, ~5.5 Hz) */
         float d = fm_minf(1.0f, (float)(age - 300u) * (1.0f / 700.0f));
         int32_t tri = (int32_t)(v->ph[4] >> 16) - 32768;
@@ -45,7 +47,10 @@ static void str_block(ev_t *v, const int32_t *p, int32_t *mono)
     per = 4294967296.0f / (float)ev_inc_ct(v, (int32_t)ct);
     while (per > (float)STR_N - 8.0f)
         per *= 0.5f;
-    dq = (uint32_t)(fm_maxf(per - (1.0f - a) / a, 2.0f) * 256.0f);   /* (the low-pass's own delay taken off) */
+    df = fm_maxf(per - (1.0f - a) / a, 2.0f);   /* (the low-pass's own delay taken off) */
+    di = (uint32_t)fm_maxf(fm_floorf(df - 0.5f), 1.0f);
+    eta = df - (float)di;                       /* 0.5 .. 1.5: 1st-order allpass keeps high-register decay flat */
+    apc = (1.0f - eta) / (1.0f + eta);
     g = fm_exp2f(-9.966f * per / (FM_SR * 0.4f * fm_exp2f((float)p[0] * (1.0f / 6.0f))));
     if (v->ph[5]) {
         v->ph[5] = 0;
@@ -53,9 +58,9 @@ static void str_block(ev_t *v, const int32_t *p, int32_t *mono)
     }
     pk = (uint32_t)(per / (float)(2 + p[3]));
     for (i = 0; i < (int32_t)CTL; i++) {
-        uint32_t rp = (w << 8) - dq, i0 = (rp >> 8) & STR_M;
-        float y = (float)L[i0], o;
-        y += ((float)L[(i0 + 1u) & STR_M] - y) * (float)(rp & 255u) * (1.0f / 256.0f);
+        float x = (float)L[(w - di) & STR_M], y = apc * (x - apy) + apx, o, oc;
+        apx = x;
+        apy = y;
         lp += (y - lp) * a;
         o = lp * g;
         if (left) {                             /* the pluck, and the same less a bit back along the line (PICK) */
@@ -67,11 +72,13 @@ static void str_block(ev_t *v, const int32_t *p, int32_t *mono)
             L[q] = (int16_t)fm_clampf(b, -32000.0f, 32000.0f);
             left--;
         }
-        L[w] = (int16_t)fm_clampf(o, -32000.0f, 32000.0f);
+        oc = fm_clampf(o, -32000.0f, 32000.0f);
+        L[w] = (int16_t)(oc >= 0.0f ? oc + 0.5f : oc - 0.5f);
         w = (w + 1u) & STR_M;
         mono[i] += (int32_t)lp;
     }
     v->ph[0] = w, v->ph[2] = left, v->ph[3] = age < 100000u ? age + 1u : age;
     v->s[0] = (int32_t)(lp * 256.0f), v->s[1] = (int32_t)(nl * 256.0f);
+    v->s[2] = (int32_t)(apx * 256.0f), v->s[3] = (int32_t)(apy * 256.0f);
     v->rng = rng;
 }

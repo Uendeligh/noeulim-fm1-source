@@ -40,7 +40,7 @@ wait 1500
 expect bbkeys 2
 wavstop
 expect peak_db_max -0.1
-expect fbmax <128
+expect fbmax <248
 # the moods (ALGORITHM; 30 s to glide there): Still and Cranes in pyeongjo, Maple bright, Snow in gyemyeon; the
 # cranes come at dusk, calling
 spin ALGO 1
@@ -51,7 +51,7 @@ shot bamboo-still.png
 spin ALGO 1
 wait 31000
 expect knob0 2
-expect scalenow 0
+expect scalenow 1
 shot bamboo-maple.png
 spin ALGO 1
 wait 40000
@@ -61,7 +61,7 @@ shot bamboo-cranes.png
 spin ALGO 1
 wait 40000
 expect knob0 4
-expect scalenow 2
+expect scalenow 1
 shot bamboo-snow.png
 # the night (Natural, held at midnight): the moon over the far stalks, no cranes
 spin ALGO 1
@@ -74,7 +74,7 @@ shot bamboo-night.png
 # a new picture: the stalks elsewhere
 hold PLAY
 wait 3000
-expect fbmax <128
+expect fbmax <248
 shot bamboo-regrow.png
 # its own two (Music): no leaves, no leaf heard; Gusts
 dayat 0.3

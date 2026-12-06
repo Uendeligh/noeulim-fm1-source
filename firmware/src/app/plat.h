@@ -39,6 +39,7 @@ void plat_play_red(int red);           /* PLAY lights green; red (its other LED)
 
 /* USB MIDI, 4-byte USB-MIDI event packets (cable 0) */
 int plat_midi_in(uint32_t *pkt);       /* main loop (ui.c midi_in): 0 none, 1 one from USB, 2 from the TRS jack */
+uint32_t plat_midi_ts(void);           /* ms timestamp when the last packet from plat_midi_in arrived (ISR on FM-1) */
 void plat_midi_out(uint32_t pkt);      /* queue one (audio ISR or main loop) */
 void plat_midi_thru(uint32_t pkt);     /* main loop: queue one, the interrupts held off meanwhile (Thru) */
 
@@ -60,7 +61,8 @@ enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
 #define PLAT_JR_NSECTOR 8u
 int plat_jr_read(uint32_t off, void *dst, uint32_t n);
 int plat_jr_prog(uint32_t off, const void *src, uint32_t n);   /* n <= 256, inside one 256-byte page; src in RAM */
-int plat_jr_erase(uint32_t sector);                            /* 0 .. PLAT_JR_NSECTOR-1: power-on only */
+int plat_jr_erase(uint32_t sector);                            /* 0 .. PLAT_JR_NSECTOR-1: power-on, or a reclaim
+                                                                * in the save's breath (the interrupts off ~0.4 s) */
 uint32_t plat_jr_prog_us_max(void);                            /* the longest program so far, us */
 
 /* audio load in % of the render budget, and xruns since boot (device: from the ISR) */

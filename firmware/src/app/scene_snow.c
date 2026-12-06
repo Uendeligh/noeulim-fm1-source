@@ -33,9 +33,7 @@ static const int16_t SN_KNOB[SC_NKNOB][4] = {   /* lo, hi, step, default; Space 
 #define SN_NMOOD 5
 static const char *const SN_MOOD_NAME[SN_NMOOD] = {"Natural", "Snowfall", "Blue Hour", "Blizzard", "Starlit"};
 static const float SN_MOOD_DAY[SN_NMOOD] = {-1.0f, 0.30f, 0.545f, 0.38f, 0.80f};
-static const int8_t SN_MOOD_SCALE[SN_NMOOD] = {-1, SC_BRIGHT, SC_MINYO, SC_MINYO, SC_YO};   /* (the bright
-                                                       * pentatonic in the falling snow, gyemyeon's steps at blue hour
-                                                       * and in the storm, pyeongjo's on a clear night) */
+#define SN_SCALE SC_BRIGHT                             /* fixed per scene: mood changes hold the scene's key and scale */
 static const sc_set_t SN_MOODS[SN_NMOOD][6] = {
     {{SN_K_ACT, 30}, {SN_K_DRONE, 30}, {SN_K_WIND, 35}, {SN_K_SNOW, 45}, {SN_K_GUSTS, 30}, {SN_K_ECHO, 45}},
     {{SN_K_ACT, 34}, {SN_K_DRONE, 25}, {SN_K_WIND, 30}, {SN_K_SNOW, 75}, {SN_K_GUSTS, 20}, {SN_K_ECHO, 40}},
@@ -58,6 +56,8 @@ enum {
     SN_C_FLAKE = 188,  /* 4: a flake over the dark (the sky, the needles): white, near .. far */
     SN_C_FLINK = 192,  /* 4: a flake over the snow: a dot of light ink, near .. far */
     SN_C_SPARK = 196,  /* 2: a glitter on the snow */
+    SN_C_ART = 200,    /* SC_ART_NC (48): 200..247, 수묵담채 배경 */
+    SN_C_SPR = 248,    /* 7: 248..254, SC_SPR_SNOW_BERRY */
 };
 #define SN_NB 16
 #define SN_NFAR 16
@@ -78,8 +78,8 @@ enum {
 #define SN_KN 9
 
 /* the light through the day: keyframes, mixed (0 dawn, 0.25 noon, 0.5 sundown, 0.75 midnight). A winter's ink
- * painting: the sky washed, the snow left as the paper; a low sun; indigo over the sky and, more lightly, over the
- * snow at night (the moon lights it again) */
+ * painting: the sky washed in pale grey and indigo, the snow left as the paper; a low sun; at night a blue-grey
+ * ink lies over the sky and, more lightly, over the snow (the moon lights it again) */
 typedef struct {
     float day;
     uint32_t paper, top, hor, ink, red, grey;         /* the paper; the wash overhead, its color at the horizon; the
@@ -88,16 +88,16 @@ typedef struct {
                                                        * red; the stars (the night); the night's wash on the snow */
 } sn_key_t;
 static const sn_key_t SN_KEYS[] = {
-    {0.00f, 0xE8E4DCu, 0x56607Eu, 0xE0B4A4u, 0x1E2230u, 0xD0684Au, 0x8A8E9Au, 110, 80, 150, 60, 70},
-    {0.08f, 0xF0EEE8u, 0x7C8CA8u, 0xE6E2DCu, 0x1C2028u, 0xD47454u, 0xA4A8B2u, 50, 20, 90, 0, 0},
-    {0.25f, 0xF3F2ECu, 0x8496B2u, 0xEAEAE6u, 0x1A1E26u, 0xD26048u, 0xA8ACB4u, 45, 12, 80, 0, 0},
-    {0.40f, 0xF2EEE4u, 0x8890AEu, 0xE8D4BCu, 0x1C1E26u, 0xCE5A3Eu, 0xA4A4ACu, 50, 30, 130, 0, 5},
-    {0.46f, 0xF0E6D6u, 0x7C7EA0u, 0xE6B88Cu, 0x1E1E28u, 0xCC4C34u, 0x9C98A0u, 60, 60, 200, 0, 15},
-    {0.50f, 0xEEDECEu, 0x60648Eu, 0xE09A7Au, 0x201E2Au, 0xC8402Eu, 0x8E8894u, 85, 85, 240, 0, 35},
-    {0.545f, 0xDCE0EAu, 0x223464u, 0x5A72A8u, 0x101A30u, 0xB04038u, 0x5C6480u, 170, 120, 60, 40, 110},
-    {0.64f, 0xD6DAE2u, 0x121A38u, 0x2E3C68u, 0x080C1Au, 0xA03430u, 0x3A4058u, 215, 175, 0, 230, 150},
-    {0.75f, 0xD8DCE4u, 0x0E1632u, 0x26325Eu, 0x060A16u, 0xA03430u, 0x343A52u, 225, 190, 0, 255, 160},
-    {0.92f, 0xD8D8DCu, 0x1A2244u, 0x5C5878u, 0x0A0E1Cu, 0xB04030u, 0x404458u, 200, 150, 40, 190, 130},
+    {0.00f, 0xE8E4DCu, 0x5A6880u, 0xE0C4B4u, 0x2A3240u, 0xC87860u, 0xA0A6AEu, 110, 80, 150, 60, 70},
+    {0.08f, 0xF0EEE8u, 0x8A98A8u, 0xE6E2DCu, 0x2A3038u, 0xC88068u, 0xB4B8C0u, 50, 20, 90, 0, 0},
+    {0.25f, 0xF3F2ECu, 0x96A4B4u, 0xEAEAE6u, 0x2C3238u, 0xC47058u, 0xC5CDD4u, 45, 12, 80, 0, 0},
+    {0.40f, 0xE8E6E2u, 0x8A909Au, 0xD8D4CCu, 0x2C3238u, 0xC07058u, 0xB8BEC4u, 50, 30, 130, 0, 5},
+    {0.46f, 0xE4E0D8u, 0x7A8494u, 0xD4C8B8u, 0x2A3240u, 0xB86858u, 0xA8B0B8u, 60, 60, 200, 0, 15},
+    {0.50f, 0xDCD8D4u, 0x6A7488u, 0xC8B8A8u, 0x2A3240u, 0xB06058u, 0x9AA4B0u, 85, 85, 240, 0, 35},
+    {0.545f, 0xD4D8E0u, 0x4A5A74u, 0x6E8098u, 0x242C40u, 0xA07068u, 0x8A96A8u, 170, 120, 60, 40, 110},
+    {0.64f, 0xD0D4DCu, 0x323C52u, 0x5C6C84u, 0x1E2638u, 0x906860u, 0x6A7484u, 215, 175, 0, 230, 150},
+    {0.75f, 0xCCC8D0u, 0x2A3448u, 0x5A6A80u, 0x1E2638u, 0x906860u, 0x5C6878u, 225, 190, 0, 255, 160},
+    {0.92f, 0xD4D4D8u, 0x3A4458u, 0x6A7084u, 0x242C40u, 0xA07068u, 0x707888u, 200, 150, 40, 190, 130},
 };
 #define SN_NKEY ((int)(sizeof SN_KEYS / sizeof SN_KEYS[0]))
 
@@ -125,6 +125,7 @@ static struct {
                                                        * (what the snow blown low has gone, 0..300) */
     sc_clock_t clk;
     sc_glide_t glide;
+    sc_pic_t pic;
     sc_moon_t mn;
     int16_t hy, sx;                                   /* the field's far edge (row), the sun's column */
     int8_t wdir;                                      /* the wind's way across (1: to the right) */
@@ -137,6 +138,7 @@ static struct {
                                                        * where it is going, the wind across (px/s) */
     float gk;                                         /* Gusts 0..1 as the wind has it (a mood's reached over some s) */
     uint8_t chimed;                                   /* the wind chime has rung in this gust */
+    float berry_t;                                    /* ACC berry pulse after chime (s left) */
     float clump_next;
     sn_clump_t cl[SN_NCLUMP];
     sn_blot_t bl[SN_NBL];
@@ -145,15 +147,27 @@ static struct {
 } sn;
 
 /* ---------------------------------------------------------------- picture --- */
-static float sn_noise2(float x, float y, uint32_t salt) { return sc_noise2(x, y, salt, sn.seed); }
-static float sn_noise(float x, uint32_t salt) { return sc_noise2(x, 0.0f, salt, sn.seed); }
+
+static int sn_eff_mood(void)
+{
+    int m = sc_mood_base(sn.kv[SN_K_MOOD], SN_NMOOD);
+    if (m != 0)
+        return m;
+    if (sn.gust > 0.52f && sn.veil > 0.50f)
+        return 3;
+    if (sn.night > 0.55f && sn.veil < 0.35f)
+        return 4;
+    if (sn.day >= 0.49f && sn.day <= 0.62f)
+        return 2;
+    return 1;
+}
 
 /* the colors now: the keyframes either side of the day, mixed, then the weather over them */
 static void sn_palette(void)
 {
     const sn_key_t *a = &SN_KEYS[SN_NKEY - 1], *b = &SN_KEYS[0];
-    float da = a->day - 1.0f, db = b->day, u, ta, ha, sa, st, la, v = sn.veil, mo = sn.moon_up, hz;
-    uint32_t paper, top, hor, ink, red, grey, lit, land, inkv, band[SN_NB], c;
+    float da = a->day - 1.0f, db = b->day, u, ta, ha, sa, st, la, v = sn.veil, mo = sn.moon_up, hz, wash_amt, night_amt;
+    uint32_t paper, top, hor, ink, red, grey, lit, land, inkv, band[SN_NB], c, wash_rgb, night_rgb, art_sky;
     int i, j;
     for (i = 0; i + 1 < SN_NKEY; i++)
         if (sn.day >= SN_KEYS[i].day && sn.day < SN_KEYS[i + 1].day) {
@@ -188,9 +202,8 @@ static void sn_palette(void)
     sa *= 1.0f - 0.65f * v;
     lit = r8_mix(paper, 0xFFFFFFu, 0.3f);
     for (i = 0; i < SN_NB; i++) {                     /* the sky's bands: the wash on the paper, the snow sky's grey */
-        float w = (float)i / (float)(SN_NB - 1), tw = 0.7f + 0.2f * fm_sin_turns(sn.t * 0.21f + (float)i * 0.41f) +
-                                                             0.1f * fm_sin_turns(sn.t * 0.37f + (float)i * 0.73f);   /* (two
-                                                       * periods: the bands not twinkling to one beat) */
+        float w = (float)i / (float)(SN_NB - 1), tw = sc_tw4(0.7f + 0.2f * fm_sin_turns(sn.t * 0.21f + (float)i * 0.41f) +
+                                                             0.1f * fm_sin_turns(sn.t * 0.37f + (float)i * 0.73f));   /* (4-step quantized) */
         c = r8_mix(paper, r8_mix(top, hor, w), ta + (ha - ta) * w);
         c = r8_mix(c, grey, v * (0.8f - 0.3f * w));
         band[i] = c;
@@ -205,24 +218,80 @@ static void sn_palette(void)
     land = r8_mix(paper, r8_mix(top, hor, 0.6f), la * (1.0f - 0.45f * mo));
     land = r8_mix(land, hor, 0.1f * sa * (1.0f - la));
     inkv = r8_mix(ink, grey, 0.3f * v);
-    r8_pal_set(SN_C_SUN, r8_mix(r8_mix(band[12], red, sa), 0x902418u, 0.2f * sa));
+    wash_rgb = grey;                                  /* 흐림/눈안개 바림 */
+    wash_amt = v * 0.30f;
+    night_rgb = r8_mix(top, hor, 0.35f);              /* 푸른 저녁/밤 색조 */
+    night_amt = la * (0.56f - 0.14f * mo);
+    art_sky = r8_mix(r8_mix(0xEDE6DCu, wash_rgb, wash_amt), night_rgb, night_amt);
+    r8_pal_set(SN_C_SUN, r8_mix(r8_mix(art_sky, red, sa), 0x902418u, 0.2f * sa));
     for (j = 0; j < 5; j++)
-        r8_pal_set(SN_C_SUN + 1 + j, r8_mix(band[12], r8_mix(red, paper, 0.07f * (float)j), sa));
-    r8_pal_set(SN_C_MOON, r8_mix(lit, band[8], 0.8f * v));
-    i = (int)(sn.moon_y * (float)(SN_NB - 1) / (float)sn.hy);   /* its night side: the sky at its height */
-    r8_pal_set(SN_C_MOON + 1, r8_mix(band[i < 0 ? 0 : i > SN_NB - 1 ? SN_NB - 1 : i], lit, 0.07f * (1.0f - v)));
+        r8_pal_set(SN_C_SUN + 1 + j, r8_mix(art_sky, r8_mix(red, paper, 0.07f * (float)j), sa));
+    r8_pal_set(SN_C_MOON, r8_mix(lit, art_sky, 0.8f * v));
+    r8_pal_set(SN_C_MOON + 1, r8_mix(art_sky, lit, 0.07f * (1.0f - v)));
     for (j = 0; j < 4; j++)
-        r8_pal_set(SN_C_HALO + j, r8_mix(band[8], paper, (0.3f - 0.07f * (float)j) * st));
+        r8_pal_set(SN_C_HALO + j, r8_mix(art_sky, paper, (0.3f - 0.07f * (float)j) * st));
     hz = 0.2f + 0.75f * v;
     r8_pal_ramp(SN_C_FAR, SN_NFAR, r8_mix(land, band[13], hz), r8_mix(r8_mix(land, inkv, 0.6f), band[13], hz));
     r8_pal_ramp(SN_C_INK, SN_NI, land, inkv);
     for (j = 0; j < 4; j++) {
-        r8_pal_set(SN_C_FLAKE + j, r8_mix(r8_mix(0xFFFFFFu, land, 0.15f), band[10], 0.2f * (float)j));
+        r8_pal_set(SN_C_FLAKE + j, r8_mix(r8_mix(0xFFFFFFu, land, 0.15f), art_sky, 0.2f * (float)j));
         r8_pal_set(SN_C_FLINK + j, r8_mix(land, inkv, 0.3f - 0.06f * (float)j));
     }
     r8_pal_set(SN_C_SPARK, 0xFFFFFFu);
     r8_pal_set(SN_C_SPARK + 1, r8_mix(0xFFFFFFu, land, 0.5f));
+    {
+        /* Natural keeps the veil greys. Named hours paint the art itself: hanji snow day, pale indigo evening,
+         * ash storm, blue-grey ink night. Berry ACC night stays 0. Sprite amounts are not the NEAR bank. */
+        static const sc_bank_t SN_BANK[4] = {
+            { 0xEDE8E0u, 0xC5CDD4u, 0x2A3246u, 0xE8D0C4u, 0x2A3246u,
+              {0.22f, 0.16f, 0.10f, 0.08f, 0.08f}, {0.02f, 0.02f, 0.01f, 0.0f, 0.0f} },
+            { 0x6E8098u, 0x7A8CA0u, 0x242C40u, 0xE8D0C4u, 0x242C40u,
+              {0.28f, 0.22f, 0.14f, 0.10f, 0.12f}, {0.46f, 0.40f, 0.28f, 0.16f, 0.0f} },
+            { 0xB8BEC4u, 0xB8BEC4u, 0x2A3246u, 0xE8D0C4u, 0x2A3246u,
+              {0.30f, 0.26f, 0.18f, 0.12f, 0.06f}, {0.12f, 0.10f, 0.08f, 0.04f, 0.0f} },
+            { 0x6E8098u, 0x5C6C84u, 0x1E2638u, 0xE8D0C4u, 0x1E2638u,
+              {0.14f, 0.10f, 0.08f, 0.06f, 0.0f}, {0.56f, 0.50f, 0.44f, 0.34f, 0.0f} },
+        };
+        static const float SN_SPR_W[4] = {0.10f, 0.18f, 0.26f, 0.08f};
+        static const float SN_SPR_N[4] = {0.04f, 0.42f, 0.12f, 0.54f};
+        float wave = 0.5f + 0.5f * fm_sin_turns(sn.t * 0.35f);
+        float blue_nat = sc_smooth((sn.day - 0.48f) * 20.0f) * (1.0f - sc_smooth((sn.day - 0.60f) * 20.0f));
+        float nat_share = sc_pic_w(&sn.pic, 0) * blue_nat;
+        float pulse_w = sc_pic_w(&sn.pic, 2) + nat_share;
+        float bh_pulse = pulse_w * wave;
+        float acc_glow = sn.berry_t > 0.0f ? 0.18f : nat_share * wave * 0.26f;
+        float spr_w, spr_n;
+        sc_bank_t nat, ba, bb, bo;
+        nat.wash = nat.far = wash_rgb;
+        nat.night = nat.acc_n = night_rgb;
+        nat.acc_w = 0xE8D0C4u;
+        nat.w[0] = 0.28f * v;
+        nat.w[1] = 0.22f * v;
+        nat.w[2] = 0.14f * v;
+        nat.w[3] = 0.08f * v;
+        nat.w[4] = acc_glow;
+        nat.n[0] = nat.n[1] = night_amt;
+        nat.n[2] = night_amt * 0.75f;
+        nat.n[3] = 0.40f * la;
+        nat.n[4] = 0.0f;
+        sc_bank_sel(&ba, (int)sn.pic.a, &nat, SN_BANK);
+        sc_bank_sel(&bb, (int)sn.pic.b, &nat, SN_BANK);
+        sc_bank_blend(&bo, &sn.pic, &ba, &bb);
+        sc_bank_apply(1, SN_C_ART, &bo);
+        sc_pic_pair(&sn.pic, 0.10f * v, 0.45f * la, SN_SPR_W, SN_SPR_N, &spr_w, &spr_n);
+        sc_spr_pal(SC_SPR_SNOW_BERRY, SN_C_SPR, bo.wash, spr_w, bo.night, spr_n, 1);
+        if (sn.berry_t > 0.0f || bh_pulse > 0.02f) {
+            const uint8_t *brgb = SC_SPR[SC_SPR_SNOW_BERRY].pal + 6 * 3;
+            uint32_t bc = ((uint32_t)brgb[0] << 16) | ((uint32_t)brgb[1] << 8) | (uint32_t)brgb[2];
+            float bp = sn.berry_t > 0.0f
+                           ? sc_q16(0.25f + 0.35f * fm_sin_turns(sn.berry_t * 2.5f))
+                           : sc_q16(0.12f + 0.42f * bh_pulse);
+            r8_pal_set(SN_C_SPR + 6, r8_mix(bc, 0xE8D4C8u, bp));
+        }
+    }
     r8_pal_commit(0xFFFFFFu, 0, 0);
+    r8_pal_commit_range_ex(SN_C_ART + SC_ART_BANK0[SC_L_ACC], SC_ART_BANKN[SC_L_ACC], 0xFFFFFFu, 0, 0, 0);
+    r8_pal_commit_range_ex(SN_C_SPR + 6, 1, 0xFFFFFFu, 0, 0, 0);
 }
 
 /* the picture's own places, from its seed: the field's edge, the sun's column, the wind's way, the spruces */
@@ -265,315 +334,188 @@ SC_SMALL static void sn_place(void)
     sc_rnd_state = keep;
 }
 
-/* the far range's and the near range's heights at column x, px above the field's edge as at 240 (x SN_K on the
- * picture; their light from these, as it was: ridged, sharp summits, soft saddles); the low hill under the far
- * forest */
-static float sn_ridged(float x, uint32_t salt) { return 1.0f - fm_fabsf(2.0f * sn_noise(x, salt) - 1.0f); }
-static float sn_far(int32_t x)
-{
-    float u = (float)x, r = sn_ridged(u * (1.0f / 80.0f), 14);
-    return 16.0f + 30.0f * r * r + 8.0f * sn_ridged(u * (1.0f / 27.0f), 15) * r + 2.0f * sn_noise(u * 0.2f, 16);
-}
-static float sn_ridge(int32_t x)
-{
-    float u = (float)x, r = sn_ridged(u * (1.0f / 74.0f), 11);
-    return 3.0f + 32.0f * r * r + 13.0f * sn_ridged(u * (1.0f / 23.0f), 12) * (0.3f + 0.7f * r) +
-           3.0f * sn_noise(u * (1.0f / 5.0f), 13);
-}
-static float sn_hill(int32_t x) { return 2.3f + 4.7f * sn_noise((float)x * (1.0f / 40.0f), 21) + 1.75f * sn_noise((float)x * (1.0f / 11.0f), 22); }
-
-/* the sky: the wash's bands (their steps mixed by the paper's grain), the Milky Way where the night's wash is
- * thinner, snow cloud lying low, the stars to be left unpainted */
-SC_SMALL static void sn_sky(void)
-{
-    int32_t x, y, i, hy = sn.hy;
-    uint8_t *px = r8_bg.px;
-    float m0 = 3.5f + 23.3f * sc_frand(), m1 = 3.5f + 23.3f * sc_frand();   /* the Milky Way's ends, across */
-    for (y = 0; y < hy; y++) {
-        int32_t f = y * (SN_NB - 1) * 16 / hy;
-        uint8_t *p = px + y * SN_W;
-        for (x = 0; x < SN_W; x++) {
-            float mc = m0 + (m1 - m0) * (float)x * (1.0f / 240.0f), dm = ((float)y - mc) * (1.0f / 9.3f), cl;
-            int32_t b = (f >> 4) + sc_mott(x, y, f & 15, sn.seed);
-            b = b > SN_NB - 1 ? SN_NB - 1 : b;
-            p[x] = (uint8_t)(SN_C_SKY + b * 3 + sc_fibre(x, y, sn.seed));
-            if (dm * dm < 1.0f && y < hy * 3 / 5) {   /* the Milky Way: streaky along its length, a dark rift */
-                float a = (float)x, t = dm + 0.18f * fm_sin_turns(a * 0.006f + m0 * 0.1f),
-                      n = 0.65f * sn_noise2(a * 0.05f, t * 3.0f, 3) + 0.35f * sn_noise2(a * 0.16f, t * 7.0f, 4),
-                      dens = (1.0f - dm * dm) * (1.0f - dm * dm) * (0.2f + 1.3f * n) - 0.42f;
-                if (fm_fabsf(t - 0.12f) < 0.1f + 0.08f * sn_noise(a * 0.04f, 5))
-                    dens -= 0.3f;
-                if (dens > 0.0f && sc_mott(x, y, (int)(dens * 26.0f), sn.seed + 1u))
-                    p[x] = (uint8_t)(SN_C_SKY + b * 3 + 2);
-            }
-            cl = y > hy / 3 ? 0.65f * sn_noise2((float)x * 0.013f + (float)y * 0.006f, (float)y * 0.1f, 6) +
-                                  0.35f * sn_noise2((float)x * 0.05f, (float)y * 0.4f, 7) : 0.0f;   /* clouds lie low,
-                                                       * streaked by the brush */
-            if (cl > 0.53f && sc_mott(x + 3, y, (int32_t)((cl - 0.53f) * 160.0f), sn.seed)) {
-                int32_t k = (int32_t)((cl - 0.6f) * 90.0f);
-                p[x] = (uint8_t)(SN_C_CLOUD + b * 2 + (k > 0 && sc_mott(x + 1, y, k, sn.seed)));
-            }
-        }
-    }
-    for (i = 0; i < 111; i++) {                       /* stars: more overhead and along the Milky Way (as far apart as
-                                                       * at 240: 190 on its rows) */
-        float v = sc_frand();
-        x = (int32_t)(sc_frand() * (float)SN_W);
-        if (i < 47)
-            y = (int32_t)(m0 + (m1 - m0) * (float)x * (1.0f / 240.0f) + (v - 0.5f) * 16.3f * sc_frand());
-        else
-            y = (int32_t)((float)hy * 0.85f * v * v);
-        if (y >= 0 && y < hy - 4 && px[y * SN_W + x] < SN_C_STAR)
-            r8_pset(&r8_bg, x, y, (uint8_t)(SN_C_STAR + y * (SN_NB - 1) / hy));
-    }
-}
-
-/* the near range's spurs: ridged noise slanting down both ways */
-static float sn_spur(int32_t x, int32_t y)
-{
-    float a = (float)x, b = (float)y;
-    return 1.0f - fm_fabsf(2.0f * sn_noise2(a * 0.055f + b * 0.05f, b * 0.03f, 18) - 1.0f) +
-           0.7f * (1.0f - fm_fabsf(2.0f * sn_noise2(a * 0.055f - b * 0.05f, b * 0.03f + 9.0f, 19) - 1.0f));
-}
-/* the mountains, their snow left as the paper: a far range pale in the haze, its shaded faces a light wash and its
- * ridge a fine line; a nearer one, its ridge a pressed line, its faces away from the light washed and grained with
- * strokes (준), rock dark in the steep gullies; a low hill under the far forest, small spruces in ink, snow on them */
-SC_SMALL static void sn_mountains(void)
-{
-    int32_t x, y, i, hy = sn.hy;
-    uint8_t *px = r8_bg.px;
-    float ls = sn.sx >= 120 ? 1.0f : -1.0f;           /* (the light's side) */
-    for (x = 0; x < SN_W; x++) {
-        float hf = sn_far(x), lf = (sn_far(x - 2) - sn_far(x + 2)) * ls * 0.3f;
-        int32_t top = hy - (int32_t)(hf * SN_K);
-        for (y = top; y < hy; y++) {                  /* the far range: its snow, its shade, its ridge */
-            float dd = (float)(y - top), near = sc_smooth(1.0f - dd * (1.0f / 5.8f)),
-                  t = near * lf + (1.0f - near) * (sn_spur(x * 2 - 1 + 300, y * 2) - sn_spur(x * 2 + 1 + 300, y * 2)) * ls * 1.4f,
-                  d = dd < 1.2f ? 0.5f : fm_clampf(-t * 1.2f, 0.0f, 0.6f) * sc_smooth((float)(hy - y) * 0.15f);
-            px[y * SN_W + x] = (uint8_t)(SN_C_FAR + sc_fibre(x, y, sn.seed));
-            sc_ink(px + y * SN_W + x, x, y, d, SN_C_FAR, SN_NFAR, sn.seed);
-        }
-    }
-    for (x = 0; x < SN_W; x++) {
-        float hn = sn_ridge(x), ln = (sn_ridge(x - 1) - sn_ridge(x + 1)) * ls * 0.6f;
-        int32_t top = hy - (int32_t)(hn * SN_K);
-        for (y = top; y < hy; y++) {                  /* the near range */
-            int32_t dd = y - top;
-            float near = sc_smooth(1.0f - (float)dd * (1.0f / 8.2f)),    /* (the crest's own slope near the top) */
-                  sp = (sn_spur(x - 1, y) - sn_spur(x + 1, y)) * ls * 2.2f, lit = near * ln + (1.0f - near) * sp,
-                  gully = sn_noise2((float)x * 0.3f, (float)y * 0.08f + (float)x * 0.04f, 16), d;
-            uint8_t *p = px + y * SN_W + x;
-            *p = (uint8_t)(SN_C_INK + sc_fibre(x, y, sn.seed));
-            d = fm_clampf(-lit * 0.8f - 0.02f, 0.0f, 0.5f) * (0.5f + 1.0f * sn_noise2((float)x * 0.2f, (float)y * 0.35f, 17));
-            if (lit < -0.12f && gully > 0.62f - 0.0069f * (float)dd && dd > 3)
-                d = 0.62f;                            /* rock in the shade, where it is too steep for snow */
-            if (dd < 3)
-                d = fm_maxf(d, (dd == 0 ? 0.72f : dd == 1 ? 0.42f : 0.12f) * (0.7f + 0.5f * sn_noise((float)x * 0.15f, 20)));   /* its
-                                                       * ridge, a pressed line */
-            sc_ink(p, x, y, d * sc_smooth((float)(hy - y) * 0.12f + 0.3f), SN_C_INK, SN_NI, sn.seed);
-        }
-        for (y = hy - (int32_t)sn_hill(x); y < hy; y++)   /* the hill under the forest, snow */
-            px[y * SN_W + x] = (uint8_t)(SN_C_INK + sc_fibre(x, y, sn.seed));
-        y = hy - (int32_t)sn_hill(x);
-        sc_ink(px + y * SN_W + x, x, y, 0.2f, SN_C_INK, SN_NI, sn.seed);
-    }
-    for (i = 0; i < 128; i++) {                       /* the near range's grain: strokes down its shaded faces; trees
-                                                       * in the snow low on them, dots (as many to its rows as at 240:
-                                                       * 220) */
-        int32_t x0 = (int32_t)(sc_frand() * (float)SN_W), top = hy - (int32_t)(sn_ridge(x0) * SN_K), y0;
-        float len, sh;
-        if (hy - top < 5)
-            continue;
-        y0 = top + 2 + (int32_t)(sc_frand() * (float)(hy - top - 2) * (i < 93 ? 0.6f : 1.0f));
-        sh = (sn_spur(x0 - 1, y0) - sn_spur(x0 + 1, y0)) * ls;
-        if (i >= 93) {
-            if (y0 > top + (hy - top) / 2 && sh < 0.1f)
-                sc_stroke(&r8_bg, (float)x0 - 1.0f, (float)y0, (float)x0 + 1.0f, (float)y0 + 0.3f, 0.7f, 0.5f, 0.6f, 0.0f,
-                          SN_C_INK, SN_NI, sn.seed);
-            continue;
-        }
-        if (sh > -0.04f)
-            continue;
-        len = 5.0f + 12.0f * sc_frand();
-        sc_stroke(&r8_bg, (float)x0, (float)y0, (float)x0 - ls * len * 0.5f, (float)y0 + len, 0.7f, 0.35f,
-                  0.35f + 0.25f * sc_frand(), 0.35f, SN_C_INK, SN_NI, sn.seed);
-    }
-    for (i = 0; i < 150; i++) {                       /* the far forest: further up the hill first, in patches */
-        float fx = -3.0f + 246.0f * sc_frand(), fh;
-        int32_t cx = (int32_t)fx, base, th, r, dx, yh;
-        if (sc_frand() > 0.15f + 1.0f * sn_noise(fx * (1.0f / 30.0f), 23))
-            continue;
-        yh = hy - (int32_t)sn_hill(cx);
-        base = yh + 1 + (int32_t)((float)(hy - yh + 2) * (float)i * (1.0f / 150.0f));
-        fh = 3.0f + 7.0f * sc_frand() * sc_frand();
-        th = (int32_t)fh;
-        for (r = 0; r <= th; r++) {
-            int32_t yy = base - th + r, hw = (int32_t)((float)r * 0.4f + 0.3f);
-            if (yy < 0 || yy > hy)
-                continue;
-            for (dx = -hw; dx <= hw; dx++) {
-                int32_t xx = cx + dx;
-                if (xx < 0 || xx >= SN_W)
-                    continue;
-                if (r > 0 && (r % 3) == 1 && (float)dx * ls >= 0.0f && (sc_hash(xx, yy, 24, sn.seed) >> 30) != 0)
-                    px[yy * SN_W + xx] = SN_C_INK;    /* snow on a bough: the paper */
-                else
-                    sc_ink(px + yy * SN_W + xx, xx, yy, 0.5f + ((float)dx * ls > 0.0f ? 0.0f : 0.15f), SN_C_INK, SN_NI, sn.seed);
-            }
-        }
-    }
-}
-
-/* the field, its snow the paper: drifts the wind laid (a faint wash in the shadow past each crest, closer together far
- * off), the spruces' long shadows, a few buried humps; a line of prints */
-SC_SMALL static void sn_field(void)
-{
-    int32_t x, y, i, hy = sn.hy;
-    uint8_t *px = r8_bg.px;
-    float ph1 = sc_frand(), ph2 = sc_frand();
-    for (y = hy; y < SN_H; y++) {
-        float d = (float)(y - hy) / (float)(SN_H - hy), z = 1.0f / (d + 0.07f), k = sc_smooth(d * 2.2f + 0.1f);
-        uint8_t *p = px + y * SN_W;
-        for (x = 0; x < SN_W; x++) {
-            float X = (float)(x - 120) * (1.0f / 100.0f) / (d + 0.07f),
-                  ph = z * 0.32f + 0.22f * fm_sin_turns(X * 0.09f + ph1) + 0.1f * fm_sin_turns(X * 0.31f + ph2), g;
-            g = ph - fm_floorf(ph);
-            p[x] = (uint8_t)(SN_C_INK + sc_fibre(x, y, sn.seed));
-            if (g > 0.78f)                            /* (the shadow past a drift's crest) */
-                sc_ink(p + x, x, y, (0.03f + 0.1f * k) * sc_smooth((g - 0.78f) * 12.0f) *
-                                        (0.6f + 0.8f * sn_noise2((float)x * 0.08f, (float)y * 0.5f, 31)),
-                       SN_C_INK, SN_NI, sn.seed);
-        }
-    }
-    for (i = 0; i < 5; i++) {                         /* humps: snow over a stone or a bush, a line under it */
-        float cx = 10.0f + 220.0f * sc_frand(), by = (float)hy + 6.0f + (float)(SN_H - hy - 8) * sc_frand(),
-              d = (by - (float)hy) / (float)(SN_H - hy), rx = 4.0f + 16.0f * d * (0.6f + 0.6f * sc_frand()), ry = rx * 0.34f,
-              ls = (float)sn.sx > cx ? 1.0f : -1.0f;
-        int32_t xx;
-        for (xx = (int32_t)(cx - rx); xx <= (int32_t)(cx + rx); xx++) {
-            float ex = ((float)xx - cx) / rx, yy = by - ry * fm_sqrtf(fm_maxf(0.0f, 1.0f - ex * ex));
-            if (xx < 0 || xx >= SN_W)
-                continue;
-            if (ex * ls < 0.2f)                       /* (its shaded side: a line and a wash under it) */
-                sc_stroke(&r8_bg, (float)xx, yy, (float)xx, by, 0.5f, 0.5f, 0.07f * (0.2f - ex * ls), 0.3f, SN_C_INK,
-                          SN_NI, sn.seed);
-            sc_ink(px + (int32_t)by * SN_W + xx, xx, (int32_t)by, 0.22f * (1.0f - ex * ex), SN_C_INK, SN_NI, sn.seed);
-        }
-    }
-    for (i = 0; i < sn.ntree; i++) {                  /* the spruces' shadows: long, away from the sun, tiered */
-        const sc_tree_t *t = &sn.tree[i];
-        float dir = sn.sx >= t->x ? -1.0f : 1.0f, len = (float)t->h * 0.95f, thk = 1.0f + (float)t->h * 0.05f;
-        int32_t n = (int32_t)len, s, nt = sc_tiers(t);
-        for (s = 0; s <= n; s++) {
-            float u = (float)s / len, ht = thk * (u < 0.12f ? 0.4f + 5.0f * u : (1.0f - u) * 1.15f) *
-                                           (0.7f + 0.3f * fm_fabsf(fm_sin_turns(u * (float)nt * 0.5f)));
-            int32_t xx = t->x + (int32_t)(dir * (float)s), yy;
-            if (xx < 0 || xx >= SN_W)
-                continue;
-            for (yy = t->yb - (int32_t)(ht * 0.5f); yy <= t->yb + (int32_t)ht; yy++)
-                if (yy >= hy && yy < SN_H)
-                    sc_ink(px + yy * SN_W + xx, xx, yy, 0.09f * (1.0f - 0.6f * u), SN_C_INK, SN_NI, sn.seed);
-        }
-    }
-    {                                                 /* a fox's prints, wandering in from the near snow */
-        float x0 = 50.0f + 140.0f * sc_frand(), x1 = 30.0f + 180.0f * sc_frand(), ph = sc_frand(), yf = 137.0f;
-        int32_t n;
-        for (n = 0; n < 90 && yf > (float)(hy + 6); n++) {
-            float d = (yf - (float)hy) / (float)(SN_H - hy), u = (137.0f - yf) / (float)(137 - hy - 6),
-                  xf = x0 + (x1 - x0) * u + 14.0f * d * fm_sin_turns(u * 1.3f + ph) + ((n & 1) ? 1.0f : -1.0f) * (0.6f + 2.2f * d);
-            sc_stroke(&r8_bg, xf - 0.4f * d, yf, xf + 0.4f * d, yf + 0.3f * d, 0.4f + 0.7f * d, 0.4f + 0.6f * d, 0.3f, 0.0f,
-                      SN_C_INK, SN_NI, sn.seed);
-            yf -= 0.82f + 3.8f * d;
-        }
-    }
-}
-
-/* dry stalks through the near snow, fanned and bent by the wind, a seed head on some: a dry brush */
-SC_SMALL static void sn_grass(void)
-{
-    int32_t i, j, k;
-    for (i = 0; i < 6; i++) {                         /* (as far apart as at 240: 11 on its 32 rows) */
-        float bx = 6.0f + 228.0f * sc_frand(), by = 120.0f + 18.6f * sc_frand(), d = (by - (float)sn.hy) / (float)(SN_H - sn.hy);
-        int n = 4 + (int)(sc_rnd() % 6u), hide = 0;
-        for (k = 0; k < sn.ntree; k++)                /* (not behind a spruce's foot) */
-            hide |= fm_fabsf(bx - (float)sn.tree[k].x) < (float)sn.tree[k].h * 0.28f && by < (float)sn.tree[k].yb + 4.0f;
-        if (hide)
-            continue;
-        for (j = 0; j < n; j++) {
-            float fan = ((float)j - (float)(n - 1) * 0.5f) * 0.22f, hg = (6.0f + 13.0f * sc_frand()) * d,
-                  lean = fan + (sc_frand() - 0.5f) * 0.2f + 0.25f * (float)sn.wdir, x0 = bx + fan * 3.0f,
-                  xm = x0 + lean * hg * 0.35f, xt = x0 + lean * hg;
-            sc_stroke(&r8_bg, x0, by, xm, by - hg * 0.55f, 0.6f, 0.45f, 0.75f, 0.2f, SN_C_INK, SN_NI, sn.seed);
-            sc_stroke(&r8_bg, xm, by - hg * 0.55f, xt, by - hg, 0.45f, 0.25f, 0.6f, 0.3f, SN_C_INK, SN_NI, sn.seed);
-            if (sc_frand() < 0.4f)                    /* a seed head */
-                sc_stroke(&r8_bg, xt, by - hg - 0.5f, xt + (lean > 0.0f ? 1.0f : -1.0f), by - hg - 1.5f, 0.6f, 0.4f, 0.8f,
-                          0.0f, SN_C_INK, SN_NI, sn.seed);
-        }
-        for (j = -3; j <= 3; j++)                     /* (snow heaped at its foot: the paper) */
-            r8_pset(&r8_bg, (int32_t)bx + j, (int32_t)by + 1 - (j * j < 3), SN_C_INK);
-    }
-}
-
 SC_SMALL static void sn_background(void)
 {
-    uint32_t keep = sc_rnd_state;
-    int i;
-    sc_seed(sn.seed * 2246822519u + 5u);
-    sn_sky();
-    sn_mountains();
-    sn_field();
-    for (i = 0; i < sn.ntree; i++)
-        sc_spruce(&sn.tree[i], i, sn.sx >= sn.tree[i].x ? 1.0f : -1.0f, sn.hy, SN_C_INK, SN_NI, sn.seed);
-    sn_grass();
-    sc_rnd_state = keep;
+    sc_art_decode(1, r8_bg.px, SN_C_ART);
 }
 
 static float sn_land_y(float z) { return (float)sn.hy + 2.0f + (float)(SN_H - 3 - sn.hy) * z; }   /* where a flake
                                                        * of depth z settles */
 
-/* ink over what is on the frame (sc_blot): the snow's own, the far range's; on a flake, the snow under it */
-static uint8_t sn_inked(uint8_t c, float d, int32_t x, int32_t y)
-{
-    uint8_t p = c;
-    if (c >= SN_C_INK && c < SN_C_INK + SN_NI) {
-        sc_ink(&p, x, y, d, SN_C_INK, SN_NI, sn.seed);
-    } else if (c >= SN_C_FAR && c < SN_C_FAR + SN_NFAR) {
-        sc_ink(&p, x, y, d, SN_C_FAR, SN_NFAR, sn.seed);
-    } else if (c >= SN_C_FLAKE) {
-        p = SN_C_INK;
-        sc_ink(&p, x, y, d, SN_C_INK, SN_NI, sn.seed);
-        if (p < SN_C_INK + 3)
-            p = c;
-    }
-    return p;
-}
-/* a flake's color over what is behind it: white over the dark (the sky, the needles, the far range), a dot of light
- * ink over the snow; near .. far (k 0..3) */
+/* a flake's color over what is behind it: white over SKY/NEAR/night, light ink over daytime MID/FAR snow */
 static uint8_t sn_flake_c(int32_t x, int32_t y, int k)
 {
-    uint8_t c = r8_bg.px[y * SN_W + x];
-    return (uint8_t)((c >= SN_C_INK && c < SN_C_INK + 12 ? SN_C_FLINK : SN_C_FLAKE) + k);
+    int lay = sc_art_layer(r8_fb.px[y * SN_W + x], SN_C_ART);
+    return (uint8_t)((sn.night < 0.45f && (lay == SC_L_MID || lay == SC_L_FAR) ? SN_C_FLINK : SN_C_FLAKE) + k);
+}
+static int sn_near(uint8_t c)
+{
+    int lay = sc_art_layer(c, SN_C_ART);
+    return lay == SC_L_NEAR || lay == SC_L_ACC;
+}
+
+static void sn_draw_sun(float cx, float cy, float r, float fl, int32_t ymax)
+{
+    float ry = r * fl;
+    int32_t x, y, ix = (int32_t)cx, iy = (int32_t)cy;
+    for (y = (int32_t)(cy - ry) - 1; y <= (int32_t)(cy + ry) + 1 && y < ymax && y < R8_H; y++)
+        for (x = ix - (int32_t)r - 1; x <= ix + (int32_t)r + 1; x++) {
+            float dx = ((float)x + 0.5f - cx) / r, dy = ((float)y + 0.5f - cy) / ry, e = dx * dx + dy * dy;
+            int32_t t;
+            if (y < 0 || x < 0 || x >= R8_W || e >= 1.08f || sc_art_layer(r8_bg.px[y * R8_W + x], SN_C_ART) != SC_L_SKY)
+                continue;
+            e += 0.14f * (sc_noise2((float)(x - ix) * 0.45f, (float)(y - iy) * 0.45f, 106, sn.seed) - 0.5f);
+            if (e >= 1.0f)
+                continue;
+            t = (int32_t)(sc_noise2((float)(x - ix) * 0.3f, (float)(y - iy) * 0.3f, 107, sn.seed) * 4.0f * 16.0f);
+            t = (t >> 4) + sc_mott(x - ix, y - iy, t & 15, sn.seed);
+            r8_fb.px[y * R8_W + x] = (uint8_t)(e > 0.82f ? SN_C_SUN : SN_C_SUN + 1 + (t > 4 ? 4 : t));
+        }
+}
+
+static float sn_draw_moon(const sc_moon_t *m, float cx, float cy, int32_t ymax)
+{
+    int32_t ox = (int32_t)cx - SC_MST / 2, oy = (int32_t)cy - SC_MST / 2, x, y;
+    uint32_t on = 0, seen = 0;
+    if (sc_mst_r != m->r || sc_mst_off != m->off || sc_mst_side != m->side || sc_mst_seed != sn.seed)
+        sc_moon_stamp(m, sn.seed);
+    for (y = oy < 0 ? 0 : oy; y < oy + SC_MST && y < R8_H; y++) {
+        const uint8_t *st = sc_mst + (y - oy) * SC_MST;
+        for (x = ox < 0 ? 0 : ox; x < ox + SC_MST && x < R8_W; x++) {
+            uint8_t v = st[x - ox];
+            if (!v)
+                continue;
+            on += v < 3;
+            if (y >= ymax || sc_art_layer(r8_bg.px[y * R8_W + x], SN_C_ART) != SC_L_SKY)
+                continue;
+            if (v < 3) {
+                r8_fb.px[y * R8_W + x] = (uint8_t)(SN_C_MOON + v - 1);
+                seen++;
+            } else {
+                r8_fb.px[y * R8_W + x] = (uint8_t)(SN_C_HALO + v - 3);
+            }
+        }
+    }
+    return on ? (float)seen / (float)on : 0.0f;
 }
 
 static void sn_draw(void)
 {
     int32_t x, y, i, hy = sn.hy, tick = (int32_t)(sn.t * 2.5f);
     uint8_t *fb = r8_fb.px, *bg = r8_bg.px;
+    float wn = sc_pic_w(&sn.pic, 0), w1 = sc_pic_w(&sn.pic, 1), w2 = sc_pic_w(&sn.pic, 2);
+    float w3 = sc_pic_w(&sn.pic, 3), w4 = sc_pic_w(&sn.pic, 4);
+    float nat_bliz = (sn.gust > 0.52f && sn.veil > 0.50f) ? 1.0f : 0.0f;
+    float nat_star = (sn.night > 0.55f && sn.veil < 0.35f) ? 1.0f : 0.0f;
+    float nat_blue = sc_smooth((sn.day - 0.48f) * 20.0f) * (1.0f - sc_smooth((sn.day - 0.60f) * 20.0f));
+    float hard_blue = (sn.day >= 0.49f && sn.day <= 0.62f) ? 1.0f : 0.0f;
+    float blue_w = w2 + wn * nat_blue;
+    float star_w = w4 + wn * nat_star * (1.0f - nat_bliz);
+    float bliz_w = w3 + wn * nat_bliz;
+    float fall_w = w1 + wn * (1.0f - nat_bliz) * (1.0f - nat_star) * (1.0f - hard_blue);
+    float blue_on = w2 + wn * (1.0f - nat_bliz) * (1.0f - nat_star) * hard_blue;
+    float bh_w = blue_w;
     r8_copy(&r8_fb, &r8_bg);
-    if (sn.sun_e > -0.12f)                            /* the sun, low, flattened a little near the hills */
-        sc_ink_sun((float)sn.sx, (float)hy - sn.sun_e * SN_SUN_A, 10.0f, 0.84f + 0.16f * sc_smooth(sn.sun_e * 6.0f), SN_C_SUN,
-                   6, SN_C_CLOUD, hy, sn.seed);
-    if (sn.moon_up > 0.0f)
-        sn.moon_seen = sc_ink_moon(&sn.mn, sn.moon_x, sn.moon_y, SN_C_CLOUD, SN_C_MOON, SN_C_HALO, 4, sn.seed);
-    for (i = 0; i < (int32_t)(sn.spark * 30.0f); i++) {   /* the snow glittering in the sun or the moon */
-        uint32_t h = sc_hash(i, (int32_t)(sn.t * 2.5f + (float)i * 0.37f), 7, sn.seed);   /* (each at its own moment) */
-        x = (int32_t)(h % SN_W);
-        y = hy + 2 + (int32_t)((h >> 9) % (uint32_t)(SN_H - hy - 2));
-        if (bg[y * SN_W + x] < SN_C_INK + 2 && bg[y * SN_W + x] >= SN_C_INK)
-            fb[y * SN_W + x] = (uint8_t)(SN_C_SPARK + (h >> 31));
+    if (sn.night > 0.15f && sn.veil < 0.7f) {         /* 밤하늘 별: SKY 레이어에만 (Starlit 강조) */
+        int32_t nstar = 40 + (int32_t)(32.0f * star_w);
+        for (i = 0; i < nstar; i++) {
+            uint32_t h = sc_hash(i, 29, 7, sn.seed);
+            float v = (float)(h >> 16 & 255u) * (1.0f / 256.0f);
+            x = (int32_t)(h % SN_W);
+            y = (int32_t)((float)hy * 0.85f * v * v);
+            if (y >= 0 && y < hy && sc_art_layer(bg[y * SN_W + x], SN_C_ART) == SC_L_SKY) {
+                uint8_t sc = (uint8_t)(SN_C_STAR + y * (SN_NB - 1) / hy);
+                fb[y * SN_W + x] = sc;
+                if (star_w > 0.5f && i < 16 && (tick + i) % 5 != 0) {
+                    if (x + 1 < SN_W && sc_art_layer(bg[y * SN_W + x + 1], SN_C_ART) == SC_L_SKY)
+                        fb[y * SN_W + x + 1] = sc;
+                    if (y + 1 < hy && sc_art_layer(bg[(y + 1) * SN_W + x], SN_C_ART) == SC_L_SKY)
+                        fb[(y + 1) * SN_W + x] = (uint8_t)(SN_C_HALO + 1);
+                }
+            }
+        }
     }
-    if (sn.gust > 0.35f) {                            /* a strong gust: snow blown low over the field */
-        int32_t n = (int32_t)((sn.gust - 0.35f) * 90.0f * sn.gk), s;
+    if (sn.sun_e > -0.12f)                            /* the sun, low, flattened a little near the hills */
+        sn_draw_sun((float)sn.sx, (float)hy - sn.sun_e * SN_SUN_A, 10.0f, 0.84f + 0.16f * sc_smooth(sn.sun_e * 6.0f), hy);
+    if (sn.moon_up > 0.0f)
+        sn.moon_seen = sn_draw_moon(&sn.mn, sn.moon_x, sn.moon_y, hy);
+    if (bh_w > 0.1f) {                                /* Blue Hour: 설산 사이를 흐르는 푸른 저녁 안개 띠 (2겹) */
+        int32_t band;
+        for (band = 0; band < 2; band++) {
+            float spd = band == 0 ? 4.8f : -3.4f;
+            int32_t y_mid = hy - 10 + band * 9;
+            int32_t hh = 5 + band * 2;
+            uint8_t mcol = (uint8_t)(SN_C_FAR + (band == 0 ? 1 : 3));
+            for (y = y_mid - hh; y <= y_mid + hh; y++) {
+                float dy = fm_fabsf((float)(y - y_mid)) / (float)(hh + 1);
+                if (y < 4 || y >= SN_H - 12)
+                    continue;
+                for (x = 0; x < SN_W; x++) {
+                    int lay = sc_art_layer(bg[y * SN_W + x], SN_C_ART);
+                    float n;
+                    int32_t dens;
+                    if (lay == SC_L_NEAR || lay == SC_L_ACC)
+                        continue;
+                    n = sc_noise2(((float)x + sn.t * spd) * 0.024f, (float)y * 0.17f + (float)band * 5.0f,
+                                  150u + (uint32_t)band, sn.seed);
+                    dens = (int32_t)((1.0f - dy) * bh_w * (n - 0.24f) * 16.0f);
+                    if (dens > 0 && sc_mott(x, y, dens > 11 ? 11 : dens, sn.seed + 31u + (uint32_t)band))
+                        fb[y * SN_W + x] = mcol;
+                }
+            }
+        }
+    }
+    {
+        int32_t nsp = (int32_t)((1.0f - star_w) * sn.spark * 30.0f + star_w * fm_maxf(sn.spark, 0.55f) * 68.0f);
+        for (i = 0; i < nsp; i++) {                   /* 설원 눈결정 스파클 (Starlit에서 2~3px 십자 반짝임 강조) */
+            uint32_t h = sc_hash(i, (int32_t)(sn.t * 2.5f + (float)i * 0.37f), 7, sn.seed);
+            x = (int32_t)(h % SN_W);
+            y = hy + 2 + (int32_t)((h >> 9) % (uint32_t)(SN_H - hy - 2));
+            if (sc_art_layer(bg[y * SN_W + x], SN_C_ART) == SC_L_MID) {
+                fb[y * SN_W + x] = (uint8_t)(SN_C_SPARK + (star_w > 0.5f ? 0 : (int32_t)(h >> 31)));
+                if (star_w > 0.5f && (i % 3) == 0) {
+                    if (x > 0 && sc_art_layer(bg[y * SN_W + x - 1], SN_C_ART) == SC_L_MID)
+                        fb[y * SN_W + x - 1] = SN_C_SPARK + 1;
+                    if (x + 1 < SN_W && sc_art_layer(bg[y * SN_W + x + 1], SN_C_ART) == SC_L_MID)
+                        fb[y * SN_W + x + 1] = SN_C_SPARK + 1;
+                    if (y > hy && sc_art_layer(bg[(y - 1) * SN_W + x], SN_C_ART) == SC_L_MID)
+                        fb[(y - 1) * SN_W + x] = SN_C_SPARK + 1;
+                    if (y + 1 < SN_H && sc_art_layer(bg[(y + 1) * SN_W + x], SN_C_ART) == SC_L_MID)
+                        fb[(y + 1) * SN_W + x] = SN_C_SPARK + 1;
+                }
+            }
+        }
+    }
+    if (bliz_w > 0.08f || (blue_on > 0.08f && sn.gust > 0.45f)) {   /* 사선 눈보라: Blizzard 강조, Blue Hour는 약하게 */
+        float streak = fm_maxf(bliz_w, blue_on * (sn.gust > 0.45f ? 1.0f : 0.0f));
+        float bz = bliz_w / (bliz_w + blue_on * (sn.gust > 0.45f ? 1.0f : 0.0f) + 0.001f);
+        int32_t nb = 2 + (int32_t)(4.0f * bz + 0.5f), s;
+        float gstr = bz * fm_maxf(0.68f, fm_clampf((sn.gust - 0.12f) * 1.4f, 0.0f, 1.0f))
+                   + (1.0f - bz) * fm_clampf((sn.gust - 0.45f) * 1.4f, 0.0f, 0.6f);
+        gstr *= streak;
+        for (i = 0; i < nb; i++) {
+            uint32_t h = sc_hash(i, 19, 23, sn.seed);
+            int32_t len = (int32_t)(30.0f + 16.0f * bz) + (int32_t)((28.0f + (float)(h & 15u)) * gstr);
+            float spd = (90.0f + 40.0f * bz) + (float)(h >> 8 & 63u);
+            float u = ((float)(h >> 16 & 255u) + (sn.t * (0.25f + 0.20f * bz) + sn.drift) * spd * (float)sn.wdir) * (1.0f / 320.0f);
+            int32_t x0 = (int32_t)((u - fm_floorf(u)) * 320.0f) - 40;
+            int32_t y0 = 14 + (int32_t)((h >> 24) * (uint32_t)(SN_H - 36) / 256u);
+            int32_t dens = (int32_t)(5.0f + 4.0f * bz) + (int32_t)(6.0f * gstr);
+            for (s = 0; s < len; s++) {
+                int32_t xx = x0 - (int32_t)sn.wdir * s;
+                int32_t yy = y0 - (s * 3) / 10 + (int32_t)(1.6f * fm_sin_turns((float)(xx + i * 29) * 0.015f));
+                int32_t edge = s < 8 ? s * dens / 8 : s > len - 10 ? (len - s) * dens / 10 : dens;
+                if (xx >= 0 && xx < SN_W && yy >= 0 && yy < SN_H && sc_mott(xx, yy, edge, sn.seed + 5u))
+                    fb[yy * SN_W + xx] = sn_flake_c(xx, yy, bz > 0.5f ? (s > len * 2 / 3) : (1 + (s > len / 2)));
+                if (xx >= 0 && xx < SN_W && yy + 1 >= 0 && yy + 1 < SN_H && sc_mott(xx, yy + 1, edge * 3 / 4, sn.seed + 9u))
+                    fb[(yy + 1) * SN_W + xx] = sn_flake_c(xx, yy + 1, bz > 0.5f ? 1 : 2);
+                if (bz > 0.5f && xx >= 0 && xx < SN_W && yy + 2 >= 0 && yy + 2 < SN_H && sc_mott(xx, yy + 2, edge / 2, sn.seed + 13u))
+                    fb[(yy + 2) * SN_W + xx] = sn_flake_c(xx, yy + 2, 2);
+            }
+        }
+    }
+    if (bliz_w > 0.20f && sn.gust > 0.20f) {          /* Blizzard: 설원 위로 낮게 휘날리는 눈보라 */
+        int32_t n = (int32_t)(fm_maxf(0.25f, sn.gust - 0.20f) * 90.0f * fm_maxf(0.6f, sn.gk) * bliz_w), s;
         for (i = 0; i < n && i < 40; i++) {
             uint32_t h = sc_hash(i, 3, 11, sn.seed);
             int32_t y0 = hy + 12 + (int32_t)(h % (uint32_t)(SN_H - hy - 12)), len = 10 + (int32_t)(h >> 8 & 31u);
@@ -587,11 +529,10 @@ static void sn_draw(void)
             }
         }
     }
-    if (sn.gust > 0.25f)                              /* a gust seen: powder blown off the spruces' tops, thinning
-                                                       * down the wind (sn.drift x a whole number: folds unbroken) */
+    if ((bliz_w + blue_on) > 0.15f && sn.gust > 0.25f)   /* a gust seen: powder blown off the spruces' tops */
         for (i = 0; i < sn.ntree; i++) {
             const sc_tree_t *t = &sn.tree[i];
-            int32_t n = (int32_t)((sn.gust - 0.25f) * 40.0f * (0.3f + sn.gk)), k;
+            int32_t n = (int32_t)((sn.gust - 0.25f) * 40.0f * (0.3f + sn.gk) * (bliz_w + blue_on)), k;
             float len = 4.0f + (float)t->h * 0.3f;
             for (k = 0; k < n && k < 6 + t->h / 5; k++) {
                 uint32_t h = sc_hash(k, i, 13, sn.seed);
@@ -649,36 +590,93 @@ static void sn_draw(void)
         if (b->t < 0.0f)
             continue;
         k = b->t / b->life;
-        sc_blot(b->x, b->y, b->r * (0.3f + 0.7f * sc_smooth(fm_sqrtf(k) * 1.4f)), 0.4f, b->amt * (1.0f - k) * (1.0f - k) * sc_smooth(b->t * 4.0f),
-                b->salt, sn_inked);                   /* (soaking in over a quarter second, not there at once) */
+        sc_blot_art(b->x, b->y, b->r * (0.3f + 0.7f * sc_smooth(fm_sqrtf(k) * 1.4f)), 0.4f,
+                    b->amt * (1.0f - k) * (1.0f - k) * sc_smooth(b->t * 4.0f), b->salt, SN_C_ART, sn.seed);   /* (soaking in over a quarter second, not there at once) */
     }
-    for (i = 0; i < SN_NF; i++) {                     /* the flakes: far ones a faint point, near ones a soft dab */
-        const sn_flake_t *f = &sn_f[i];
-        if (!f->on)
-            continue;
-        x = (int32_t)f->x;
-        y = (int32_t)f->y;
-        if (x < 0 || x >= SN_W - 1 || y < 0 || y >= SN_H - 1)
-            continue;
-        if (f->land >= 0.0f) {                        /* settled: a moment's dot of it on the snow */
-            if (f->z > 0.3f && f->land < 0.5f)
-                fb[y * SN_W + x] = sn_flake_c(x, y, 1 + (f->land > 0.25f));
-            continue;
-        }
-        if (f->z > 0.78f) {
-            fb[y * SN_W + x] = sn_flake_c(x, y, 0);
-            fb[y * SN_W + x + 1] = sn_flake_c(x + 1, y, 0);
-            fb[(y + 1) * SN_W + x] = sn_flake_c(x, y + 1, 1);
-            fb[(y + 1) * SN_W + x + 1] = sn_flake_c(x + 1, y + 1, 1);
-        } else {
-            fb[y * SN_W + x] = sn_flake_c(x, y, f->z > 0.45f ? 1 : f->z > 0.2f ? 2 : 3);
-        }
-        if (sn.wind > 14.0f && f->z > 0.3f) {         /* (blown: a streak behind it, longer in the storm) */
-            int32_t k, n = 1 + (int32_t)(sn.wind * f->z * (1.0f / 16.0f));
-            for (k = 1; k <= n && k < 5; k++) {
-                int32_t xx = x - sn.wdir * k, yy = y - (k >> 2);
-                if (xx >= 0 && xx < SN_W && yy >= 0)
-                    fb[yy * SN_W + xx] = sn_flake_c(xx, yy, 1 + (k > 1) + (k > 2));
+    {   /* 2-pass 원근 눈송이 + 무드별 열매 가지 & 눈송이 크기/밀도 차별화 */
+        int pass;
+        float z_front = 0.48f * fall_w + 0.62f * (1.0f - fall_w);
+        float z_big = 0.70f * fall_w + 0.80f * (1.0f - fall_w);
+        for (pass = 0; pass < 2; pass++) {
+            if (pass == 1) {                          /* 우하단 붉은 열매 가지 (48x28, 3프레임) */
+                float bw = 0.5f + 0.5f * fm_sin_turns(sn.t * 0.16f);
+                float sway = fall_w * fm_sin_turns(sn.t * 0.20f) * 0.28f
+                           + blue_on * fm_sin_turns(sn.t * 0.52f) * (0.85f + 1.45f * bw)
+                           + bliz_w * (fm_sin_turns(sn.t * 0.85f) * (1.7f + 1.1f * sn.gust) + 0.65f * fm_sin_turns(sn.t * 1.9f));
+                float sy_f = blue_on * fm_sin_turns(sn.t * 0.26f + 0.25f) * (0.6f + 0.8f * bw)
+                           + bliz_w * fm_sin_turns(sn.t * 0.55f + 0.25f) * (1.1f + 0.9f * sn.gust);
+                float lim = 2.0f + bliz_w;
+                int bdx, bdy, bfr;
+                if (sn.berry_t > 0.0f)
+                    sway += 0.9f * fm_sin_turns(sn.berry_t * 3.5f);
+                bdx = (int)(fm_clampf(sway, -lim, lim) + (sway >= 0.0f ? 0.5f : -0.5f));
+                bdy = (int)(fm_clampf(sy_f, -2.0f, 2.0f) + (sy_f >= 0.0f ? 0.5f : -0.5f));
+                bfr = sway > 0.45f ? 2 : sway < -0.45f ? 0 : 1;
+                sc_spr_draw(SC_SPR_SNOW_BERRY, bfr, 192 + bdx, 112 + bdy, SN_C_SPR, 0, -1, SN_C_ART);
+            }
+            for (i = 0; i < SN_NF; i++) {
+                const sn_flake_t *f = &sn_f[i];
+                if (!f->on || (pass == 0 ? f->z >= z_front : f->z < z_front))
+                    continue;
+                if (blue_on > 0.55f && (i & 3) != 0)
+                    continue;
+                if (star_w > 0.55f && (i & 7) != 0)
+                    continue;
+                x = (int32_t)f->x;
+                y = (int32_t)f->y;
+                if (x < 0 || x >= SN_W || y < 0 || y >= SN_H)
+                    continue;
+                if (f->land >= 0.0f) {                /* settled: a moment's dot of it on the snow */
+                    if (f->z > 0.3f && f->land < 0.5f && (pass || !sn_near(bg[y * SN_W + x])))
+                        fb[y * SN_W + x] = sn_flake_c(x, y, 1 + (f->land > 0.25f));
+                    continue;
+                }
+                if (pass) {
+                    if (f->z >= z_big) {              /* 4x4 원형/십자 큰 흰 눈송이 (전나무 앞) */
+                        static const int8_t DX4[12] = {0, 1, 0, 1, 0, 1, 0, 1, -1, -1, 2, 2};
+                        static const int8_t DY4[12] = {0, 0, 1, 1, -1, -1, 2, 2, 0, 1, 0, 1};
+                        int32_t m;
+                        for (m = 0; m < 12; m++) {
+                            int32_t px = x + DX4[m], py = y + DY4[m];
+                            if ((unsigned)px < (unsigned)SN_W && (unsigned)py < (unsigned)SN_H)
+                                fb[py * SN_W + px] = sn_flake_c(px, py, m < 4 ? 0 : 1);
+                        }
+                    } else {                          /* 3x3 십자 흰 눈송이 (전나무 앞) */
+                        static const int8_t DX3[5] = {0, -1, 1, 0, 0};
+                        static const int8_t DY3[5] = {0, 0, 0, -1, 1};
+                        int32_t m;
+                        for (m = 0; m < 5; m++) {
+                            int32_t px = x + DX3[m], py = y + DY3[m];
+                            if ((unsigned)px < (unsigned)SN_W && (unsigned)py < (unsigned)SN_H)
+                                fb[py * SN_W + px] = sn_flake_c(px, py, m == 0 ? 0 : 1);
+                        }
+                    }
+                } else if (f->z >= 0.35f) {           /* 2x2 중간 눈송이 (전나무 뒤) */
+                    int32_t dy2, dx2;
+                    for (dy2 = 0; dy2 <= 1; dy2++)
+                        for (dx2 = 0; dx2 <= 1; dx2++) {
+                            int32_t px = x + dx2, py = y + dy2;
+                            if ((unsigned)px < (unsigned)SN_W && (unsigned)py < (unsigned)SN_H && !sn_near(bg[py * SN_W + px]))
+                                fb[py * SN_W + px] = sn_flake_c(px, py, (dx2 | dy2) ? 2 : 1);
+                        }
+                } else if (!sn_near(bg[y * SN_W + x])) {
+                    fb[y * SN_W + x] = sn_flake_c(x, y, f->z > 0.2f ? 2 : 3);
+                }
+                if (bliz_w > 0.5f && f->z > 0.25f) {  /* Blizzard: 빠르게 사선으로 날리는 눈송이 꼬리 */
+                    int32_t k, n = 2 + (int32_t)(sn.wind * f->z * (1.0f / 14.0f));
+                    for (k = 1; k <= n && k < 6; k++) {
+                        int32_t xx = x - sn.wdir * k, yy = y - (k >> 1);
+                        if (xx >= 0 && xx < SN_W && yy >= 0 && (pass || !sn_near(bg[yy * SN_W + xx])))
+                            fb[yy * SN_W + xx] = sn_flake_c(xx, yy, 1 + (k > 1) + (k > 3));
+                    }
+                } else if (blue_on > 0.5f && sn.wind > 18.0f && f->z > 0.35f) {
+                    int32_t k, n = 1 + (int32_t)(sn.wind * f->z * (1.0f / 18.0f));
+                    for (k = 1; k <= n && k < 4; k++) {
+                        int32_t xx = x - sn.wdir * k, yy = y - (k >> 2);
+                        if (xx >= 0 && xx < SN_W && yy >= 0 && (pass || !sn_near(bg[yy * SN_W + xx])))
+                            fb[yy * SN_W + xx] = sn_flake_c(xx, yy, 1 + (k > 1) + (k > 2));
+                    }
+                }
             }
         }
     }
@@ -692,7 +690,7 @@ static void sn_light(void)
     sn.sun_e = fm_sin_turns(sn.day);
     sn.moon_up = n > 0.0f && n < 1.0f ? sc_smooth(n * 8.0f) * sc_smooth((1.0f - n) * 8.0f) : 0.0f;
     sn.moon_x = 40.0f + 160.0f * n;
-    sn.moon_y = (float)sn.hy + 24.0f - fm_sin_turns(n * 0.5f) * SN_MOON_A;   /* (from behind the mountains and back) */
+    sn.moon_y = (float)sn.hy + 12.0f - fm_sin_turns(n * 0.5f) * SN_MOON_A;   /* (from behind the mountains and back) */
     direct = sn.sun_e > -0.05f ? sc_smooth((sn.sun_e + 0.05f) * 6.0f) : 0.8f * sn.moon_up;
     sn.spark = direct * (1.0f - sn.veil);
 }
@@ -714,10 +712,14 @@ static void sn_weather(float dt)
     sn.gust += fm_clampf(sn.gust_to - sn.gust, -dt * 0.2f, dt * 0.3f);
     if (sn.gust > 0.5f && !sn.chimed) {               /* a gust rising: the wind chime, once a gust */
         sn.chimed = 1;
-        if (!cd_quiet())
+        if (!cd_quiet()) {
             cd_chime(0.3f + 0.4f * sc_frand(), 1 + (int)(sc_rnd() % 2u), sn.gust);
+            sn.berry_t = 0.4f;
+        }
     } else if (sn.gust < 0.3f)
         sn.chimed = 0;
+    if (sn.berry_t > 0.0f)
+        sn.berry_t = fm_maxf(0.0f, sn.berry_t - dt);
     if ((sn.drift += sn.gust * dt) >= 300.0f)         /* (each wisp's speed a whole number of px: folds unbroken) */
         sn.drift -= 300.0f;
     sn.gk = fm_fabsf(g - sn.gk) <= dt * 0.15f ? g : sn.gk + (g > sn.gk ? dt : -dt) * 0.15f;   /* (a mood's wind rises
@@ -764,7 +766,10 @@ static void sn_flake_new(sn_flake_t *f, int fresh)    /* fresh: anywhere in its 
  * settling may be heard, where it settled */
 static void sn_flakes(float dt)
 {
-    int i, n = 4 + (int)(sn.snow * (float)(SN_NF - 4));
+    int i, n = 4 + (int)(sn.snow * (float)(SN_NF - 4)), em = sn_eff_mood();
+    float fall_mul = em == 1 ? 0.72f : em == 3 ? 1.32f : em == 4 ? 0.60f : 0.90f;
+    float wind_mul = em == 1 ? 0.16f : em == 3 ? 1.60f : em == 4 ? 0.25f : 0.65f;
+    float wind_add = em == 3 ? 18.0f : 0.0f;
     for (i = 0; i < SN_NF; i++) {
         sn_flake_t *f = &sn_f[i];
         if (!f->on) {
@@ -781,9 +786,9 @@ static void sn_flakes(float dt)
             }
             continue;
         }
-        f->y += dt * (7.0f + 23.0f * f->z) * SN_K * (1.0f + 0.3f * sn.gust);   /* (as long a fall as at 240: as
-                                                       * many settling) */
-        f->x += dt * ((float)sn.wdir * sn.wind * (0.3f + 0.7f * f->z) + 5.0f * f->z * fm_sin_turns(sn.t * 0.23f + f->ph));
+        f->y += dt * (7.0f + 23.0f * f->z) * SN_K * (1.0f + 0.3f * sn.gust) * fall_mul;
+        f->x += dt * ((float)sn.wdir * (sn.wind * wind_mul + wind_add) * (0.3f + 0.7f * f->z) +
+                      5.0f * f->z * fm_sin_turns(sn.t * 0.23f + f->ph));
         if (f->x > 270.0f)
             f->x -= 300.0f;
         else if (f->x < -30.0f)
@@ -902,12 +907,12 @@ static void sn_step(uint32_t dt_ms)
     sn_weather(dt);
     sn_light();
     cd_step(dt_ms);
-    cd_light(sn.day > 0.42f && sn.day < 0.60f ? SC_YO : sn.day >= 0.60f && sn.day < 0.92f ? SC_MINYO : SC_BRIGHT);
-    sn_flakes(dt);                                    /* (Natural: the scale the light's; a mood holds its own) */
+    sn_flakes(dt);
     sn_clumps(dt);
     sn_bed();
     sc_tone(2, -0.3f + 1.2f * sn.gust);             /* (a gust: the wind's drone rises; the grey: the bass darker) */
     sc_tone(4, 0.2f - 0.6f * sn.veil);
+    sc_pic_step(&sn.pic, sc_mood_base(sn.kv[SN_K_MOOD], SN_NMOOD), dt);
     sn_palette();
 }
 
@@ -974,6 +979,7 @@ SC_SMALL static void sn_enter(uint32_t seed, int16_t *kv)
     sn.day = sn.hold >= 0.0f ? sn.hold : 0.30f + 0.06f * (float)(seed % 100u) * 0.01f;   /* (Natural: an afternoon
                                                        * of snow) */
     sc_glide_at(&sn.glide, sn.hold);
+    sc_pic_at(&sn.pic, m);
     sc_seed(sn.seed * 2654435761u + 7u);
     r8_dark(SN_DARK);
     sn.veil = -1.0f;                                  /* (the sky as the snow has it, at once) */
@@ -991,9 +997,8 @@ SC_SMALL static void sn_enter(uint32_t seed, int16_t *kv)
     cd_init(seed);
     cd_activity((float)kv[SN_K_ACT] * 0.01f);
     cd_echo_amount((float)kv[SN_K_ECHO] * 0.01f);
-    cd_change_mode(1);                                /* (the key's drift: always slow) */
-    if (m > 0)
-        cd_tune(SN_MOOD_SCALE[m], 0.0f);
+    cd_change_mode(m == 0);
+    cd_tune(SN_SCALE, 0.0f);
     cd_range(SN_KLO, SN_KN);
     fm_part_patch(1, SN_TONE_SLOT[kv[SN_K_TONE] % SN_NTONE]);   /* the flakes */
     fm_part_patch(2, FM_ENG_SLOT + FM_ES_WIND);       /* the drone: the wind's own note */
@@ -1034,7 +1039,8 @@ SC_SMALL static void sn_knob(int i, int32_t e)
         for (j = 1; j < SC_NUSED; j++)
             if (j != SN_K_SPACE)
                 sn_knob(j, 0);
-        cd_tune(SN_MOOD_SCALE[m], 0.0f);
+        cd_change_mode(m == 0);
+        cd_tune(SN_SCALE, 0.0f);
         sn.hold = SN_MOOD_DAY[m];
         return;
     }

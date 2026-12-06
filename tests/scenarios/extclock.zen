@@ -1,0 +1,130 @@
+# Clock alone on USB, starting with the scene stopped and internal BPM Off.
+autoplay 0
+reboot
+wait 800
+tap FX
+spin K1 -41
+expect tempobpm 0
+wait 4000
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 20
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 20
+midi F8 00 00
+wait 20
+expect shownbpm 120
+expect stopped 1
+wait 32
+expect fmfx9 63
+shot extclock-tempo.png
+# Edit the fallback during lock. Polling must not replace the measured tempo.
+spin K1 1
+expect tempobpm 80
+expect shownbpm 120
+wait 800
+expect shownbpm 120
+wait 250
+expect tempobpm 80
+expect shownbpm 80
+expect fmfx9 70
+# Start on TRS, then twelve 25-ms intervals (100 BPM). USB pulses are duplicates.
+miditrs FA 00 00
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+miditrs F8 00 00
+midi F8 00 00
+wait 25
+expect stopped 0
+expect shownbpm 100
+expect fmfx9 69
+# The same source speeds up to 125 BPM: smooth the change over consecutive windows.
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+miditrs F8 00 00
+wait 20
+expect shownbpm >100
+expect shownbpm <125
+miditrs FC 00 00
+wait 40
+expect stopped 1
+expect shownbpm 80
+expect fmfx9 70
+miditrs FB 00 00
+wait 40
+expect stopped 0
+expect shownbpm 80
+expect tempobpm 80

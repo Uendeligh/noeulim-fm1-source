@@ -29,7 +29,7 @@ static const int16_t RN_KNOB[SC_NKNOB][4] = {   /* lo, hi, step, default; Space 
 #define RN_NMOOD 5
 static const char *const RN_MOOD_NAME[RN_NMOOD] = {"Natural", "Drizzle", "Shower", "Dusk Rain", "Night Rain"};
 static const float RN_MOOD_DAY[RN_NMOOD] = {-1.0f, 0.30f, 0.36f, 0.54f, 0.74f};
-static const int8_t RN_MOOD_SCALE[RN_NMOOD] = {-1, SC_YO, SC_MINYO, SC_MINYO, SC_MINYO};
+#define RN_SCALE SC_YO                                 /* fixed per scene: mood changes hold the scene's key and scale */
 static const sc_set_t RN_MOODS[RN_NMOOD][5] = {
     {{RN_K_ACT, 30}, {RN_K_NOTES, 55}, {RN_K_DRONE, 30}, {RN_K_RAIN, 50}, {RN_K_ECHO, 40}},
     {{RN_K_ACT, 25}, {RN_K_NOTES, 55}, {RN_K_DRONE, 25}, {RN_K_RAIN, 25}, {RN_K_ECHO, 45}},
@@ -48,6 +48,7 @@ enum {
     RN_C_RIP = 164,    /* 4: a ring on the pond, fresh .. fading */
     RN_C_LAMP = 168,   /* 6: the lamp, its flame .. its last light */
     RN_C_REFL = 174,   /* 4: the lamp on the pond */
+    RN_C_ART = 180,    /* SC_ART_NC (48): 180..227, damchae background */
 };
 #define RN_NB 16
 #define RN_NI 64
@@ -64,22 +65,22 @@ enum {
 #define RN_KN 9
 #define RN_MOOD_S 5.0f                                /* a mood's Rain: s to come on */
 
-/* the light through the day under the rain: keyframes, mixed. A grey wash over the paper by day, deeper at dusk;
- * indigo over it all at night */
+/* the light through the day under the rain: keyframes, mixed. A pale grey wash over the paper by day, a grey-violet
+ * at dusk; indigo ink over it at night, not a black */
 typedef struct {
     float day;
     uint32_t paper, top, hor, ink;                    /* the paper; the wash overhead, at the horizon; the ink */
     uint8_t top_amt, hor_amt, night;                  /* how much wash overhead, at the horizon; the night (0..255) */
 } rn_key_t;
 static const rn_key_t RN_KEYS[] = {
-    {0.00f, 0xD8D4CCu, 0x4A5470u, 0xA8A4A8u, 0x1E2028u, 140, 80, 150},
-    {0.10f, 0xE2DED4u, 0x7A808Eu, 0xC8C6C0u, 0x1C1E24u, 90, 50, 0},
-    {0.25f, 0xE6E2D8u, 0x8A8E98u, 0xD6D2C8u, 0x1C1C22u, 70, 40, 0},
-    {0.42f, 0xE2DCCEu, 0x868694u, 0xCFC6B8u, 0x1E1C22u, 80, 45, 0},
-    {0.52f, 0xD6CCBEu, 0x4E5272u, 0x9A8C8Eu, 0x1A1A26u, 140, 90, 60},
-    {0.60f, 0xC8C6C4u, 0x202A4Cu, 0x3E4668u, 0x0E1222u, 200, 170, 200},
-    {0.75f, 0xC4C4C2u, 0x141C36u, 0x2A3252u, 0x080C18u, 220, 200, 255},
-    {0.92f, 0xC8C6C2u, 0x1C2440u, 0x485070u, 0x0C1020u, 200, 160, 200},
+    {0.00f, 0xE4E0D6u, 0x5A6478u, 0xC8C4BCu, 0x2A3240u, 140, 80, 150},
+    {0.10f, 0xE8E4DAu, 0x8A9098u, 0xD4D0C8u, 0x2C3238u, 90, 50, 0},
+    {0.25f, 0xEDE8DEu, 0x9AA0A6u, 0xDCD8D0u, 0x2C3238u, 70, 40, 0},
+    {0.42f, 0xE4E0D6u, 0x8A9098u, 0xD0CCC4u, 0x2A3240u, 80, 45, 0},
+    {0.52f, 0xD8D0C8u, 0x6A7080u, 0xB0A8ACu, 0x2A3240u, 140, 90, 60},
+    {0.60f, 0xD0CCC8u, 0x4A5468u, 0x9A8E9Eu, 0x242C40u, 200, 170, 200},
+    {0.75f, 0xC8C6C8u, 0x2A3448u, 0x5C6C84u, 0x1E2638u, 220, 200, 255},
+    {0.92f, 0xD0D0D2u, 0x3A4458u, 0x7A8494u, 0x242C40u, 200, 160, 200},
 };
 #define RN_NKEY ((int)(sizeof RN_KEYS / sizeof RN_KEYS[0]))
 
@@ -102,6 +103,7 @@ static struct {
     float day, hold, t;                               /* the time of day; a mood's (< 0: Natural); the clock, seconds */
     sc_clock_t clk;
     sc_glide_t glide;
+    sc_pic_t pic;
     float night, rain, slant, lamp;                   /* the night (0..1); the rain now (0..1); its slant (px across a
                                                        * px down); the lamp lit (0..1) */
     float wander_was;                                 /* (the rain's wander last step: a shower comes as it rises) */
@@ -115,7 +117,6 @@ static struct {
                                                        * of it below py) */
     float ring_acc, drip_next, big_next, swell_gap, swell_want;   /* (swell_gap: s before another shower's swell may
                                                                   * come; swell_want: s left to ask for one) */
-    int16_t mist_drawn;                               /* the Mist the hills were last drawn in (a mood changing it) */
     rn_drip_t dr[RN_ND];
     rn_blot_t bl[RN_NBL];
     int16_t bed_sent;                                 /* the rain bed's level last sent */
@@ -131,12 +132,11 @@ static int rn_in_pond(int32_t x, int32_t y)
     float ex = ((float)x + 0.5f - (float)rn.px) / (float)rn.pw, ey = ((float)y + 0.5f - (float)rn.py - RN_PRY) / RN_PRY;
     return ex * ex + ey * ey < 1.0f;
 }
-static int rn_wet(uint8_t c) { return c >= RN_C_WATER && c < RN_C_WATER + RN_NW; }
 
 static void rn_palette(void)
 {
     const rn_key_t *a = &RN_KEYS[RN_NKEY - 1], *b = &RN_KEYS[0];
-    float da = a->day - 1.0f, db = b->day, u, ta, ha, ng;
+    float da = a->day - 1.0f, db = b->day, u, ta, ha, ng, mist;
     uint32_t paper, top, hor, ink, lit, base, c, flame = 0xE0703Cu;
     int i, j;
     for (i = 0; i + 1 < RN_NKEY; i++)
@@ -163,6 +163,7 @@ static void rn_palette(void)
     ng = RN_LERP(night);
 #undef RN_LERP
     rn.night = ng;
+    mist = rn.kv ? (float)rn.kv[RN_K_MIST] * 0.01f : 0.5f;
     ta = fm_minf(1.0f, ta + 0.15f * rn.rain);         /* (a heavy rain darkens the sky) */
     lit = r8_mix(paper, 0xFFFFFFu, 0.3f);
     base = 0;
@@ -189,269 +190,235 @@ static void rn_palette(void)
     }
     for (j = 0; j < 4; j++)
         r8_pal_set(RN_C_REFL + j, r8_mix(base, flame, rn.lamp * (0.55f - 0.12f * (float)j)));
+    {
+        /* FAR stays three ridges (k 12..15, 16..18, 19..21). Natural keeps the mist wash.
+         * Named hours are absolute: hanji morning, ash-blue day, grey-violet dusk, ink-navy night
+         * whose vermilion lamp stays on the ACC layer. */
+        typedef struct {
+            sc_bank_t b;
+            float f0, f1, f2;
+            uint32_t near_c;
+        } rn_art_t;
+        static const rn_art_t RN_ART[4] = {
+            { { 0xE6E8DEu, 0xC5D4C8u, 0x2A3246u, 0xE0703Cu, 0x2A3246u,
+                {0.22f, 0.16f, 0.12f, 0.08f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f} },
+              0.10f, 0.18f, 0.26f, 0xEDE8DEu },
+            { { 0xB8BEC4u, 0x9AA6B0u, 0x2A3246u, 0xE0703Cu, 0x2A3246u,
+                {0.28f, 0.22f, 0.16f, 0.10f, 0.0f}, {0.14f, 0.12f, 0.08f, 0.04f, 0.0f} },
+              0.16f, 0.22f, 0.30f, 0xC5CDD4u },
+            { { 0x9A8E9Eu, 0xA8A4ACu, 0x242C40u, 0xE0703Cu, 0x242C40u,
+                {0.24f, 0.18f, 0.14f, 0.10f, 0.08f}, {0.46f, 0.40f, 0.32f, 0.20f, 0.0f} },
+              0.14f, 0.20f, 0.26f, 0xC8C0C4u },
+            { { 0x6E8098u, 0x5C6C84u, 0x1E2638u, 0xE0703Cu, 0x242C40u,
+                {0.12f, 0.10f, 0.08f, 0.10f, 0.30f}, {0.58f, 0.52f, 0.46f, 0.34f, 0.0f} },
+              0.08f, 0.12f, 0.16f, 0xE6CEBAu },
+        };
+        uint32_t mist_rgb = r8_mix(hor, paper, 0.45f * mist), ng_rgb = r8_mix(top, 0x1E2638u, 0.45f);
+        float day_k = 1.0f - ng, ng_amt = 0.58f * ng, u;
+        rn_art_t nat, na, nb, bo;
+        int ia = (int)rn.pic.a, ib = (int)rn.pic.b;
+        nat.b.wash = nat.b.far = mist_rgb;
+        nat.b.night = ng_rgb;
+        nat.b.acc_w = 0xE0703Cu;
+        nat.b.acc_n = ng_rgb;
+        nat.b.w[0] = (0.08f + 0.14f * mist + 0.06f * rn.rain) * day_k;
+        nat.b.w[1] = 0.0f;
+        nat.b.w[2] = (0.05f + 0.08f * mist) * day_k;
+        nat.b.w[3] = 0.06f * mist * day_k;
+        nat.b.w[4] = 0.0f;
+        nat.b.n[0] = ng_amt;
+        nat.b.n[1] = ng_amt;
+        nat.b.n[2] = ng_amt * 0.82f;
+        nat.b.n[3] = ng_amt * 0.45f;
+        nat.b.n[4] = 0.0f;
+        nat.f0 = (0.06f + 0.10f * mist) * day_k;
+        nat.f1 = (0.10f + 0.14f * mist) * day_k;
+        nat.f2 = (0.14f + 0.16f * mist) * day_k;
+        nat.near_c = mist_rgb;
+        na = ia >= 1 && ia <= 4 ? RN_ART[ia - 1] : nat;
+        nb = ib >= 1 && ib <= 4 ? RN_ART[ib - 1] : nat;
+        u = sc_pic_pu(&rn.pic);
+        if (ia == ib || u >= 1.0f)
+            bo = nb;
+        else {
+            sc_bank_lerp(&bo.b, &na.b, &nb.b, u);
+            bo.f0 = na.f0 + (nb.f0 - na.f0) * u;
+            bo.f1 = na.f1 + (nb.f1 - na.f1) * u;
+            bo.f2 = na.f2 + (nb.f2 - na.f2) * u;
+            bo.near_c = r8_mix(na.near_c, nb.near_c, u);
+        }
+        sc_art_pal_bank(3, RN_C_ART, SC_L_SKY, bo.b.wash, bo.b.w[0], bo.b.night, bo.b.n[0]);
+        /* FAR 10색 3단 분할: k 12..15 앞 능선, 16..18 중간, 19..21 뒤 능선 */
+        sc_art_pal_range(3, RN_C_ART, 12, 4, bo.b.far, bo.f0, bo.b.night, bo.b.n[1]);
+        sc_art_pal_range(3, RN_C_ART, 16, 3, bo.b.far, bo.f1, bo.b.night, bo.b.n[1]);
+        sc_art_pal_range(3, RN_C_ART, 19, 3, bo.b.far, bo.f2, bo.b.night, bo.b.n[1]);
+        sc_art_pal_bank(3, RN_C_ART, SC_L_MID, bo.b.wash, bo.b.w[2], bo.b.night, bo.b.n[2]);
+        sc_art_pal_bank(3, RN_C_ART, SC_L_NEAR, bo.near_c, bo.b.w[3], bo.b.night, bo.b.n[3]);
+        sc_art_pal_bank(3, RN_C_ART, SC_L_ACC, bo.b.acc_w, bo.b.w[4], bo.b.acc_n, bo.b.n[4]);
+    }
     r8_pal_commit(0xFFFFFFu, 0, 0);
+    r8_pal_commit_range_ex(RN_C_ART + SC_ART_BANK0[SC_L_ACC], SC_ART_BANKN[SC_L_ACC], 0xFFFFFFu, 0, 0, 0);
 }
 
-/* the picture's own places, from its seed: the pond, the pavilion's side and its place on the bank, the ground */
+/* the picture's own places, aligned to the damchae pavilion (lower-right, x~172, y~82) and pond */
 SC_SMALL static void rn_place(void)
 {
     uint32_t h = rn.seed * 2654435761u;
     int32_t x;
-    float rk = 18.0f + (float)(h >> 3 & 7u) * 1.4f;          /* (the pines' rock: how high over the bank) */
-    rn.side = (h >> 27 & 1u) ? 1 : -1;
-    rn.px = (int16_t)(104 + (int)(h >> 8 & 31u));
-    rn.pw = (int16_t)(58 + (int)(h >> 14 & 15u));
-    rn.py = (int16_t)(112 + (int)(h >> 19 & 3u));
-    rn.vx = (int16_t)(rn.px + rn.side * (rn.pw * 3 / 4));   /* the pavilion at the pond's edge, over the water */
-    rn.vx = (int16_t)(rn.vx < 22 ? 22 : rn.vx > RN_W - 22 ? RN_W - 22 : rn.vx);
-    rn.vy = (int16_t)(rn.py + 5);
-    for (x = 0; x < RN_W; x++) {
-        float d = (float)(x - rn.px) * (float)rn.side, g = (float)rn.py - 3.0f;   /* d < 0: toward the pines */
-        g -= 2.0f * sc_noise2((float)x * 0.08f, 1.0f, 140, rn.seed);
-        if (d < -(float)rn.pw * 0.7f)                 /* the pines' rock rising off the bank */
-            g -= rk * sc_smooth((-d - (float)rn.pw * 0.7f) * 0.05f) *
-                 (0.75f + 0.25f * sc_noise2((float)x * 0.12f, 2.0f, 141, rn.seed));
-        rn.gtop[x] = (uint8_t)g;
-    }
-}
-
-/* the sky: the paper under a grey wash in bands, long low rain clouds */
-SC_SMALL static void rn_sky(void)
-{
-    int32_t x, y, i, hy = 96;
-    uint8_t *px = r8_bg.px;
-    for (y = 0; y < RN_H; y++) {
-        int32_t f = (y > hy ? hy : y) * (RN_NB - 1) * 16 / hy;
-        for (x = 0; x < RN_W; x++) {
-            int32_t b = (f >> 4) + sc_mott(x, y, f & 15, rn.seed);
-            px[y * RN_W + x] = (uint8_t)(RN_C_SKY + (b > RN_NB - 1 ? RN_NB - 1 : b) * 2 + sc_fibre(x, y, rn.seed));
-        }
-    }
-    for (i = 0; i < 7; i++) {                         /* the clouds: long washes, the brush wet, darker at the top */
-        float cy = 4.0f + 40.0f * sc_frand(), len = 90.0f + 160.0f * sc_frand(), x0 = -60.0f + 300.0f * sc_frand() - len * 0.5f,
-              th = 3.0f + 5.0f * sc_frand(), ph = sc_frand();
-        for (x = (int32_t)x0; x < (int32_t)(x0 + len); x++) {
-            float u = ((float)x - x0) / len, tp = fm_powf(fm_maxf(0.0f, fm_sin_turns(u * 0.5f)), 0.6f), t = th * tp,
-                  yc = cy + 3.0f * fm_sin_turns(u * 0.6f + ph);
-            if (x < 0 || x >= RN_W)
-                continue;
-            for (y = (int32_t)(yc - t - 1.0f); y <= (int32_t)(yc + t + 1.0f); y++) {
-                float e = ((float)y + 0.5f - yc) / (t + 0.01f),
-                      dn = (1.0f - e * e) * (0.4f + sc_noise2((float)x * 0.04f, (float)y * 0.3f, 142 + (uint32_t)i, rn.seed)) * tp;
-                int32_t lv = (int32_t)(dn * (e < 0.0f ? 2.2f : 1.4f) * 16.0f), c;
-                if (e * e >= 1.0f || y < 0 || y >= RN_H)
-                    continue;
-                lv = (lv >> 4) + sc_mott(x, y, lv & 15, rn.seed);
-                c = px[y * RN_W + x];
-                if (lv > 0 && c < RN_C_CLOUD)
-                    px[y * RN_W + x] = (uint8_t)(RN_C_CLOUD + (c - RN_C_SKY) / 2 * 2 + (lv > 1));
-            }
-        }
-    }
-}
-
-/* the hills: three ridges one behind another, each a wash dark at its brow fading down into a band of mist (Mist:
- * more of it, the far ridges paler); grain down the nearest (준), dots of trees along the two nearer brows (미점) */
-SC_SMALL static void rn_hills(void)
-{
-    static const float BASE[3] = {50.0f, 68.0f, 86.0f}, AMP[3] = {26.0f, 20.0f, 13.0f}, D0[3] = {0.22f, 0.36f, 0.52f};
-    float mist = rn.kv ? (float)rn.kv[RN_K_MIST] * 0.01f : 0.5f, top[RN_W];
-    int32_t l, x, i;
-    rn.mist_drawn = (int16_t)(rn.kv ? rn.kv[RN_K_MIST] : -1);
-    for (l = 0; l < 3; l++) {
-        float d0 = D0[l] * (1.0f - (0.55f - 0.2f * (float)l) * mist), sc = 1.0f / (55.0f - 12.0f * (float)l);
-        int32_t bot = (int32_t)(BASE[l] + 20.0f - 10.0f * mist + 4.0f * (float)l);
-        for (x = 0; x < RN_W; x++) {
-            float r = 1.0f - fm_fabsf(2.0f * sc_noise2((float)x * sc, (float)l * 5.0f, 143, rn.seed) - 1.0f),
-                  n = sc_noise2((float)x * sc * 3.0f, (float)l * 5.0f + 2.0f, 144, rn.seed);
-            top[x] = BASE[l] - AMP[l] * (0.25f + 0.75f * r) + 4.0f * (n - 0.5f);
-            sc_wash(x, top[x], bot, d0, 30.0f + 10.0f * (float)l, 0.45f, RN_C_INK, RN_NI, rn.seed);
-        }
-        if (l == 0)
-            continue;
-        for (i = 0; i < 70 + 40 * l; i++) {           /* trees on the brow, a dot each */
-            float xx = sc_frand() * (float)RN_W, yy = top[(int32_t)xx] + 0.5f + 2.5f * sc_frand();
-            sc_stroke(&r8_bg, xx - 1.1f, yy, xx + 1.1f, yy + 0.2f, 0.6f, 0.45f, d0 * 0.9f, 0.0f, RN_C_INK, RN_NI, rn.seed);
-        }
-        if (l < 2)
-            continue;
-        for (i = 0; i < 30; i++) {                    /* the nearest's grain: short strokes down its slopes */
-            float xx = sc_frand() * (float)RN_W, y0 = top[(int32_t)xx] + 2.0f + 6.0f * sc_frand(), len = 2.5f + 3.5f * sc_frand();
-            sc_stroke(&r8_bg, xx, y0, xx - 2.0f + 1.5f * sc_frand(), y0 + len, 0.55f, 0.3f, 0.16f, 0.5f, RN_C_INK, RN_NI, rn.seed);
-        }
-    }
-}
-
-/* the near ground: a wash from its brow, a dry brush down it, its brow pressed, grass; the pond cut out of it, its
- * water a light wash deeper near, a fine line at its far edge, a few lines across it */
-SC_SMALL static void rn_ground(void)
-{
-    int32_t x, y, i;
-    uint8_t *px = r8_bg.px;
+    rn.side = 1;
+    rn.px = (int16_t)(110 + (int)(h >> 8 & 15u));
+    rn.pw = (int16_t)(76 + (int)(h >> 14 & 15u));
+    rn.py = (int16_t)(104 + (int)(h >> 19 & 3u));
+    rn.vx = (int16_t)(172 + (int)(h >> 11 & 7u) - 3);
+    rn.vy = (int16_t)(90 + (int)(h >> 15 & 3u) - 1);
+    rn.ex0 = (int16_t)(rn.vx - 14);
+    rn.ex1 = (int16_t)(rn.vx + 14);
+    rn.ey = (int16_t)(rn.vy - 12);
     for (x = 0; x < RN_W; x++)
-        sc_wash(x, (float)rn.gtop[x], RN_H + 10, 0.55f, (float)(RN_H - rn.gtop[x]) * 1.6f + 14.0f, 0.5f, RN_C_INK, RN_NI, rn.seed);
-    for (i = 0; i < 18; i++) {                        /* a dry brush along the rock, slanting down */
-        int32_t x0 = (int32_t)(sc_frand() * (float)RN_W);
-        float y0 = (float)rn.gtop[x0] + 2.0f + 5.0f * sc_frand(), len = 5.0f + 9.0f * sc_frand(), sl = sc_frand() < 0.5f ? 1.0f : -1.0f;
-        sc_stroke(&r8_bg, (float)x0, y0, (float)x0 + sl * len, y0 + len * 0.45f, 1.1f, 0.6f, 0.45f, 0.6f,
-                  RN_C_INK, RN_NI, rn.seed);
-    }
-    for (x = 0; x < RN_W; x++) {
-        float d = 0.6f + 0.25f * sc_noise2((float)x * 0.2f, 9.0f, 145, rn.seed);
-        sc_ink(px + rn.gtop[x] * RN_W + x, x, rn.gtop[x], d, RN_C_INK, RN_NI, rn.seed);
-    }
-    for (y = rn.py; y < RN_H; y++) {                  /* the pond */
-        float d = (float)(y - rn.py) / (float)(RN_H - rn.py);
-        int32_t f = (int32_t)((0.6f + 2.4f * d) * 16.0f);
-        for (x = 0; x < RN_W; x++)
-            if (rn_in_pond(x, y))
-                px[y * RN_W + x] = (uint8_t)(RN_C_WATER + (f >> 4) + sc_mott(x, y, f & 15, rn.seed) + sc_fibre(x, y, rn.seed));
-    }
-    for (x = 0; x < RN_W; x++)                        /* its edge: a pressed line where the bank meets it */
-        for (y = rn.py; y < RN_H; y++)
-            if (rn_in_pond(x, y)) {
-                sc_ink(px + y * RN_W + x, x, y, 0.55f / RN_WMAX, RN_C_WATER, RN_NW, rn.seed);
-                break;
-            }
-    for (i = 0; i < 14; i++) {                        /* lines across it, short far, longer near */
-        float d = sc_frand(), yl = (float)rn.py + 3.0f + d * (float)(RN_H - rn.py - 4), len = 8.0f + 30.0f * d,
-              x0 = (float)rn.px + (sc_frand() - 0.5f) * 2.0f * (float)rn.pw;
-        for (x = (int32_t)(x0 - len * 0.5f); x < (int32_t)(x0 + len * 0.5f); x++)
-            if (x >= 0 && x < RN_W && rn_in_pond(x, (int32_t)yl) && sc_noise2((float)x * 0.3f, (float)i, 146, rn.seed) > 0.25f)
-                sc_ink(px + (int32_t)yl * RN_W + x, x, (int32_t)yl, (0.12f + 0.12f * d) / RN_WMAX, RN_C_WATER, RN_NW, rn.seed);
-    }
-    for (i = 0; i < 6; i++) {                         /* tufts of grass along the bank */
-        int32_t x0 = (int32_t)(sc_frand() * (float)RN_W), k;
-        float y0 = (float)rn.gtop[x0] + 1.0f;
-        if (rn_in_pond(x0, (int32_t)y0 + 1) || fm_fabsf((float)(x0 - rn.vx)) < 16.0f)
-            continue;
-        for (k = 0; k < 4; k++)
-            sc_stroke(&r8_bg, (float)x0, y0, (float)x0 + (sc_frand() - 0.5f) * 6.0f, y0 - 3.0f - 4.0f * sc_frand(), 0.5f, 0.3f,
-                      0.7f, 0.2f, RN_C_INK, RN_NI, rn.seed);
-    }
-}
-
-/* the pavilion (정자): a roof of dark ink, its ridge short, its eaves sweeping up at the corners; posts, a floor, a
- * railing. Its eaves' corners and their row kept for the drops */
-SC_SMALL static void rn_pavilion(void)
-{
-    float cx = (float)rn.vx + 0.5f, fy = (float)rn.vy, ry = fy - 17.0f, hw = 15.0f, k;
-    int32_t x, y;
-    for (y = (int32_t)ry; y <= (int32_t)(ry + 6.0f); y++) {   /* the roof: wider down, its eaves curving up */
-        float t = ((float)y - ry) / 6.0f, w = 5.0f + (hw - 5.0f) * fm_sqrtf(t);
-        for (x = (int32_t)(cx - w - 1.0f); x <= (int32_t)(cx + w + 1.0f); x++) {
-            float e = fm_fabsf((float)x + 0.5f - cx) / w;
-            if (e > 1.0f || (float)y > ry + 6.0f - 2.2f * e * e * e * e)
-                continue;
-            sc_put(x, y, 0.72f + 0.2f * (1.0f - t), RN_C_INK, RN_NI, rn.seed);
-        }
-    }
-    for (k = -1.0f; k <= 1.0f; k += 2.0f)             /* the corners: a flick up */
-        sc_stroke(&r8_bg, cx + k * (hw - 2.0f), ry + 5.0f, cx + k * (hw + 1.5f), ry + 2.5f, 0.7f, 0.4f, 0.85f, 0.0f, RN_C_INK,
-                  RN_NI, rn.seed);
-    for (k = -1.0f; k <= 1.0f; k += 1.0f)             /* the posts */
-        sc_stroke(&r8_bg, cx + k * 9.0f, ry + 6.5f, cx + k * 9.0f, fy, 0.6f, 0.6f, 0.7f, 0.1f, RN_C_INK, RN_NI, rn.seed);
-    sc_stroke(&r8_bg, cx - 13.0f, fy, cx + 13.0f, fy, 0.8f, 0.8f, 0.8f, 0.1f, RN_C_INK, RN_NI, rn.seed);   /* the floor */
-    sc_stroke(&r8_bg, cx - 10.0f, fy - 4.0f, cx + 10.0f, fy - 4.0f, 0.4f, 0.4f, 0.45f, 0.3f, RN_C_INK, RN_NI, rn.seed);
-    sc_stroke(&r8_bg, cx - 1.0f, ry - 1.5f, cx + 1.0f, ry - 1.5f, 0.6f, 0.6f, 0.8f, 0.0f, RN_C_INK, RN_NI, rn.seed);
-    rn.ex0 = (int16_t)(cx - hw - 1.0f);
-    rn.ex1 = (int16_t)(cx + hw + 1.0f);
-    rn.ey = (int16_t)(ry + 4.0f);
-}
-
-/* the pines on the rock across the pond from the pavilion, leaning out over the water */
-SC_SMALL static void rn_pines(void)
-{
-    int32_t i, n = 2 + (int32_t)(sc_rnd() % 2u);
-    for (i = 0; i < n; i++) {
-        float x0 = rn.side > 0 ? 10.0f + 30.0f * sc_frand() + 8.0f * (float)i : 230.0f - 30.0f * sc_frand() - 8.0f * (float)i;
-        sc_pine(x0, (float)rn.gtop[(int32_t)x0] + 1.5f, 24.0f + 12.0f * sc_frand(), (float)rn.side * (3.0f + 6.0f * sc_frand()),
-                RN_C_INK, RN_NI, rn.seed);
-    }
+        rn.gtop[x] = (uint8_t)((float)rn.py - 3.0f - 2.0f * sc_noise2((float)x * 0.08f, 1.0f, 140, rn.seed));
 }
 
 SC_SMALL static void rn_background(void)
 {
-    uint32_t keep = sc_rnd_state;
-    sc_seed(rn.seed * 2246822519u + 5u);
-    rn_sky();
-    rn_hills();
-    rn_ground();
-    rn_pines();
-    rn_pavilion();
-    sc_rnd_state = keep;
+    sc_art_decode(3, r8_bg.px, RN_C_ART);
 }
 
-/* ink over what is on the frame (sc_blot): the land's own, the pond's own */
-static uint8_t rn_inked(uint8_t c, float d, int32_t x, int32_t y)
+static void rn_ring_draw(const rn_ring_t *g, int m)   /* 큰 타원 동심원 파문 (무드별 강약 차별화) */
 {
-    uint8_t p = c;
-    if (c >= RN_C_INK && c < RN_C_INK + RN_NI)
-        sc_ink(&p, x, y, d, RN_C_INK, RN_NI, rn.seed);
-    else if (rn_wet(c))
-        sc_ink(&p, x, y, d * (1.0f / RN_WMAX), RN_C_WATER, RN_NW, rn.seed);
-    return p;
-}
-
-static void rn_ring_draw(const rn_ring_t *g)          /* a ring spreading on the pond, seen aslant: two after a while */
-{
-    float k = g->age / g->life, r = g->r * fm_sqrtf(k), r2;
-    int32_t j, n, tone = (int32_t)(k * 3.99f);
-    for (r2 = r; r2 > 1.0f; r2 = r2 < r ? 0.0f : r * 0.55f) {
-        n = 6 + (int32_t)(r2 * 5.0f);
+    float k = g->age / g->life;
+    float rmax = m == 2 ? fm_minf(24.0f, fm_maxf(15.0f, g->r * 1.9f))
+               : m == 1 ? fm_minf(14.0f, fm_maxf(8.0f, g->r * 1.15f))
+                        : fm_minf(20.0f, fm_maxf(12.0f, g->r * 1.65f));
+    float r = rmax * fm_sqrtf(k);
+    int32_t j, n, ring, nring = m == 1 ? 2 : 3, tone0 = (int32_t)(k * 3.99f);
+    static const float RMUL[3] = {1.0f, 0.64f, 0.34f};
+    static const float RKMIN[3] = {0.0f, 0.24f, 0.52f};
+    if (m != 1 && k < 0.28f) {                        /* 충격 직후 물방울 튀김 (Drizzle 억제, Shower 강조) */
+        float su = k * (1.0f / 0.28f), sh = (m == 2 ? 6.5f : 4.5f) * fm_sin_turns(su * 0.5f);
+        int32_t dx, dlim = m == 2 ? 2 : 1;
+        for (dx = -dlim; dx <= dlim; dx++) {
+            float adx = (float)(dx < 0 ? -dx : dx);
+            int32_t sx = (int32_t)(g->x + (float)dx * (1.5f + (m == 2 ? 3.2f : 2.5f) * su));
+            int32_t sy = (int32_t)(g->y - sh * (dx == 0 ? 1.0f : adx > 1.5f ? 0.45f : 0.72f));
+            if (sx >= 0 && sx < RN_W && sy >= 0 && sy < RN_H &&
+                sc_art_layer(r8_bg.px[sy * RN_W + sx], RN_C_ART) < SC_L_NEAR) {
+                r8_fb.px[sy * RN_W + sx] = (uint8_t)(RN_C_RIP + (su > 0.6f ? 1 : 0));
+                if (m == 2 && sy + 1 < RN_H && sc_art_layer(r8_bg.px[(sy + 1) * RN_W + sx], RN_C_ART) < SC_L_NEAR)
+                    r8_fb.px[(sy + 1) * RN_W + sx] = (uint8_t)(RN_C_RIP + 1);
+            }
+        }
+    }
+    for (ring = 0; ring < nring; ring++) {
+        float r2 = r * RMUL[ring];
+        int32_t tone = tone0 + (ring > 0 && k < RKMIN[ring] + 0.14f ? 1 : 0);
+        if (k < RKMIN[ring] || r2 <= 1.2f)
+            continue;
+        if (tone > 3)
+            tone = 3;
+        n = 8 + (int32_t)(r2 * 5.2f);
         for (j = 0; j < n; j++) {
             float a = (float)j / (float)n;
-            int32_t x = (int32_t)(g->x + r2 * fm_sin_turns(a + 0.25f)), y = (int32_t)(g->y + r2 * 0.32f * fm_sin_turns(a));
-            if (k > 0.8f && (float)(sc_hash(j, (int32_t)(g->x * 16.0f), r2 < r, rn.seed) >> 24) < (k - 0.8f) * 1280.0f)
-                continue;                             /* (dying: it breaks up, not out at once) */
-            if (x >= 0 && x < RN_W && y >= 0 && y < RN_H && rn_wet(r8_bg.px[y * RN_W + x]))
+            int32_t x = (int32_t)(g->x + r2 * fm_sin_turns(a + 0.25f)), y = (int32_t)(g->y + r2 * 0.34f * fm_sin_turns(a));
+            if (k > 0.8f && (float)(sc_hash(j, (int32_t)(g->x * 16.0f), ring, rn.seed) >> 24) < (k - 0.8f) * 1280.0f)
+                continue;
+            if (x >= 0 && x < RN_W && y >= 0 && y < RN_H && rn_in_pond(x, y) &&
+                sc_art_layer(r8_bg.px[y * RN_W + x], RN_C_ART) == SC_L_MID)
                 r8_fb.px[y * RN_W + x] = (uint8_t)(RN_C_RIP + tone);
         }
-        if (k < 0.35f)
-            break;
-        if (k < 0.5f)
-            tone = 3;                                 /* (the second ring comes up faint) */
     }
 }
 
 static void rn_draw(void)
 {
+    int m = rn.kv ? sc_mood_base(rn.kv[RN_K_MOOD], RN_NMOOD) : 0;
+    float w0 = sc_pic_w(&rn.pic, 0), w1 = sc_pic_w(&rn.pic, 1), w2 = sc_pic_w(&rn.pic, 2);
+    float w3 = sc_pic_w(&rn.pic, 3), w4 = sc_pic_w(&rn.pic, 4), rest = w0 + w3 + w4;
     int32_t i, x, y, n = (int32_t)((float)RN_NSTREAK * rn.rain), nmax = (int32_t)((float)n * (1.0f + rn.veil));
     uint8_t *fb = r8_fb.px, *bg = r8_bg.px, dc;
     r8_copy(&r8_fb, &r8_bg);
+    if (rn.rain > 0.1f || (rn.kv && rn.kv[RN_K_WATER] > 0)) {
+        int phase = (int)(rn.t * 10.0f);
+        sc_art_shear_mid(fb, bg, rn.py > 8 ? rn.py - 8 : 0, RN_H, phase, 1, RN_C_ART, phase & 1);
+    }
+    {                                                 /* 산능선 사이를 좌->우로 흐르는 한지빛 반투명 산안개 구름 띠 (Night Rain OFF, Drizzle 3겹 강조, Shower 옅게) */
+        static const int16_t MY0[3] = {28, 46, 64};
+        static const int16_t MH[3] = {15, 16, 16};
+        static const float MSPD[3] = {3.2f, 4.8f, 6.4f};
+        static const int16_t MMAXK[3] = {19, 16, 12}; /* 각 겹이 가려지지 않고 통과하는 앞 능선 경계 */
+        float mist = rn.kv ? (float)rn.kv[RN_K_MIST] * 0.01f : 0.5f;
+        float mstr = (w1 * (0.72f + 0.52f * mist) + w2 * (0.14f + 0.22f * mist) +
+                      w3 * (0.24f + 0.36f * mist) + w0 * (0.35f + 0.65f * mist)) * (1.0f - w4);
+        float mcut = 0.34f * w1 + 0.54f * w2 + 0.44f * rest;
+        int32_t b, tmax = (int32_t)(15.0f * w1 + 7.0f * w2 + 13.0f * rest + 0.5f);
+        if (mstr > 0.02f)
+        for (b = 0; b < 3; b++) {   /* Night Rain (w4) drives mstr to 0, so the bands stay off */
+            float drift = rn.t * MSPD[b] * (1.0f - 0.15f * w1);
+            uint8_t mcol = (uint8_t)(RN_C_SKY + 24 + b * 2);
+            for (y = MY0[b]; y < MY0[b] + MH[b] && y < rn.py; y++) {
+                float vy = (float)(y - MY0[b]) / (float)MH[b];
+                float env = fm_sin_turns(vy * 0.5f);
+                for (x = 0; x < RN_W; x++) {
+                    uint8_t bc = bg[y * RN_W + x];
+                    int lay = sc_art_layer(bc, RN_C_ART);
+                    int kidx = (int)bc - (int)RN_C_ART;
+                    float nv;
+                    int32_t thr;
+                    if (lay >= SC_L_MID || (lay == SC_L_FAR && kidx < MMAXK[b]))
+                        continue;
+                    nv = sc_noise2(((float)x - drift) * 0.028f + (float)b * 5.3f, (float)y * 0.14f + (float)b * 3.1f, 157, rn.seed);
+                    if (nv < mcut)
+                        continue;
+                    thr = (int32_t)((nv - mcut) * 2.2f * env * mstr * 16.0f);
+                    if (thr > tmax) thr = tmax;
+                    if (thr > 0 && sc_mott(x, y, thr, rn.seed + (uint32_t)b))
+                        fb[y * RN_W + x] = mcol;
+                }
+            }
+        }
+    }
     if (nmax > RN_NSTREAK)
         nmax = RN_NSTREAK;                            /* (never more streaks than the heaviest rain's) */
-    if (rn.lamp > 0.02f) {                            /* the lamp in the pavilion, its light on the pond */
+    if (rn.lamp > 0.02f) {                            /* 정자 등불 숨결 + 연못 수면 아래 크게 흔들리는 주홍 빛줄기 (Night Rain 글로우·빛줄기 확대) */
+        int32_t grx = 9 + (int)(4.0f * w4 + 0.5f), gry = 8 + (int)(3.0f * w4 + 0.5f);
         float lx = (float)rn.vx + 0.5f, ly = (float)rn.vy - 8.0f,
-              fl = 0.85f + 0.15f * sc_noise2(rn.t * 3.0f, 0.0f, 150, rn.seed);
-        for (y = (int32_t)ly - 6; y <= (int32_t)ly + 6; y++)
-            for (x = (int32_t)lx - 7; x <= (int32_t)lx + 7; x++) {
-                float dx = ((float)x + 0.5f - lx) / 7.0f, dy = ((float)y + 0.5f - ly) / 6.0f, e = (dx * dx + dy * dy) / fl;
+              tq = fm_floorf(rn.t * 12.5f) * 0.08f,
+              breath = (0.78f - 0.06f * w3) + (0.22f + 0.06f * w3) * (0.5f + 0.5f * fm_sin_turns(rn.t * 0.42f)),
+              fl = breath * (0.86f + 0.14f * sc_noise2(tq * 3.0f, 0.0f, 150, rn.seed)),
+              cdx = 0.22f + 0.04f * w4, cdy = 0.30f + 0.04f * w4,
+              irx = 1.0f / (float)grx, iry = 1.0f / (float)gry;
+        for (y = (int32_t)ly - gry; y <= (int32_t)ly + gry; y++)
+            for (x = (int32_t)lx - grx; x <= (int32_t)lx + grx; x++) {
+                float dx = ((float)x + 0.5f - lx) * irx, dy = ((float)y + 0.5f - ly) * iry, e = (dx * dx + dy * dy) / fl;
                 int32_t lv = (int32_t)(e * 5.0f * 16.0f);
-                uint8_t c;
-                if (e >= 1.0f || x < 0 || x >= RN_W || y < 0)
+                int lay;
+                if (e >= 1.0f || x < 0 || x >= RN_W || y < 0 || y >= RN_H)
                     continue;
                 lv = (lv >> 4) + sc_mott(x, y, lv & 15, rn.seed);
-                c = bg[y * RN_W + x];
-                if (lv < 1 && fm_fabsf(dx) < 0.2f && fm_fabsf(dy) < 0.3f)
-                    fb[y * RN_W + x] = RN_C_LAMP;     /* the flame */
-                else if (lv < 6 && (c < RN_C_INK + 40 || lv < 2))
+                lay = sc_art_layer(bg[y * RN_W + x], RN_C_ART);
+                if (lv < 1 && fm_fabsf(dx) < cdx && fm_fabsf(dy) < cdy)
+                    fb[y * RN_W + x] = RN_C_LAMP;
+                else if (lv < 6 && (lay == SC_L_NEAR || lay == SC_L_ACC || (w4 > 0.45f && lv < 4)))
                     fb[y * RN_W + x] = (uint8_t)(RN_C_LAMP + (lv < 1 ? 1 : lv > 5 ? 5 : lv));
             }
-        for (y = rn.py + 1; y < RN_H; y++) {          /* its light on the water: broken strokes, wider near */
-            float d = (float)(y - rn.py) / (float)(RN_H - rn.py), w = 1.5f + 6.0f * d,
-                  on = sc_noise2((float)y * 0.8f, rn.t * 0.4f, 151, rn.seed);
-            if (on < 0.45f)
+        for (y = rn.py + 1; y < RN_H; y++) {          /* 연못 아래 흔들리는 주홍 빛줄기 */
+            float d = (float)(y - rn.py) / (float)(RN_H - rn.py),
+                  sway = ((2.5f + 0.5f * w4) + (5.5f + 1.3f * w4) * d) * fm_sin_turns(rn.t * 0.50f + d * 2.2f),
+                  cx = lx + sway,
+                  w = ((2.5f + w4) + (9.0f + 2.5f * w4) * d) * breath,
+                  on = sc_noise2((float)y * 0.7f, rn.t * 0.55f, 151, rn.seed);
+            if (on < 0.32f - 0.12f * w4)
                 continue;
-            for (x = (int32_t)(lx - w); x <= (int32_t)(lx + w); x++)
-                if (x >= 0 && x < RN_W && rn_wet(bg[y * RN_W + x]) &&
-                    sc_noise2((float)x * 0.4f, (float)y + rn.t * 0.6f, 152, rn.seed) < 0.7f - fm_fabsf((float)x - lx) / (w + 1.0f) * 0.6f)
+            for (x = (int32_t)(cx - w); x <= (int32_t)(cx + w); x++)
+                if (x >= 0 && x < RN_W && rn_in_pond(x, y) &&
+                    sc_art_layer(bg[y * RN_W + x], RN_C_ART) == SC_L_MID &&
+                    sc_noise2((float)x * 0.35f, (float)y + rn.t * 0.7f, 152, rn.seed) <
+                        (0.82f + 0.08f * w4) - fm_fabsf((float)x - cx) / (w + 1.0f) * (0.58f - 0.12f * w4))
                     fb[y * RN_W + x] = (uint8_t)(RN_C_REFL + (int32_t)(d * 3.99f));
         }
     }
     for (i = 0; i < RN_NR; i++)                       /* the rings on the pond */
         if (rn_r[i].life > 0.0f)
-            rn_ring_draw(&rn_r[i]);
+            rn_ring_draw(&rn_r[i], m);
     dc = (uint8_t)(rn.night > 0.5f ? RN_C_RAIN : RN_C_INK + 50);   /* the eaves' drops: dark ink (night: the light) */
     for (i = 0; i < RN_ND; i++)                       /* the drops off the eaves */
         if (rn.dr[i].vy >= 0.0f) {
@@ -463,6 +430,8 @@ static void rn_draw(void)
                 fb[y * RN_W + x] = dc;
                 fb[(y + 1) * RN_W + x] = dc;
                 fb[(y + 2) * RN_W + x] = dc;
+                if (w3 > 0.5f && x + 1 < RN_W)        /* Dusk Rain: 처마 낙수 강조 */
+                    fb[(y + 1) * RN_W + x + 1] = dc;
             }
         }
     /* shortcut: the next drop's corner is not known till it falls (the scene's random numbers, the note's place), so
@@ -473,26 +442,36 @@ static void rn_draw(void)
             if (x >= 0 && x < RN_W)
                 fb[rn.ey * RN_W + x] = fb[(rn.ey + 1) * RN_W + x] = dc;
         }
-    for (i = 0; i < nmax; i++) {                      /* the rain: streaks falling, slanted with the wind, the brush
-                                                       * dry along them; far ones paler, slower, shorter */
+    for (i = 0; i < nmax; i++) {                      /* 굵은 원근 빗줄기: Drizzle 가늘고 잔잔, Shower 2px 굵은 사선 강조 */
         uint32_t h = rn_hash(i, 7, 0);
-        float far = (float)(h >> 24) * (1.0f / 256.0f), sp = 1.6f - 0.7f * far,
+        float far = (float)(h >> 24) * (1.0f / 256.0f),
+              sp = (1.35f * w1 + 2.0f * w2 + 1.7f * rest) - 0.75f * far,
               ph = rn.t * sp + (float)(h & 1023u) * (1.0f / 1024.0f), u = ph - fm_floorf(ph);
-        int32_t gen = (int32_t)fm_floorf(ph), k, len = 5 + (int32_t)((1.0f - far) * (3.0f + 5.0f * rn.rain));
+        int thick = far < 0.52f * w2 + 0.28f * rest;
+        int32_t gen = (int32_t)fm_floorf(ph), k,
+                len = thick ? (int32_t)(12.0f + 2.0f * w2 + 0.5f) + (int32_t)(6.0f * rn.rain + (1.0f - far * 1.9f) * 2.0f)
+                            : (int32_t)(5.0f - w1 + 0.5f) + (int32_t)((1.0f - far) * (w1 * (3.0f + 3.0f * rn.rain) +
+                                                                                     (1.0f - w1) * (4.0f + 5.0f * rn.rain)));
         uint32_t hg = rn_hash(i, gen, 1);
-        float y0 = -12.0f + u * (float)(RN_H + 12), x0 = (float)(hg % 300u) - 30.0f + rn.slant * y0;
+        float y0 = -18.0f + u * (float)(RN_H + 18), x0 = (float)(hg % 300u) - 30.0f + rn.slant * y0;
         uint8_t c = (uint8_t)(RN_C_RAIN + (int32_t)(far * 3.99f));
-        /* the rain in curtains: more streaks here, fewer there, a slow wave drifting across (as many in all); each
-         * streak's lot cast as it starts down, so none comes or goes in the air */
         if ((float)i >= (float)n * (1.0f + rn.veil * fm_sin_turns((float)(hg % 300u) * (1.0f / 170.0f) -
                                                                   (rn.t - u / sp) * 0.07f)))
             continue;
         for (k = 0; k < len; k++) {
+            int lay;
             x = (int32_t)(x0 + rn.slant * (float)k);
             y = (int32_t)y0 + k;
-            if (x < 0 || x >= RN_W || y < 0 || y >= RN_H || ((hg >> (k & 15)) & 3u) == 0)
+            if (x < 0 || x >= RN_W || y < 0 || y >= RN_H || (!thick && ((hg >> (k & 15)) & 3u) == 0))
+                continue;
+            lay = sc_art_layer(bg[y * RN_W + x], RN_C_ART);
+            if (far > 0.66f && lay >= SC_L_NEAR)
+                continue;
+            if (far > 0.33f && y < rn.ey && lay >= SC_L_NEAR)
                 continue;
             fb[y * RN_W + x] = c;
+            if (thick && x + 1 < RN_W && (k > 0 && k < len - 1))
+                fb[y * RN_W + x + 1] = (uint8_t)(RN_C_RAIN + 1);
         }
     }
     for (i = 0; i < RN_NBL; i++) {                    /* blots of ink: spreading, drying */
@@ -501,8 +480,8 @@ static void rn_draw(void)
         if (b->t < 0.0f)
             continue;
         k = b->t / b->life;
-        sc_blot(b->x, b->y, b->r * (0.3f + 0.7f * sc_smooth(fm_sqrtf(k) * 1.4f)), 0.36f, b->amt * (1.0f - k) * (1.0f - k),
-                b->salt, rn_inked);
+        sc_blot_art(b->x, b->y, b->r * (0.3f + 0.7f * sc_smooth(fm_sqrtf(k) * 1.4f)), 0.36f, b->amt * (1.0f - k) * (1.0f - k),
+                    b->salt, RN_C_ART, rn.seed);
     }
 }
 
@@ -554,11 +533,12 @@ static void rn_pond_at(float u, float v, float *x, float *y)   /* a place on the
  * notes stay sparse under a downpour), a small blot where one is */
 static void rn_rings(float dt)
 {
-    int i;
+    int i, m = rn.kv ? sc_mood_base(rn.kv[RN_K_MOOD], RN_NMOOD) : 0;
     for (i = 0; i < RN_NR; i++)
         if (rn_r[i].life > 0.0f && (rn_r[i].age += dt) >= rn_r[i].life)
             rn_r[i].life = 0.0f;
-    rn.ring_acc += dt * (1.0f + 14.0f * rn.rain) * rn.rain * (0.4f + 0.012f * (float)rn.kv[RN_K_ACT]);
+    rn.ring_acc += dt * (1.0f + 14.0f * rn.rain) * rn.rain * (0.4f + 0.012f * (float)rn.kv[RN_K_ACT]) *
+                   (m == 2 ? 1.35f : 1.0f);
     while (rn.ring_acc >= 1.0f) {
         float x, y, v = sc_frand();
         rn_ring_t *g;
@@ -613,7 +593,8 @@ static void rn_drips(float dt)
         if (cd_note(d->x * (1.0f / 240.0f), 0.35f + 0.3f * rn.rain, 1800, 3))
             rn_blot(d->x, d->to, 4.0f, 0.5f, 2.5f);
     }
-    if (rn.rain < 0.08f || (rn.drip_next -= dt * (0.3f + rn.rain)) > 0.0f)
+    if (rn.rain < 0.08f || (rn.drip_next -= dt * (((rn.kv && (sc_mood_base(rn.kv[RN_K_MOOD], RN_NMOOD) == 1 ||
+                                                              sc_mood_base(rn.kv[RN_K_MOOD], RN_NMOOD) == 3)) ? 0.55f : 0.3f) + rn.rain)) > 0.0f)
         return;
     rn.drip_next = 2.0f + 2.5f * sc_frand();
     rn_drip_go((int)(sc_rnd() & 1u));
@@ -633,7 +614,8 @@ static void rn_weather(float dt)
     rn.knob_was = kn;
     rn.veil = 0.3f + 0.5f * sc_smooth((w - 0.5f) * 5.0f);
     rn.rain = kn * (0.55f + 0.45f * sc_smooth(w * 1.4f - 0.2f));
-    rn.slant = (float)rn.side * -0.08f + (0.1f + 0.35f * g) * (0.3f + 0.012f * (float)rn.kv[RN_K_WIND]);
+    rn.slant = (float)rn.side * -0.08f + (0.1f + 0.35f * g) * (0.3f + 0.012f * (float)rn.kv[RN_K_WIND]) +
+               (rn.kv && sc_mood_base(rn.kv[RN_K_MOOD], RN_NMOOD) == 2 ? 0.10f : 0.0f);
     if (w > 0.62f && rn.wander_was <= 0.62f && knob > 0.15f && rn.swell_gap <= 0.0f) {
         rn.swell_gap = 40.0f;                         /* (counted down, not from the clock: it folds every 22 h) */
         rn.showers++;
@@ -705,14 +687,16 @@ static void rn_step(uint32_t dt_ms)
         rn.day = sc_glide(&rn.glide, rn.day, rn.hold, dt);
     }
     rn.lamp = sc_smooth((rn.night - 0.25f) * 3.0f);
+    if (rn.kv && sc_mood_base(rn.kv[RN_K_MOOD], RN_NMOOD) == 3 && rn.lamp < 0.45f)
+        rn.lamp = 0.45f;
     cd_step(dt_ms);
-    cd_light(rn.day > 0.10f && rn.day < 0.48f ? SC_YO : SC_MINYO);
     rn_weather(dt);
     rn_rings(dt);
     rn_drips(dt);
     rn_bed();
     sc_tone(4, -0.5f + 1.4f * rn.rain);              /* (a shower: the bowed bass opens; the pad a little) */
     sc_tone(2, -0.2f + 0.6f * rn.rain);
+    sc_pic_step(&rn.pic, sc_mood_base(rn.kv[RN_K_MOOD], RN_NMOOD), dt);
     rn_palette();
 }
 
@@ -779,6 +763,7 @@ SC_SMALL static void rn_enter(uint32_t seed, int16_t *kv)
     rn.hold = RN_MOOD_DAY[m];
     rn.day = rn.hold >= 0.0f ? rn.hold : 0.28f + 0.1f * (float)(seed % 100u) * 0.01f;   /* (Natural: a rainy midday) */
     sc_glide_at(&rn.glide, rn.hold);
+    sc_pic_at(&rn.pic, m);
     sc_seed(rn.seed * 2654435761u + 9u);
     r8_dark(RN_DARK);
     rn.wander_was = 1.0f;                             /* (no shower's swell the moment it starts) */
@@ -791,9 +776,8 @@ SC_SMALL static void rn_enter(uint32_t seed, int16_t *kv)
     cd_init(seed);
     cd_activity((float)kv[RN_K_ACT] * 0.01f);
     cd_echo_amount((float)kv[RN_K_ECHO] * 0.01f);
-    cd_change_mode(1);
-    if (m > 0)
-        cd_tune(RN_MOOD_SCALE[m], 0.0f);
+    cd_change_mode(m == 0);
+    cd_tune(RN_SCALE, 0.0f);
     cd_range(RN_KLO, RN_KN);
     fm_part_patch(1, RN_TONE_SLOT[kv[RN_K_TONE] % RN_NTONE]);   /* the drops on the pond */
     fm_part_patch(2, ZN_SOFT_PAD);                    /* the drone */
@@ -834,12 +818,12 @@ SC_SMALL static void rn_knob(int i, int32_t e)
         for (j = 1; j < SC_NUSED; j++)
             if (j != RN_K_SPACE)
                 rn_knob(j, 0);
-        cd_tune(RN_MOOD_SCALE[m], 0.0f);
+        cd_change_mode(m == 0);
+        cd_tune(RN_SCALE, 0.0f);
         rn.hold = RN_MOOD_DAY[m];
         rn.knob_off = rn.knob_was - (float)rn.kv[RN_K_RAIN] * 0.01f;
         rn.knob_t = RN_MOOD_S;
-        if (rn.kv && rn.kv[RN_K_MIST] != rn.mist_drawn)
-            rn_background();                          /* (the mood's own Mist: the hills again) */
+        rn_palette();
         return;
     }
     if (i == RN_K_SPACE) {
@@ -863,7 +847,7 @@ SC_SMALL static void rn_knob(int i, int32_t e)
     case RN_K_WARMTH: cd_depth_send(rn.kv[RN_K_WARMTH]); break;
     case RN_K_MIST:
         if (e)
-            rn_background();                          /* (the hills drawn again in more mist or less) */
+            rn_palette();                             /* (팔레트만 갱신: 디코드 생략) */
         break;
     case RN_K_PHRASE: cd_melody(rn.kv[RN_K_PHRASE] == 1); break;
     case RN_K_TIDE: cd_arc_amount((float)rn.kv[RN_K_TIDE] * 0.01f); break;

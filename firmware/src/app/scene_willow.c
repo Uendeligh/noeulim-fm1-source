@@ -29,7 +29,7 @@ static const int16_t WO_KNOB[SC_NKNOB][4] = {   /* lo, hi, step, default; Space 
 #define WO_NMOOD 5
 static const char *const WO_MOOD_NAME[WO_NMOOD] = {"Natural", "Morning", "Haze", "Dusk", "Night"};
 static const float WO_MOOD_DAY[WO_NMOOD] = {-1.0f, 0.10f, 0.36f, 0.49f, 0.74f};
-static const int8_t WO_MOOD_SCALE[WO_NMOOD] = {-1, SC_BRIGHT, SC_YO, SC_YO, SC_MINYO};
+#define WO_SCALE SC_BRIGHT                             /* fixed per scene: mood changes hold the scene's key and scale */
 static const sc_set_t WO_MOODS[WO_NMOOD][5] = {
     {{WO_K_ACT, 30}, {WO_K_NOTES, 55}, {WO_K_DRONE, 30}, {WO_K_BIRDS, 50}, {WO_K_ECHO, 40}},
     {{WO_K_ACT, 40}, {WO_K_NOTES, 60}, {WO_K_DRONE, 25}, {WO_K_BIRDS, 75}, {WO_K_ECHO, 35}},
@@ -47,6 +47,8 @@ enum {
     WO_C_MOON = 118,   /* 2: sc_ink_moon's lit, its night side */
     WO_C_HALO = 120,   /* 4: its light round it */
     WO_C_SONG = 124,   /* 4: a song's ring, fresh .. fading (vermilion) */
+    WO_C_ART = 132,    /* SC_ART_NC (48): 132..179, damchae background */
+    WO_C_SPR = 180,    /* 7: 180..186, SC_SPR_WO_RIDER */
 };
 #define WO_NB 16
 #define WO_NI 64
@@ -66,16 +68,16 @@ typedef struct {
     uint32_t paper, top, hor, ink, red;
     uint8_t top_amt, hor_amt, sun, stars;
 } wo_key_t;
-static const wo_key_t WO_KEYS[] = {   /* spring: a light haze, warm at the ends of the day; indigo at night */
-    {0.00f, 0xE4DCCFu, 0x5A6080u, 0xE0B49Au, 0x22222Au, 0xD0603Cu, 110, 70, 140, 120},
-    {0.08f, 0xEFEADCu, 0x9AA2B4u, 0xEEDFC6u, 0x1E1E26u, 0xD4704Au, 30, 30, 90, 0},
-    {0.25f, 0xF2EEE2u, 0xA2AAB8u, 0xF0EBDDu, 0x1C1C24u, 0xD25A40u, 20, 10, 70, 0},
-    {0.40f, 0xF1EADBu, 0x9C9CAEu, 0xEEDCC0u, 0x1E1C24u, 0xCE5236u, 26, 40, 110, 0},
-    {0.48f, 0xEEDCC2u, 0x6A6A8Cu, 0xE8BC9Au, 0x201C26u, 0xC8382Au, 70, 60, 220, 0},
-    {0.56f, 0xD4CCC6u, 0x2E3A64u, 0xB67A7Eu, 0x161A2Cu, 0xB43830u, 150, 110, 180, 80},
-    {0.66f, 0xD2D0CAu, 0x1A2244u, 0x3A4670u, 0x0C1020u, 0xA03430u, 205, 175, 40, 220},
-    {0.75f, 0xD8D6CEu, 0x121A36u, 0x2A345Cu, 0x080C1Au, 0xA03430u, 220, 195, 0, 255},
-    {0.92f, 0xD8D4CCu, 0x1C2446u, 0x5E5478u, 0x0C1020u, 0xB04030u, 200, 150, 60, 190},
+static const wo_key_t WO_KEYS[] = {   /* spring: ivory haze by day, apricot late, indigo ink at night */
+    {0.00f, 0xE8E0D4u, 0x5A6478u, 0xE0C4B0u, 0x2A3240u, 0xC87860u, 110, 70, 140, 120},
+    {0.08f, 0xF3EBDDu, 0xA0A8B4u, 0xE8E6D4u, 0x2C3238u, 0xC88068u, 30, 30, 90, 0},
+    {0.25f, 0xF4F0E6u, 0xA8B0B8u, 0xF2EEE4u, 0x2C3238u, 0xC07058u, 20, 10, 70, 0},
+    {0.40f, 0xF0E8D8u, 0x9A9AA8u, 0xE8D4BCu, 0x2A3240u, 0xC07058u, 26, 40, 110, 0},
+    {0.48f, 0xEAD8C4u, 0x6E7084u, 0xE6CEBAu, 0x2A3240u, 0xC07860u, 70, 60, 220, 0},
+    {0.56f, 0xD4CCC6u, 0x4A5468u, 0xC4A8A8u, 0x242C40u, 0xB07060u, 150, 110, 180, 80},
+    {0.66f, 0xD0CECAu, 0x323C54u, 0x6E8098u, 0x1E2638u, 0xA07068u, 205, 175, 40, 220},
+    {0.75f, 0xCCC8CCu, 0x2A3448u, 0x5C6C84u, 0x1E2638u, 0x906860u, 220, 195, 0, 255},
+    {0.92f, 0xD4D2CEu, 0x3A4458u, 0x7A8498u, 0x242C40u, 0xA87870u, 200, 150, 60, 190},
 };
 #define WO_NKEY ((int)(sizeof WO_KEYS / sizeof WO_KEYS[0]))
 
@@ -99,6 +101,7 @@ static struct {
     float day, hold, t;
     sc_clock_t clk;
     sc_glide_t glide;
+    sc_pic_t pic;
     sc_moon_t mn;
     int16_t side;                                     /* the willow's side (1 right) */
     int16_t tx, ty, th;                               /* its trunk's foot, its height */
@@ -157,8 +160,8 @@ static void wo_palette(void)
     glow = sc_smooth((sa - 0.45f) * 2.5f) * (1.0f - st);
     lit = r8_mix(paper, 0xFFFFFFu, 0.3f);
     for (i = 0; i < WO_NB; i++) {
-        float v = (float)i / (float)(WO_NB - 1), tw = 0.7f + 0.2f * fm_sin_turns(wo.t * 0.23f + (float)i * 0.37f) +
-                                                              0.1f * fm_sin_turns(wo.t * 0.61f + (float)i * 0.83f);   /* (two periods: the bands not as one) */
+        float v = (float)i / (float)(WO_NB - 1), tw = sc_tw4(0.7f + 0.2f * fm_sin_turns(wo.t * 0.23f + (float)i * 0.37f) +
+                                                              0.1f * fm_sin_turns(wo.t * 0.61f + (float)i * 0.83f));   /* (4-step quantized) */
         c = r8_mix(paper, r8_mix(top, hor, v), ta + (ha - ta) * v);
         band[i] = c;
         r8_pal_set(WO_C_SKY + i * 2, c);
@@ -167,7 +170,6 @@ static void wo_palette(void)
     }
     base = r8_mix(paper, band[WO_NB - 1], 0.45f + 0.55f * st);   /* (the land's paper: the haze's colour only a little by
                                                        * day, the night's wash at night) */
-    (void)glow;
     r8_pal_set(WO_C_SUN, r8_mix(r8_mix(band[12], red, sa), 0x902418u, 0.2f * sa));
     for (j = 0; j < 5; j++)
         r8_pal_set(WO_C_SUN + 1 + j, r8_mix(band[12], r8_mix(red, paper, 0.07f * (float)j), sa));
@@ -180,83 +182,72 @@ static void wo_palette(void)
     r8_pal_ramp(WO_C_INK, WO_NI, base, ink);
     for (j = 0; j < 4; j++)                           /* a song's ring: vermilion by day, the paper's light by night */
         r8_pal_set(WO_C_SONG + j, r8_mix(base, r8_mix(red, lit, st), 0.75f - 0.23f * (float)j));
+    {
+        /* Natural keeps today's wash; a calm morning hazes the far ridge only. Named hours are absolute:
+         * ivory morning, milky hanji noon, apricot afternoon, indigo moon. The rider's ink is not the mid bank. */
+        static const float SPR_W[4] = {0.16f, 0.28f, 0.22f, 0.08f};
+        static const float SPR_N[4] = {0.02f, 0.04f, 0.14f, 0.52f};
+        static const sc_bank_t WO_BANK[4] = {
+            { 0xF3EBDDu, 0xD8E0D0u, 0x2A3246u, 0xE0703Cu, 0x2A3246u,
+              {0.20f, 0.14f, 0.10f, 0.08f, 0.06f}, {0.02f, 0.02f, 0.01f, 0.0f, 0.0f} },
+            { 0xF4F0E6u, 0xF4F0E6u, 0x2A3246u, 0xE0703Cu, 0x2A3246u,
+              {0.28f, 0.32f, 0.18f, 0.12f, 0.04f}, {0.02f, 0.02f, 0.01f, 0.0f, 0.0f} },
+            { 0xE6CEBAu, 0xD4C0A4u, 0x2A3246u, 0xE0703Cu, 0x2A3246u,
+              {0.28f, 0.22f, 0.16f, 0.10f, 0.08f}, {0.18f, 0.14f, 0.10f, 0.06f, 0.04f} },
+            { 0x6E8098u, 0x5C6C84u, 0x1E2638u, 0xE0703Cu, 0x1E2638u,
+              {0.14f, 0.10f, 0.08f, 0.06f, 0.0f}, {0.56f, 0.50f, 0.44f, 0.32f, 0.10f} },
+        };
+        uint32_t wash_rgb = r8_mix(hor, red, 0.16f * glow), far_rgb = r8_mix(hor, paper, 0.4f),
+                 night_rgb = r8_mix(top, 0x1E2638u, 0.45f);
+        float day_k = 1.0f - st, ng_amt = 0.58f * st, haze = 0.0f, calm, sw, sn;
+        sc_bank_t nat, ba, bb, bo;
+        calm = wo.kv ? 1.0f - (float)wo.kv[WO_K_WIND] * 0.01f : 0.5f;
+        if (st < 0.3f)
+            haze = 0.4f + 0.6f * calm;
+        nat.wash = wash_rgb;
+        nat.far = far_rgb;
+        nat.night = night_rgb;
+        nat.acc_w = wash_rgb;
+        nat.acc_n = night_rgb;
+        nat.w[0] = (0.06f + 0.12f * ha + 0.10f * glow) * day_k;
+        nat.w[1] = (0.08f + 0.18f * haze) * day_k;
+        nat.w[2] = (0.05f + 0.08f * ha + 0.06f * glow) * day_k;
+        nat.w[3] = (0.04f + 0.04f * glow) * day_k;
+        nat.w[4] = 0.0f;
+        nat.n[0] = ng_amt;
+        nat.n[1] = ng_amt;
+        nat.n[2] = ng_amt * 0.88f;
+        nat.n[3] = ng_amt * 0.60f;
+        nat.n[4] = ng_amt * 0.35f;
+        sc_bank_sel(&ba, (int)wo.pic.a, &nat, WO_BANK);
+        sc_bank_sel(&bb, (int)wo.pic.b, &nat, WO_BANK);
+        sc_bank_blend(&bo, &wo.pic, &ba, &bb);
+        sc_bank_apply(4, WO_C_ART, &bo);
+        sc_pic_pair(&wo.pic, (0.05f + 0.08f * ha + 0.08f * glow) * day_k, ng_amt * 0.80f, SPR_W, SPR_N, &sw, &sn);
+        sc_spr_pal(SC_SPR_WO_RIDER, WO_C_SPR, bo.wash, sw, bo.night, sn, 0);
+    }
     r8_pal_commit(0xFFFFFFu, 0, 0);
+    r8_pal_commit_range_ex(WO_C_ART + SC_ART_BANK0[SC_L_ACC], SC_ART_BANKN[SC_L_ACC], 0xFFFFFFu, 0, 0, 0);
 }
 
-/* the picture's own places, from its seed: the willow's side and place, the slope, the path */
+/* the picture's own places, aligned to the damchae right-side willow and path */
 SC_SMALL static void wo_place(void)
 {
     uint32_t h = wo.seed * 2654435761u;
     int32_t x;
-    wo.side = (h >> 27 & 1u) ? 1 : -1;
+    wo.side = 1;
     wo.path0 = 92.0f + (float)(h >> 3 & 7u);
-    wo.path1 = wo.path0 + 22.0f + (float)((h >> 7 & 15u) * 3u / 4u);   /* (at most row 132: the rider in the picture) */
-    if (wo.side < 0) {                                /* (the slope falls toward the willow's side) */
-        float k = wo.path0;
-        wo.path0 = wo.path1;
-        wo.path1 = k;
-    }
+    wo.path1 = wo.path0 + 22.0f + (float)((h >> 7 & 15u) * 3u / 4u);
     for (x = 0; x < WO_W; x++)
         wo.gtop[x] = (uint8_t)fm_minf(wo_path_at((float)x) - 4.0f - 3.0f * sc_noise2((float)x * 0.05f, 1.0f, 160, wo.seed),
                                       (float)(WO_H - 1));
-    wo.tx = (int16_t)(wo.side > 0 ? 160 + (int)(h >> 12 & 31u) : 50 + (int)(h >> 12 & 31u));
+    wo.tx = (int16_t)(176 + (int)(h >> 12 & 15u));
     wo.ty = (int16_t)(wo.gtop[wo.tx] + 2);
-    wo.th = (int16_t)(78 + (int)(h >> 17 & 15u));
+    wo.th = (int16_t)(76 + (int)(h >> 17 & 15u));
 }
 
-/* the sky: the paper and the wash's bands, stars to be left in the night's, a wisp or two of haze */
-SC_SMALL static void wo_sky(void)
-{
-    int32_t x, y, i;
-    uint8_t *px = r8_bg.px;
-    for (y = 0; y < WO_H; y++) {
-        int32_t f = (y > WO_HY ? WO_HY : y) * (WO_NB - 1) * 16 / WO_HY;
-        for (x = 0; x < WO_W; x++) {
-            int32_t b = (f >> 4) + sc_mott(x, y, f & 15, wo.seed);
-            px[y * WO_W + x] = (uint8_t)(WO_C_SKY + (b > WO_NB - 1 ? WO_NB - 1 : b) * 2 + sc_fibre(x, y, wo.seed));
-        }
-    }
-    for (i = 0; i < 80; i++) {
-        float v = sc_frand();
-        y = (int32_t)((float)WO_HY * 0.75f * v * v);
-        x = (int32_t)(sc_frand() * (float)WO_W);
-        r8_pset(&r8_bg, x, y, (uint8_t)(WO_C_STAR + y * (WO_NB - 1) / WO_HY));
-    }
-}
-
-/* far hills: two pale washes fading into the spring haze; the slope: a light wash from its brow, the path along it
- * left as the paper, dots of new grass below it */
-SC_SMALL static void wo_land(void)
-{
-    int32_t l, x, i;
-    for (l = 0; l < 2; l++)
-        for (x = 0; x < WO_W; x++) {
-            float r = 1.0f - fm_fabsf(2.0f * sc_noise2((float)x * (1.0f / (70.0f - 25.0f * (float)l)), (float)l * 4.0f, 161, wo.seed) - 1.0f),
-                  top = (float)(58 + 10 * l) - (12.0f - 3.0f * (float)l) * r;
-            sc_wash(x, top, WO_HY + 6 * l + 4, l ? 0.2f : 0.11f, 16.0f, 0.4f, WO_C_INK, WO_NI, wo.seed);
-        }
-    for (x = 0; x < WO_W; x++) {                      /* the slope */
-        float p = wo_path_at((float)x);
-        sc_wash(x, (float)wo.gtop[x], WO_H + 8, 0.3f, 60.0f, 0.5f, WO_C_INK, WO_NI, wo.seed);
-        sc_ink(r8_bg.px + wo.gtop[x] * WO_W + x, x, wo.gtop[x], 0.45f, WO_C_INK, WO_NI, wo.seed);
-        for (i = (int32_t)p + 3; i < (int32_t)p + 11 && i < WO_H; i++)   /* the path: the paper, a dry edge below */
-            r8_bg.px[i * WO_W + x] = (uint8_t)(WO_C_INK + (i == (int32_t)p + 10 ? 10 : 1 + sc_mott(x, i, 6, wo.seed)));
-    }
-    for (i = 0; i < 70; i++) {                        /* new grass: short strokes, dots */
-        float x0 = sc_frand() * (float)WO_W, y0 = wo_path_at(x0) + 13.0f + sc_frand() * 30.0f;
-        sc_stroke(&r8_bg, x0, y0, x0 + (sc_frand() - 0.5f) * 3.0f, y0 - 2.0f - 2.0f * sc_frand(), 0.5f, 0.35f,
-                  0.35f + 0.2f * sc_frand(), 0.2f, WO_C_INK, WO_NI, wo.seed);
-    }
-    for (i = 0; i < 40; i++) {                        /* above the path, toward the brow */
-        float x0 = sc_frand() * (float)WO_W, y0 = (float)wo.gtop[(int32_t)x0] + 1.0f + sc_frand() * 5.0f;
-        sc_stroke(&r8_bg, x0 - 1.0f, y0, x0 + 1.0f, y0 + 0.2f, 0.5f, 0.4f, 0.35f, 0.0f, WO_C_INK, WO_NI, wo.seed);
-    }
-}
-
-/* the willow: a gnarled trunk, its crown's limbs reaching up and out (its strands, hanging from them, are drawn each
- * frame: they sway); its perches on the limbs; where the strands hang from. Its own randomness (draw 0: the places
- * alone, the same) */
-SC_SMALL static void wo_willow(int draw)
+/* the right-side willow's perches and hanging strands (positions only; the trunk is in the damchae art) */
+SC_SMALL static void wo_willow(void)
 {
     uint32_t keep = sc_rnd_state;
     float x = (float)wo.tx + 0.5f, y = (float)wo.ty, h = (float)wo.th, lean = -(float)wo.side, cx[4], cy[4];
@@ -269,22 +260,15 @@ SC_SMALL static void wo_willow(int draw)
         cx[k] = x + lean * (4.0f * t - 6.0f * t * t) + (sc_frand() - 0.5f) * 2.0f;
         cy[k] = y - h * 0.55f * t;
     }
-    for (k = 0; draw && k < 3; k++)
-        sc_stroke(&r8_bg, cx[k], cy[k], cx[k + 1], cy[k + 1], 2.2f - 0.4f * (float)k, 1.9f - 0.4f * (float)k, 0.85f, 0.25f,
-                  WO_C_INK, WO_NI, wo.seed);
-    for (i = 0; i < 6; i++) {                         /* the limbs from the crown, up and out, a fork at each end */
+    for (i = 0; i < 6; i++) {
         float a = -0.85f + 1.7f * (float)i / 5.0f, len = h * (0.32f + 0.14f * sc_frand()),
               ex = cx[3] + a * len * 0.9f, ey = cy[3] - len * (0.95f - 0.35f * a * a);
-        if (draw) {
-            sc_stroke(&r8_bg, cx[3], cy[3], ex, ey, 1.0f, 0.45f, 0.8f, 0.2f, WO_C_INK, WO_NI, wo.seed);
-            sc_stroke(&r8_bg, ex, ey, ex + a * 8.0f + 3.0f, ey - 5.0f, 0.45f, 0.3f, 0.7f, 0.2f, WO_C_INK, WO_NI, wo.seed);
-        }
         if (i < WO_NP) {
             wo.px[i] = cx[3] + (ex - cx[3]) * 0.92f;
             wo.py[i] = cy[3] + (ey - cy[3]) * 0.92f - 1.0f;
         }
     }
-    for (i = 0; i < WO_NS; i++) {                     /* the strands: from along the limbs, longer from the top */
+    for (i = 0; i < WO_NS; i++) {
         float a = -0.95f + 1.9f * sc_frand(), u = 0.35f + 0.65f * sc_frand(), len = h * (0.36f + 0.1f * sc_frand());
         wo.sx[i] = (int16_t)(cx[3] + a * len * 0.9f * u);
         wo.sy[i] = (int16_t)(cy[3] - len * (0.95f - 0.35f * a * a) * u);
@@ -295,163 +279,275 @@ SC_SMALL static void wo_willow(int draw)
 
 SC_SMALL static void wo_background(void)
 {
-    uint32_t keep = sc_rnd_state;
-    sc_seed(wo.seed * 2246822519u + 7u);
-    wo_sky();
-    wo_land();
-    wo_willow(1);
-    sc_rnd_state = keep;
+    sc_art_decode(4, r8_bg.px, WO_C_ART);
+    wo_willow();
 }
 
-static uint8_t wo_inked(uint8_t c, float d, int32_t x, int32_t y)
-{
-    uint8_t p = c;
-    if (c >= WO_C_INK && c < WO_C_INK + WO_NI)
-        sc_ink(&p, x, y, d, WO_C_INK, WO_NI, wo.seed);
-    else if (c < WO_C_INK) {                          /* (over the sky: as ink on its paper) */
-        p = WO_C_INK;
-        sc_ink(&p, x, y, d, WO_C_INK, WO_NI, wo.seed);
-        if (p == WO_C_INK)
-            p = c;
-    }
-    return p;
-}
-
-static void wo_put(int32_t x, int32_t y, float d)    /* ink d at (x, y) on the frame (whatever is there) */
+static void wo_put(int32_t x, int32_t y, float d)    /* ink d at (x, y) on the frame */
 {
     uint8_t *p;
     if (x < 0 || x >= WO_W || y < 0 || y >= WO_H)
         return;
     p = r8_fb.px + y * WO_W + x;
-    *p = wo_inked(*p, d, x, y);
+    if (*p >= WO_C_ART && *p < WO_C_ART + SC_ART_NC)
+        *p = sc_ink_art(*p, d, x, y, WO_C_ART, wo.seed);
+    else if (d > 0.35f)
+        sc_ink(p, x, y, d, WO_C_INK, WO_NI, wo.seed);
 }
 
-static void wo_bird_draw(const wo_bird_t *b, int sing)   /* an oriole: a small dark body, its tail, its beak (open) */
+/* sun and moon over the upper open-sky paper (r8_bg.px >= WO_C_ART + 30) */
+static void wo_sun(float cx, float cy, float r, float fl, int32_t ymax)
+{
+    float ry = r * fl;
+    int32_t x, y, ix = (int32_t)cx, iy = (int32_t)cy;
+    for (y = (int32_t)(cy - ry) - 1; y <= (int32_t)(cy + ry) + 1 && y < ymax && y < WO_H; y++)
+        for (x = ix - (int32_t)r - 1; x <= ix + (int32_t)r + 1; x++) {
+            float dx = ((float)x + 0.5f - cx) / r, dy = ((float)y + 0.5f - cy) / ry, e = dx * dx + dy * dy;
+            int32_t t;
+            if (y < 0 || x < 0 || x >= WO_W || e >= 1.08f || sc_art_layer(r8_bg.px[y * WO_W + x], WO_C_ART) != SC_L_SKY)
+                continue;
+            e += 0.14f * (sc_noise2((float)(x - ix) * 0.45f, (float)(y - iy) * 0.45f, 106, wo.seed) - 0.5f);
+            if (e >= 1.0f)
+                continue;
+            t = (int32_t)(sc_noise2((float)(x - ix) * 0.3f, (float)(y - iy) * 0.3f, 107, wo.seed) * 4.0f * 16.0f);
+            t = (t >> 4) + sc_mott(x - ix, y - iy, t & 15, wo.seed);
+            r8_fb.px[y * WO_W + x] = (uint8_t)(e > 0.82f ? WO_C_SUN : WO_C_SUN + 1 + (t > 4 ? 4 : t));
+        }
+}
+
+static float wo_moon(void)
+{
+    int32_t ox = (int32_t)wo.moon_x - SC_MST / 2, oy = (int32_t)wo.moon_y - SC_MST / 2, x, y;
+    uint32_t on = 0, seen = 0;
+    if (sc_mst_r != wo.mn.r || sc_mst_off != wo.mn.off || sc_mst_side != wo.mn.side || sc_mst_seed != wo.seed)
+        sc_moon_stamp(&wo.mn, wo.seed);
+    for (y = oy < 0 ? 0 : oy; y < oy + SC_MST && y < WO_H; y++) {
+        const uint8_t *st = sc_mst + (y - oy) * SC_MST;
+        for (x = ox < 0 ? 0 : ox; x < ox + SC_MST && x < WO_W; x++) {
+            uint8_t v = st[x - ox];
+            if (!v)
+                continue;
+            on += v < 3;
+            if (sc_art_layer(r8_bg.px[y * WO_W + x], WO_C_ART) != SC_L_SKY)
+                continue;
+            if (v < 3) {
+                r8_fb.px[y * WO_W + x] = (uint8_t)(WO_C_MOON + v - 1);
+                seen++;
+            } else {
+                r8_fb.px[y * WO_W + x] = (uint8_t)(WO_C_HALO + v - 3);
+            }
+        }
+    }
+    return on ? (float)seen / (float)on : 0.0f;
+}
+
+static void wo_bird_draw(const wo_bird_t *b, int sing)   /* 뚜렷한 주홍·금빛 꾀꼬리 (8x6 px, 3프레임 날갯짓) */
 {
     int32_t x = (int32_t)b->x, y = (int32_t)b->y, k, f = b->fly >= 0.0f ? (b->tx > b->fx ? 1 : -1) : (x < wo.tx ? 1 : -1);
-    if (b->fly >= 0.0f) {                             /* flying: wings up and down */
-        int wing = ((int32_t)(wo.t * 14.0f) & 1) ? -2 : 1;
-        for (k = -3; k <= 3; k++)
-            wo_put(x + k, y + (k < 0 ? -k : k) * wing / 3, 0.7f);
-        wo_put(x, y, 0.9f);
+    uint8_t acc = (uint8_t)(WO_C_ART + SC_ART_BANK0[SC_L_ACC] + 1);
+    uint8_t acc2 = (uint8_t)(WO_C_ART + SC_ART_BANK0[SC_L_ACC] + 2);
+    if (b->fly >= 0.0f) {                             /* 비행: 3프레임 날갯짓 (위/중간/아래) + 8x6 실루엣 */
+        static const int8_t WY[3][5] = {
+            { 0, -1, -2, -3, -3 },                    /* 날개 위로 */
+            { 0,  0, -1, -1,  0 },                    /* 수평 활공 */
+            { 0,  1,  2,  3,  2 },                    /* 날개 아래로 */
+        };
+        int wf = (int)(wo.t * 10.0f) % 3;
+        if (wf < 0)
+            wf += 3;
+        for (k = -4; k <= 4; k++) {
+            int32_t ak = k < 0 ? -k : k;
+            int32_t wy = y + (int32_t)WY[wf][ak];
+            wo_put(x + k, wy, ak <= 2 ? 0.95f : 0.78f);
+            if (ak <= 2)
+                wo_put(x + k, wy + 1, 0.7f);
+        }
+        r8_pset(&r8_fb, x - f, y, acc);
+        r8_pset(&r8_fb, x, y, acc2);
+        r8_pset(&r8_fb, x + f, y, acc);
+        r8_pset(&r8_fb, x, y + 1, acc);
+        r8_pset(&r8_fb, x + 2 * f, y - 1, acc2);      /* 머리 */
+        wo_put(x + 3 * f, y - 1, 0.95f);              /* 부리 */
+        wo_put(x - 2 * f, y + 1, 0.85f);              /* 꼬리 */
+        wo_put(x - 3 * f, y + 2, 0.7f);
         return;
     }
-    y -= sing && ((int32_t)(wo.t * 7.0f) & 1);        /* (it bobs as it sings) */
-    for (k = -2; k <= 2; k++) {
-        wo_put(x + k, y, 0.95f);
-        wo_put(x + k, y - 1, k > -2 && k < 2 ? 0.95f : 0.0f);
-        wo_put(x + k, y + 1, k > -2 && k < 1 ? 0.8f : 0.0f);
+    y -= sing && ((int32_t)(wo.t * 7.0f) & 1);        /* 노래할 때 까딱임 */
+    for (k = -2; k <= 2; k++) {                       /* 금빛·주홍 몸통 (8x6 px) */
+        r8_pset(&r8_fb, x + k, y, k == 0 ? acc2 : acc);
+        if (k >= -1 && k <= 2)
+            r8_pset(&r8_fb, x + k, y - 1, k == 1 ? acc2 : acc);
+        if (k >= -2 && k <= 1)
+            r8_pset(&r8_fb, x + k, y + 1, acc);
     }
-    wo_put(x + 2 * f, y - 2, 0.95f);                  /* its head */
-    wo_put(x + f, y - 2, 0.95f);
-    wo_put(x - 3 * f, y + 1, 0.7f);                   /* its tail */
-    wo_put(x - 4 * f, y + 2, 0.5f);
-    wo_put(x + 3 * f, y - 1, 0.9f);                   /* its beak, open as it sings */
+    /* 검은 날개 깃 & 등선 */
+    wo_put(x - 2 * f, y, 0.95f);
+    wo_put(x - f, y, 0.95f);
+    wo_put(x - 2 * f, y + 1, 0.9f);
+    /* 머리·눈·부리 */
+    r8_pset(&r8_fb, x + 2 * f, y - 2, acc2);
+    r8_pset(&r8_fb, x + f, y - 2, acc);
+    wo_put(x + 2 * f, y - 2, 0.35f);
+    wo_put(x + 3 * f, y - 2, 0.95f);
     if (sing)
-        wo_put(x + 4 * f, y - 2, 0.7f);
-}
-
-/* the rider: a scholar in his hat on a donkey, a boy leading it; the legs step as they go */
-static void wo_rider_draw(void)
-{
-    int32_t x = (int32_t)wo.rx, y = (int32_t)wo_path_at(wo.rx) + 8, k, f = wo.rdir,
-            st = wo.pace <= 0.0f ? 0 : ((int32_t)(wo.step * 2.0f) & 1), st2 = wo.pace <= 0.0f ? 0 : ((int32_t)(wo.step * 0.9f) & 1);
-    float d = 0.75f + 0.1f * wo.night;
-    for (k = -6; k <= 5; k++) {                       /* the donkey: its body, its legs, its neck and head */
-        wo_put(x + k * f, y - 4, d);
-        wo_put(x + k * f, y - 3, d);
-        if (k > -6 && k < 5)
-            wo_put(x + k * f, y - 5, d * 0.9f);
-    }
-    for (k = 0; k < 4; k++) {
-        wo_put(x - 5 * f + (st ? 1 : 0), y - 2 + k, d);
-        wo_put(x - 3 * f - (st ? 1 : 0), y - 2 + k, d);
-        wo_put(x + 2 * f + (st ? 1 : 0), y - 2 + k, d);
-        wo_put(x + 4 * f - (st ? 1 : 0), y - 2 + k, d);
-    }
-    for (k = 0; k < 4; k++)
-        wo_put(x + (6 + k / 2) * f, y - 5 - k, d);
-    k = st2;                                          /* (its head nods as it walks) */
-    wo_put(x + 8 * f, y - 9 + k, d);
-    wo_put(x + 9 * f, y - 9 + k, d);
-    wo_put(x + 6 * f, y - 10 + k, d * 0.8f);          /* an ear */
-    for (k = 0; k < 7; k++) {                         /* the scholar: his robe, his hat's brim and crown */
-        wo_put(x, y - 6 - k, d);
-        wo_put(x - f, y - 6 - k, k < 5 ? d * 0.8f : 0.0f);
-    }
-    for (k = -3; k <= 3; k++)
-        wo_put(x + k, y - 14, d);
-    wo_put(x, y - 15, d);
-    wo_put(x, y - 16, d);
-    wo.stop > 0.0f ? wo_put(x + f, y - 13, d) : wo_put(x + f, y - 12, d);   /* (his head turned up to listen) */
-    for (k = 0; k < 6; k++)                           /* the boy ahead, leading (his legs apart on a stride) */
-        wo_put(x + 14 * f + (k < 2 && st ? 1 : 0), y - k, d * 0.9f);
-    if (st)
-        wo_put(x + 14 * f - 1, y, d * 0.9f);
-    wo_put(x + 13 * f, y - 6, d);
-    wo_put(x + 15 * f, y - 6, d);
-    wo_put(x + 14 * f, y - 7, d);
-    for (k = 1; k < 4; k++)                           /* the rope */
-        wo_put(x + (9 + k) * f, y - 8 + k, d * 0.5f);
+        wo_put(x + 4 * f, y - 3, 0.85f);
+    /* 긴 꼬리 */
+    wo_put(x - 3 * f, y + 1, 0.9f);
+    wo_put(x - 4 * f, y + 2, 0.8f);
+    wo_put(x - 5 * f, y + 3, 0.6f);
 }
 
 static void wo_draw(void)
 {
+    float w0 = sc_pic_w(&wo.pic, 0), w1 = sc_pic_w(&wo.pic, 1), w2 = sc_pic_w(&wo.pic, 2);
+    float w3 = sc_pic_w(&wo.pic, 3), w4 = sc_pic_w(&wo.pic, 4);
+    float nat_haze = (wo.night < 0.25f && wo.day >= 0.22f && wo.day <= 0.42f) ? 1.0f : 0.0f;
+    float nat_night = wo.night > 0.5f ? 1.0f : 0.0f;
+    float night_w = w4 + w0 * nat_night;
+    float hstr = 0.95f * w2 + 0.55f * nat_haze * w0;
     int32_t i, k;
     r8_copy(&r8_fb, &r8_bg);
-    if (wo.sun_e > -0.25f)
-        sc_ink_sun((float)(wo.side > 0 ? 64 : 176), (float)WO_HY - 6.0f - wo.sun_e * 50.0f, 10.0f,
-                   0.82f + 0.18f * sc_smooth(wo.sun_e * 6.0f), WO_C_SUN, 6, WO_C_INK, 64, wo.seed);   /* (it sets behind the far hills) */
-    if (wo.moon_up > 0.0f)
-        wo.moon_seen = sc_ink_moon(&wo.mn, wo.moon_x, wo.moon_y, WO_C_INK, WO_C_MOON, WO_C_HALO, 4, wo.seed);
-    for (i = 0; i < WO_NS; i++) {                     /* the strands: hanging, swaying with the wind, leaves along them */
-        float ph = (float)(i & 3) * 0.05f - (float)wo.sx[i] * 0.011f, sw =   /* (by its place: the wind passing across) */ wo.sway * (0.6f + 0.4f * fm_sin_turns(wo.t * 0.13f + ph)) +
-                                               0.8f * fm_sin_turns(wo.t * 0.21f + ph * 1.7f);
-        int32_t n = wo.sl[i];
-        float out = wo.sx[i] < wo.tx ? -1.0f : 1.0f;  /* (the outer strands arc out before they fall) */
-        for (k = 0; k < n; k++) {
-            float u = (float)k / (float)n;
-            int32_t x = wo.sx[i] + (int32_t)(sw * u * u * 6.0f + out * 4.0f * fm_sqrtf(u)), y = wo.sy[i] + k;
-            if (((sc_hash(i, k, 162, wo.seed) >> 29) == 0) && k > 2)
-                continue;                             /* (the brush lifting: gaps) */
-            wo_put(x, y, 0.22f + 0.16f * (1.0f - u));
-            if ((k % 3) == 1)                         /* a leaf: a short dash aside */
-                wo_put(x + ((i & 1) ? 1 : -1), y + 1, 0.2f);
+    if (wo.night > 0.25f) {                           /* 밤하늘 반짝이는 별 (SKY 영역, 달 원판 바깥) */
+        for (i = 0; i < 28; i++) {
+            uint32_t h = sc_hash(i, 19, 167, wo.seed);
+            int32_t sx = (int32_t)(h % (uint32_t)WO_W);
+            int32_t sy = (int32_t)((h >> 8) % (uint32_t)(WO_HY - 4));
+            float mdx = (float)sx - wo.moon_x, mdy = (float)sy - wo.moon_y;
+            int32_t band;
+            if (sc_art_layer(r8_bg.px[sy * WO_W + sx], WO_C_ART) != SC_L_SKY)
+                continue;
+            if (wo.moon_up > 0.05f && mdx * mdx + mdy * mdy < 225.0f)
+                continue;
+            band = (sy * (WO_NB - 1)) / WO_HY;
+            if (band < 0) band = 0;
+            if (band >= WO_NB) band = WO_NB - 1;
+            r8_fb.px[sy * WO_W + sx] = (uint8_t)(WO_C_STAR + band);
+            if ((h >> 28) == 0u && sx + 1 < WO_W && sc_art_layer(r8_bg.px[sy * WO_W + sx + 1], WO_C_ART) == SC_L_SKY)
+                r8_fb.px[sy * WO_W + sx + 1] = (uint8_t)(WO_C_STAR + band);
         }
     }
-    if (wo.sway > 1.5f)                               /* a gust: a few leaves torn off downwind (from the clock: no state) */
-        for (i = 0; i < 10; i++) {
-            float c = wo.t * (0.3f + 0.02f * (float)i) + (float)i * 0.37f, u = c - fm_floorf(c),
-                  d = 0.7f * sc_smooth((wo.sway - 1.5f) * 3.0f) * (1.0f - u);
-            uint32_t h = sc_hash(i, (int32_t)c, 164, wo.seed);
-            int32_t s = (int32_t)(h % (uint32_t)WO_NS), x = wo.sx[s] + (int32_t)(u * (50.0f + (float)(h >> 8 & 31u))),
-                    y = wo.sy[s] + wo.sl[s] / 2 + (int32_t)(u * u * (float)(8 + (h >> 13 & 15u)) + 3.0f * fm_sin_turns(u * 2.0f + (float)i * 0.3f));
-            wo_put(x, y, d);
-            wo_put(x + 1, y + ((h >> 17 & 1u) ? 1 : 0), d * 0.8f);
-        }
-    for (i = 0; i < WO_NRING; i++)                    /* a song's ring, spreading from the bird */
-        if (wo.rg[i].t >= 0.0f) {
-            float u = 1.0f - wo.rg[i].t * (1.0f / 1.5f), r = 4.0f + 24.0f * (1.0f - u * u), n = 10.0f + r * 6.0f;   /* (slowing as it spreads) */
-            int32_t tone = (int32_t)(wo.rg[i].t * 2.66f);
-            for (k = 0; k < (int32_t)n; k++) {
-                float a = (float)k / n;
-                int32_t x = (int32_t)(wo.rg[i].x + r * fm_sin_turns(a + 0.25f)), y = (int32_t)(wo.rg[i].y + r * 0.8f * fm_sin_turns(a));
-                if (x >= 0 && x < WO_W && y >= 0 && y < WO_H && (k & 1))
-                    r8_fb.px[y * WO_W + x] = (uint8_t)(WO_C_SONG + (tone > 3 ? 3 : tone));
+    if (wo.sun_e > -0.25f)
+        wo_sun((float)(wo.side > 0 ? 64 : 176), (float)WO_HY - 6.0f - wo.sun_e * 50.0f, 10.0f,
+               0.82f + 0.18f * sc_smooth(wo.sun_e * 6.0f), 64);
+    if (wo.moon_up > 0.0f)
+        wo.moon_seen = wo_moon();
+    if (hstr > 0.04f) {                               /* 원경 아지랑이 안개 띠 (2겹, SKY/FAR 위 · MID/NEAR 뒤) */
+        static const int16_t HY0[2] = {34, 56};
+        static const int16_t HH[2] = {14, 15};
+        static const float HSPD[2] = {2.4f, 3.8f};
+        int32_t b, x, y;
+        for (b = 0; b < 2; b++) {
+            float drift = wo.t * HSPD[b];
+            uint8_t hcol = (uint8_t)(WO_C_SKY + 24 + b * 2);
+            for (y = HY0[b]; y < HY0[b] + HH[b] && y < WO_HY; y++) {
+                float vy = (float)(y - HY0[b]) / (float)HH[b];
+                float env = fm_sin_turns(vy * 0.5f);
+                for (x = 0; x < WO_W; x++) {
+                    int lay = sc_art_layer(r8_bg.px[y * WO_W + x], WO_C_ART);
+                    float nv;
+                    int32_t thr;
+                    if (lay >= SC_L_MID)
+                        continue;
+                    nv = sc_noise2(((float)x - drift) * 0.026f + (float)b * 4.7f, (float)y * 0.14f + (float)b * 2.9f, 168, wo.seed);
+                    if (nv < 0.38f)
+                        continue;
+                    thr = (int32_t)((nv - 0.38f) * 2.1f * env * hstr * 16.0f);
+                    if (thr > 13) thr = 13;
+                    if (thr > 0 && sc_mott(x, y, thr, wo.seed + (uint32_t)b))
+                        r8_fb.px[y * WO_W + x] = hcol;
+                }
             }
         }
-    for (i = 0; i < 2; i++)
-        wo_bird_draw(&wo.b[i], wo.rg[i].t >= 0.0f && wo.rg[i].t < 0.5f);
-    if (wo.rx > -30.0f && wo.rx < (float)WO_W + 30.0f)
-        wo_rider_draw();
+    }
+    {                                                 /* 나귀 탄 선비 (Haze·Night 숨김, Dusk 좌측 귀가) */
+        float rider_w = 1.0f - w2 - night_w;
+        int rstep, rfr, ry;
+        if (rider_w < 0.0f)
+            rider_w = 0.0f;
+        rstep = (int)(wo.step * 2.5f);
+        rfr = wo.stop > 0.0f ? 4 : (rstep & 3);
+        ry = (int)wo_path_at(wo.rx) - 30 + (wo.stop > 0.0f ? 0 : ((rstep & 1) ? -1 : 0));
+        ry += (int)((1.0f - rider_w) * 8.0f);
+        if (rider_w > 0.12f && wo.rx > -36.0f && wo.rx < 245.0f)
+            sc_spr_draw(SC_SPR_WO_RIDER, rfr, (int)wo.rx, ry, WO_C_SPR, wo.rdir < 0, SC_L_MID, WO_C_ART);
+    }
+    {                                                 /* 버들 실가지 (무드별 진폭·속도 차별화) */
+        float nsw = nat_haze > 0.5f ? 1.25f : nat_night > 0.5f ? 0.55f : 1.0f;
+        float sw_mul = 0.55f * w1 + 1.65f * w2 + 0.72f * w3 + 0.45f * w4 + nsw * w0;
+        float tf = 1.22f * w2 + 0.55f * w3 + 0.45f * w4 + w0 + w1;
+        for (i = 0; i < WO_NS; i++) {
+            float ph = (float)(i & 3) * 0.05f - (float)wo.sx[i] * 0.011f,
+                  sw = (wo.sway * (0.65f + 0.45f * fm_sin_turns(wo.t * 0.16f * tf + ph)) +
+                        1.2f * fm_sin_turns(wo.t * 0.24f * tf + ph * 1.7f)) * sw_mul;
+            int32_t n = wo.sl[i];
+            float out = wo.sx[i] < wo.tx ? -1.0f : 1.0f;
+            for (k = 0; k < n; k++) {
+                float u = (float)k / (float)n;
+                int32_t x = wo.sx[i] + (int32_t)(sw * u * u * 11.5f + out * 4.5f * fm_sqrtf(u)), y = wo.sy[i] + k;
+                if (((sc_hash(i, k, 162, wo.seed) >> 29) == 0) && k > 2)
+                    continue;
+                wo_put(x, y, 0.28f + 0.18f * (1.0f - u));
+                if ((k % 3) == 1) {
+                    int32_t ld = (i & 1) ? 1 : -1;
+                    wo_put(x + ld, y + 1, 0.26f);
+                    wo_put(x + 2 * ld, y + 1, 0.18f);
+                }
+            }
+        }
+    }
+    {                                                 /* 화면을 가로질러 흩날리는 버들잎 (Haze 12장, Morning/Dusk 소수, Night 0) */
+        float leaf_n = 12.0f * w2 + 3.0f * w1 + 3.0f * w3 +
+                       w0 * (nat_night > 0.5f ? 0.0f : nat_haze > 0.5f ? 10.0f : wo.sway > 1.5f ? 12.0f : 6.0f);
+        int32_t nl = (int32_t)(leaf_n + 0.5f);
+        uint8_t lcol = (uint8_t)(WO_C_ART + SC_ART_BANK0[SC_L_NEAR] + 7);
+        for (i = 0; i < nl; i++) {
+            float spd = (0.11f * w2 + 0.09f * (1.0f - w2)) + 0.015f * (float)(i % 4) + 0.03f * wo.gust;
+            float c = wo.t * spd + (float)i * 0.19f, u = c - fm_floorf(c);
+            uint32_t h = sc_hash(i, (int32_t)fm_floorf(c), 164, wo.seed);
+            int32_t s = (int32_t)(h % (uint32_t)WO_NS);
+            int32_t x = wo.sx[s] - (int32_t)(u * (140.0f + (float)(h >> 8 & 63u)));
+            int32_t y = wo.sy[s] + wo.sl[s] / 3 + (int32_t)(u * (36.0f + (float)(h >> 14 & 31u)) +
+                        6.0f * fm_sin_turns(u * 2.5f + (float)i * 0.31f));
+            int32_t tilt = ((int32_t)(wo.t * 4.0f) + i) & 1 ? 1 : -1;
+            if (x >= 1 && x < WO_W - 2 && y >= 1 && y < WO_H - 2) {
+                r8_fb.px[y * WO_W + x] = lcol;
+                r8_fb.px[(y + tilt) * WO_W + x + 1] = lcol;
+                wo_put(x - 1, y - tilt, 0.55f);
+            }
+        }
+    }
+    if (night_w <= 0.65f) {                           /* Night hides the birds and their rings as it settles */
+        for (i = 0; i < WO_NRING; i++)                /* 노래할 때 2겹 주홍 동심원 음파 고리 */
+            if (wo.rg[i].t >= 0.0f) {
+                float u = 1.0f - wo.rg[i].t * (1.0f / 1.5f), r0 = 4.0f + 26.0f * (1.0f - u * u);
+                int32_t tone = (int32_t)(wo.rg[i].t * 2.66f), ring;
+                for (ring = 0; ring < 2; ring++) {
+                    float r = ring == 0 ? r0 : r0 * 0.58f;
+                    float n = 14.0f + r * 6.5f;
+                    int32_t rt = tone + ring;
+                    if (ring == 1 && wo.rg[i].t < 0.25f)
+                        continue;
+                    if (rt > 3) rt = 3;
+                    for (k = 0; k < (int32_t)n; k++) {
+                        float a = (float)k / n;
+                        int32_t x = (int32_t)(wo.rg[i].x + r * fm_sin_turns(a + 0.25f)),
+                                y = (int32_t)(wo.rg[i].y + r * 0.8f * fm_sin_turns(a));
+                        if (x >= 0 && x < WO_W && y >= 0 && y < WO_H && (ring == 0 || (k & 1)))
+                            r8_fb.px[y * WO_W + x] = (uint8_t)(WO_C_SONG + rt);
+                    }
+                }
+            }
+        for (i = 0; i < 2; i++)
+            wo_bird_draw(&wo.b[i], wo.rg[i].t >= 0.0f && wo.rg[i].t < 0.5f);
+    }
     for (i = 0; i < WO_NBL; i++) {
         const wo_blot_t *b = &wo.bl[i];
         float k2;
         if (b->t < 0.0f)
             continue;
         k2 = b->t / b->life;
-        sc_blot(b->x, b->y, b->r * (0.3f + 0.7f * sc_smooth(fm_sqrtf(k2) * 1.4f)), 0.5f, b->amt * (1.0f - k2) * (1.0f - k2),
-                b->salt, wo_inked);
+        sc_blot_art(b->x, b->y, b->r * (0.3f + 0.7f * sc_smooth(fm_sqrtf(k2) * 1.4f)), 0.5f, b->amt * (1.0f - k2) * (1.0f - k2),
+                    b->salt, WO_C_ART, wo.seed);
     }
 }
 
@@ -513,8 +609,9 @@ static void wo_sing(int i, float strength)
 
 static void wo_birds(float dt)
 {
-    int i;
-    float rate = (0.3f + 0.014f * (float)wo.kv[WO_K_BIRDS]) * (0.4f + 0.012f * (float)wo.kv[WO_K_ACT]);
+    int i, m = wo.kv ? sc_mood_base(wo.kv[WO_K_MOOD], WO_NMOOD) : 0;
+    float rate = (0.3f + 0.014f * (float)wo.kv[WO_K_BIRDS]) * (0.4f + 0.012f * (float)wo.kv[WO_K_ACT]) *
+                 (m == 1 ? 1.35f : 1.0f);
     for (i = 0; i < WO_NRING; i++)
         if (wo.rg[i].t >= 0.0f && (wo.rg[i].t += dt * 0.6f) > 1.5f)
             wo.rg[i].t = -1.0f;
@@ -532,12 +629,12 @@ static void wo_birds(float dt)
         }
         b->x = wo.px[b->at];
         b->y = wo.py[b->at] - 2.0f;
-        if (wo.night > 0.5f || wo.kv[WO_K_BIRDS] == 0)
-            continue;                                 /* (asleep at night) */
+        if (m == 3 || m == 4 || wo.night > 0.5f || wo.kv[WO_K_BIRDS] == 0)
+            continue;                                 /* (Dusk: perched resting; Night: asleep) */
         if ((b->sing_next -= dt * rate) > 0.0f)
             continue;
         b->sing_next = 6.0f + 8.0f * sc_frand();
-        if (sc_frand() < 0.2f) {                      /* now and then it flies to another perch instead */
+        if (sc_frand() < (m == 1 ? 0.35f : 0.2f)) {   /* now and then it flies to another perch instead */
             int to = (int)(sc_rnd() % (uint32_t)WO_NP);
             while (to == wo.b[1 - i].at || to == b->at)   /* (neither perch taken: two of the six) */
                 to = (to + 1) % WO_NP;
@@ -557,10 +654,13 @@ static void wo_birds(float dt)
  * walks (a note on the accent track), and he stops to listen when they sing */
 static void wo_ride(float dt)
 {
+    int m = wo.kv ? sc_mood_base(wo.kv[WO_K_MOOD], WO_NMOOD) : 0;
+    if (m == 2 || m == 4)                             /* Haze: 선비 휴식, Night: 잠듦 */
+        return;
     if (wo.rx < -40.0f) {
         if ((wo.ride_next -= dt) > 0.0f || wo.night > 0.4f)
             return;
-        wo.rdir = (int8_t)((sc_rnd() & 1u) ? 1 : -1);
+        wo.rdir = m == 3 ? -1 : m == 1 ? 1 : (int8_t)((sc_rnd() & 1u) ? 1 : -1);
         wo.rx = wo.rdir > 0 ? -25.0f : (float)WO_W + 25.0f;
         wo.bell_next = 1.0f;
         wo.pace = 1.0f;
@@ -574,7 +674,7 @@ static void wo_ride(float dt)
     if (wo.pace <= 0.0f)
         return;
     dt *= wo.pace;
-    wo.rx += (float)wo.rdir * dt * 4.0f;
+    wo.rx += (float)wo.rdir * dt * (m == 3 ? 2.4f : 4.0f);
     wo.step += dt;
     if ((wo.bell_next -= dt) <= 0.0f) {
         wo.bell_next = 2.2f + 1.6f * sc_frand();
@@ -583,7 +683,7 @@ static void wo_ride(float dt)
     }
     if (wo.rx < -30.0f || wo.rx > (float)WO_W + 30.0f) {   /* gone on his way */
         wo.rx = -100.0f;
-        wo.ride_next = 40.0f + 50.0f * sc_frand();
+        wo.ride_next = (m == 1 || m == 3) ? (12.0f + 16.0f * sc_frand()) : (40.0f + 50.0f * sc_frand());
     }
 }
 
@@ -646,9 +746,9 @@ static void wo_step(uint32_t dt_ms)
     } else {
         wo.day = sc_glide(&wo.glide, wo.day, wo.hold, dt);
     }
+    sc_pic_step(&wo.pic, sc_mood_base(wo.kv[WO_K_MOOD], WO_NMOOD), dt);
     wo_light();
     cd_step(dt_ms);
-    cd_light(wo.day > 0.05f && wo.day < 0.2f ? SC_BRIGHT : wo.day >= 0.2f && wo.day < 0.56f ? SC_YO : SC_MINYO);
     wo_weather(dt);
     wo_birds(dt);
     wo_ride(dt);
@@ -723,15 +823,20 @@ SC_SMALL static void wo_enter(uint32_t seed, int16_t *kv)
     wo.seed = seed | 1u;
     wo_place();
     sc_moon_repick(&wo.mn, 1.0f, wo.seed * 2654435761u + 13u);
-    wo_willow(0);                                     /* (the perches, before its first picture) */
+    wo_willow();                                      /* (the perches, before its first picture) */
     wo_clear();
     m = sc_mood_base(kv[WO_K_MOOD], WO_NMOOD);
     wo.hold = WO_MOOD_DAY[m];
     wo.day = wo.hold >= 0.0f ? wo.hold : 0.12f + 0.1f * (float)(seed % 100u) * 0.01f;   /* (Natural: a spring morning) */
     sc_glide_at(&wo.glide, wo.hold);
+    sc_pic_at(&wo.pic, m);
     sc_seed(wo.seed * 2654435761u + 11u);
     r8_dark(WO_DARK);
-    wo.rx = -100.0f;
+    wo.rdir = 1;
+    wo.rx = 26.0f;
+    wo.bell_next = 1.5f;
+    wo.pace = 1.0f;
+    wo.rest = 0.0f;
     wo.ride_next = 4.0f + 6.0f * sc_frand();
     wo.owl_next = 6.0f;
     wo.gust_was = 1.0f;
@@ -740,9 +845,8 @@ SC_SMALL static void wo_enter(uint32_t seed, int16_t *kv)
     cd_init(seed);
     cd_activity((float)kv[WO_K_ACT] * 0.01f);
     cd_echo_amount((float)kv[WO_K_ECHO] * 0.01f);
-    cd_change_mode(1);
-    if (m > 0)
-        cd_tune(WO_MOOD_SCALE[m], 0.0f);
+    cd_change_mode(m == 0);
+    cd_tune(WO_SCALE, 0.0f);
     cd_range(WO_KLO, WO_KN);
     fm_part_patch(1, WO_TONE_SLOT[kv[WO_K_TONE] % WO_NTONE]);   /* the orioles */
     fm_part_patch(2, FM_ENG_SLOT + FM_ES_FLUTE);      /* the drone: a flute's breath */
@@ -782,8 +886,23 @@ SC_SMALL static void wo_knob(int i, int32_t e)
         for (j = 1; j < SC_NUSED; j++)
             if (j != WO_K_SPACE)
                 wo_knob(j, 0);
-        cd_tune(WO_MOOD_SCALE[m], 0.0f);
+        cd_change_mode(m == 0);
+        cd_tune(WO_SCALE, 0.0f);
         wo.hold = WO_MOOD_DAY[m];
+        if (m == 2 || m == 4) {
+            wo.rx = -100.0f;
+            wo.stop = 0.0f;
+        } else if (m == 3) {
+            wo.rdir = -1;
+            if (wo.rx < -40.0f) {
+                wo.rx = (float)WO_W - 12.0f;
+                wo.pace = 1.0f;
+                wo.stop = 0.0f;
+                wo.bell_next = 1.5f;
+            }
+        } else if (m == 1 && wo.rx < -40.0f) {
+            wo.ride_next = fm_minf(wo.ride_next, 2.0f);
+        }
         return;
     }
     if (i == WO_K_SPACE) {

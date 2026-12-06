@@ -1,0 +1,79 @@
+# review5 (2026-11-29): the fixes of the three-model review
+wait 1500
+# 4. The demo's turns are never saved: a change before it waits for its end (the saved mood stays)
+spin K1 1
+expect pmood1 1
+tap SAVE
+wait 1800
+expect dirty 0
+spin K2 1
+expect dirty 1
+press HOME
+tap PLAY
+release HOME
+expect demo 1
+expect pmood1 0
+wait 26000
+expect dirty 1
+reboot
+wait 800
+expect pmood1 1
+wait 1500
+# 1. A sequencer's All Notes Off (CC 123) lets go MIDI in's notes only: the scene's drone, playing, goes on
+wait 20000
+expect drones >0
+midi 90 45 64
+wait 50
+expect midiheld 1
+midi B0 7B 00
+wait 50
+expect midiheld 0
+expect drones >0
+# 2. The same note from USB and the jack: two voices, each let go by its own off
+midi 96 3C 7F
+wait 100
+expect voice80 1
+miditrs 96 3C 7F
+wait 100
+expect voice81 1
+miditrs 86 3C 00
+wait 3000
+expect voice80 1
+expect voice81 0
+midi 86 3C 00
+wait 3000
+expect voice80 0
+# 3. An autosave of the project as saved writes nothing: a knob turned past its end
+spin K2 -200
+wait 25000
+expect dirty 0
+expect jr_free 14
+spin K2 -5
+expect dirty 1
+wait 25000
+expect dirty 0
+expect jr_free 14
+# 5. Every scene in turn: no engine command dropped (the queue never full)
+wait 2000
+turn PRESET 1 600
+wait 3000
+turn PRESET 1 600
+wait 3000
+turn PRESET 1 600
+wait 3000
+turn PRESET 1 600
+wait 3000
+turn PRESET 1 600
+wait 3000
+turn PRESET 1 600
+wait 3000
+expect cmddrops 0
+# 6. (review6) SAVE in the demo ends it, then saves what plays
+press HOME
+tap PLAY
+release HOME
+expect demo 1
+tap SAVE
+expect demo 0
+wait 2500
+expect dirty 0

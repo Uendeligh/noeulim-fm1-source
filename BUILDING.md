@@ -127,11 +127,11 @@ Always release a `--release` build: development builds carry the USB test hooks.
 
 ## Web tools
 
-From a configured checkout, build the emulator, supply the verified 1.0 release package and serve the generated site on loopback. Open the printed URLs in Chrome or Edge. Installing firmware requires MIDI SysEx permission.
+From a configured checkout, build the emulator, supply the verified release package and serve the generated site on loopback. Open the printed URLs in Chrome or Edge. Installing firmware requires MIDI SysEx permission.
 
 ```sh
 sh web/emu/build.sh
-NOEULIM_REPO=https://github.com/Uendeligh/noeulim-fm1-source python3 tools/make_pages.py build/noeulim-1.0.fwsc 1.0 build/site
+NOEULIM_REPO=https://github.com/Uendeligh/noeulim-fm1-source python3 tools/make_pages.py build/noeulim-1.1.fwsc 1.1 build/site
 PORT=8776 sh tools/serve_site.sh
 ```
 

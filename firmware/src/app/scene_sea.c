@@ -29,8 +29,7 @@ static const int16_t SEA_KNOB[SC_NKNOB][4] = {   /* lo, hi, step, default; Space
 #define SEA_NMOOD 5
 static const char *const SEA_MOOD_NAME[SEA_NMOOD] = {"Natural", "Golden", "Glow", "Twilight", "Moonlit"};
 static const float SEA_MOOD_DAY[SEA_NMOOD] = {-1.0f, 0.44f, 0.50f, 0.56f, 0.72f};
-static const int8_t SEA_MOOD_SCALE[SEA_NMOOD] = {-1, SC_YO, SC_YO, SC_MINYO, SC_MINYO};   /* (pyeongjo's steps at
-                                                       * sundown, gyemyeon's into the night; Natural: the light's) */
+#define SEA_SCALE SC_YO                                /* fixed per scene: mood changes hold the scene's key and scale */
 static const sc_set_t SEA_MOODS[SEA_NMOOD][5] = {
     {{SEA_K_ACT, 30}, {SEA_K_NOTES, 55}, {SEA_K_DRONE, 30}, {SEA_K_WAVES, 50}, {SEA_K_ECHO, 40}},
     {{SEA_K_ACT, 35}, {SEA_K_NOTES, 55}, {SEA_K_DRONE, 25}, {SEA_K_WAVES, 40}, {SEA_K_ECHO, 35}},
@@ -48,10 +47,12 @@ enum {
     SEA_C_MOON = 86,   /* 2: sc_ink_moon's lit, its night side */
     SEA_C_HALO = 88,   /* 4: its light round it, brightest first */
     SEA_C_INK = 92,    /* SEA_NI: the paper at the horizon .. the darkest ink: the land, the rocks, the shore */
+    SEA_C_SPR = 150,   /* 6: SEA_C_INK+58..63 (기존 미사용), SC_SPR_SEA_BOAT */
     SEA_C_WATER = 156, /* SEA_NW: the same paper .. the water's darkest line (a little short of the darkest ink) */
     SEA_C_PATH = 188,  /* 8: the sun's red (the moon's light) on the water, far .. near */
     SEA_C_GLINT = 196, /* 4: a glint, its heart .. its edge */
     SEA_C_FOAM = 200,  /* 4: foam (the paper left), brightest .. thin */
+    SEA_C_ART = 204,   /* SC_ART_NC (48): 204..251, 수묵담채 배경 */
 };
 #define SEA_NB 16
 #define SEA_NI 64
@@ -74,8 +75,8 @@ enum {
 #define SEA_FLY_S 7.0f                                /* a sea bird's way across the sky */
 
 /* the light through the day: keyframes, mixed (0 dawn, 0.25 noon, 0.5 sundown, 0.75 midnight). Ink on paper: the
- * paper warms toward sundown and a wash of vermilion lies low in the sky; indigo comes down from the top in the
- * evening and covers the night, the moon and the stars left unpainted */
+ * paper warms toward sundown with a pale peach wash low in the sky; indigo ink comes down in the evening and
+ * covers the night only part way, the moon and the stars left unpainted */
 typedef struct {
     float day;
     uint32_t paper, top, hor, ink, red;               /* the paper; the wash overhead, its color at the horizon; the
@@ -84,16 +85,16 @@ typedef struct {
                                                        * red; the stars (the night) */
 } sea_key_t;
 static const sea_key_t SEA_KEYS[] = {
-    {0.00f, 0xE6DED2u, 0x4A5478u, 0xE2A890u, 0x20222Cu, 0xD0603Cu, 120, 90, 150, 60},
-    {0.08f, 0xEFE9DCu, 0x7E8AA4u, 0xEED6B8u, 0x1E1E26u, 0xD4704Au, 30, 25, 90, 0},
-    {0.25f, 0xF2EDE1u, 0x8A96AEu, 0xF2EDE1u, 0x1C1C24u, 0xD25A40u, 22, 0, 80, 0},
-    {0.40f, 0xF1E8D6u, 0x8C92AAu, 0xECCB9Cu, 0x1E1C24u, 0xCE5236u, 26, 30, 140, 0},
-    {0.44f, 0xF0E3C8u, 0x80829Eu, 0xE8AE6Cu, 0x201C24u, 0xCC4630u, 40, 60, 200, 0},
-    {0.50f, 0xEDD6BAu, 0x5E5E86u, 0xE2865Au, 0x221C26u, 0xC8382Au, 70, 95, 255, 0},
-    {0.56f, 0xD6CCC4u, 0x2C3864u, 0xBA727Au, 0x161A2Cu, 0xB43830u, 140, 100, 200, 60},
-    {0.64f, 0xD2D0CAu, 0x182040u, 0x34406Cu, 0x0C1020u, 0xA03430u, 205, 175, 60, 200},
-    {0.75f, 0xD8D6CEu, 0x101834u, 0x26305Au, 0x080C1Au, 0xA03430u, 220, 195, 0, 255},
-    {0.92f, 0xD8D4CCu, 0x1A2244u, 0x5E5478u, 0x0C1020u, 0xB04030u, 200, 150, 60, 190},
+    {0.00f, 0xE6DED2u, 0x5A687Cu, 0xE2C8B4u, 0x2A3240u, 0xC07860u, 120, 90, 150, 60},
+    {0.08f, 0xEFE9DCu, 0x8E9AA8u, 0xEED8C4u, 0x2A3038u, 0xC48068u, 30, 25, 90, 0},
+    {0.25f, 0xF2EDE1u, 0x98A2B0u, 0xF2EDE1u, 0x2C3238u, 0xC07860u, 22, 0, 80, 0},
+    {0.40f, 0xF1E8D6u, 0x94909Eu, 0xE6CEBAu, 0x2C3238u, 0xC08068u, 26, 30, 140, 0},
+    {0.44f, 0xF0E6D4u, 0x908C9Au, 0xE6CEBAu, 0x2E343Cu, 0xC88870u, 40, 60, 200, 0},
+    {0.50f, 0xEDD8C4u, 0x726C7Au, 0xDDB8A4u, 0x2E3038u, 0xC88878u, 70, 95, 255, 0},
+    {0.56f, 0xD4CCC8u, 0x5A6478u, 0x9A8E9Eu, 0x2A3240u, 0xB08880u, 140, 100, 200, 60},
+    {0.64f, 0xC8C6C8u, 0x3A4458u, 0x6E8098u, 0x242C40u, 0xA87870u, 205, 175, 60, 200},
+    {0.75f, 0xC4C6CCu, 0x2A3448u, 0x5C6C84u, 0x1E2638u, 0x987068u, 220, 195, 0, 255},
+    {0.92f, 0xD0D0D4u, 0x3A4458u, 0x7A8498u, 0x242C40u, 0xA87870u, 200, 150, 60, 190},
 };
 #define SEA_NKEY ((int)(sizeof SEA_KEYS / sizeof SEA_KEYS[0]))
 
@@ -113,6 +114,7 @@ static struct {
                                                        * own clock, seconds (folded: clk) */
     sc_clock_t clk;
     sc_glide_t glide;
+    sc_pic_t pic;
     sc_moon_t mn;
     int16_t hy, by, sx;                               /* the picture's horizon row, the shore's top row, the sun's
                                                        * column */
@@ -142,7 +144,8 @@ static void sea_palette(void)
 {
     const sea_key_t *a = &SEA_KEYS[SEA_NKEY - 1], *b = &SEA_KEYS[0];
     float da = a->day - 1.0f, db = b->day, u, ta, ha, sa, st, glow;
-    uint32_t paper, top, hor, ink, red, lit, band[SEA_NB], base, c, d;
+    uint32_t paper, top, hor, ink, red, lit, band[SEA_NB], base, c, d, wash_rgb, night_rgb, art_sky;
+    float wash_amt, night_amt;
     int i, j;
     for (i = 0; i + 1 < SEA_NKEY; i++)
         if (sea.day >= SEA_KEYS[i].day && sea.day < SEA_KEYS[i + 1].day) {
@@ -173,9 +176,8 @@ static void sea_palette(void)
     glow = sc_smooth((sa - 0.45f) * 2.5f) * (1.0f - st);   /* (the vermilion low in the sky at sundown) */
     lit = r8_mix(paper, 0xFFFFFFu, 0.3f);             /* the paper left unpainted, in the night */
     for (i = 0; i < SEA_NB; i++) {                    /* the sky's bands: the wash on the paper, deeper overhead */
-        float v = (float)i / (float)(SEA_NB - 1), tw = 0.7f + 0.18f * fm_sin_turns(sea.t * 0.23f + (float)i * 0.37f) +
-                                                0.12f * fm_sin_turns(sea.t * 0.61f + (float)i * 0.83f);   /* (two
-                                                       * periods: the bands never twinkle the same way twice) */
+        float v = (float)i / (float)(SEA_NB - 1), tw = sc_tw4(0.7f + 0.18f * fm_sin_turns(sea.t * 0.23f + (float)i * 0.37f) +
+                                                0.12f * fm_sin_turns(sea.t * 0.61f + (float)i * 0.83f));   /* (4-step quantized) */
         c = r8_mix(paper, r8_mix(top, hor, v), ta + (ha - ta) * v);
         band[i] = c;
         r8_pal_set(SEA_C_SKY + i * 2, c);
@@ -187,49 +189,75 @@ static void sea_palette(void)
         r8_pal_set(SEA_C_CLOUD + i * 2 + 1, r8_mix(d, red, glow * v * 0.3f));
     }
     base = band[SEA_NB - 1];                          /* the paper below the sky: the horizon's */
-    r8_pal_set(SEA_C_SUN, r8_mix(r8_mix(band[12], red, sa), 0x902418u, 0.2f * sa));
+    wash_rgb = r8_mix(hor, red, 0.22f);               /* 노을: 옅은 복숭아 바림 */
+    wash_amt = glow * 0.28f;
+    night_rgb = 0x242C40u;                            /* 밤: 쪽빛 담묵 */
+    night_amt = st * 0.58f;
+    art_sky = r8_mix(r8_mix(0xE8DCD0u, wash_rgb, wash_amt), night_rgb, night_amt);
+    r8_pal_set(SEA_C_SUN, r8_mix(r8_mix(art_sky, red, sa), 0x902418u, 0.2f * sa));
     for (j = 0; j < 5; j++)
-        r8_pal_set(SEA_C_SUN + 1 + j, r8_mix(band[12], r8_mix(red, paper, 0.07f * (float)j), sa));
+        r8_pal_set(SEA_C_SUN + 1 + j, r8_mix(art_sky, r8_mix(red, paper, 0.07f * (float)j), sa));
     r8_pal_set(SEA_C_MOON, lit);
-    i = (int)(sea.moon_y * (float)(SEA_NB - 1) / (float)sea.hy);   /* its night side: the sky at its height */
-    r8_pal_set(SEA_C_MOON + 1, r8_mix(band[i < 0 ? 0 : i > SEA_NB - 1 ? SEA_NB - 1 : i], lit, 0.07f));
+    r8_pal_set(SEA_C_MOON + 1, r8_mix(art_sky, lit, 0.07f));
     for (j = 0; j < 4; j++)
-        r8_pal_set(SEA_C_HALO + j, r8_mix(band[7], paper, (0.3f - 0.07f * (float)j) * st));
+        r8_pal_set(SEA_C_HALO + j, r8_mix(art_sky, paper, (0.3f - 0.07f * (float)j) * st));
     r8_pal_ramp(SEA_C_INK, SEA_NI, base, ink);
     r8_pal_ramp(SEA_C_WATER, SEA_NW, base, r8_mix(base, ink, SEA_WMAX));
     for (j = 0; j < 8; j++) {                         /* the light on the water: red by day, the paper by night */
         float v = (float)j / 7.0f;
-        r8_pal_set(SEA_C_PATH + j, r8_mix(r8_mix(base, red, (0.45f + 0.4f * v) * sa), r8_mix(base, lit, 0.5f + 0.35f * v), st));
+        r8_pal_set(SEA_C_PATH + j, r8_mix(r8_mix(art_sky, red, (0.45f + 0.4f * v) * sa), r8_mix(art_sky, lit, 0.5f + 0.35f * v), st));
     }
     for (j = 0; j < 4; j++)
-        r8_pal_set(SEA_C_GLINT + j, r8_mix(r8_mix(r8_mix(red, 0xFFF4E0u, 0.35f - 0.1f * (float)j), base, 1.0f - sa * 0.9f - 0.1f),
-                                           r8_mix(lit, base, 0.15f * (float)j), st));
+        r8_pal_set(SEA_C_GLINT + j, r8_mix(r8_mix(r8_mix(red, 0xFFF4E0u, 0.35f - 0.1f * (float)j), art_sky, 1.0f - sa * 0.9f - 0.1f),
+                                           r8_mix(lit, art_sky, 0.15f * (float)j), st));
     for (j = 0; j < 4; j++)
-        r8_pal_set(SEA_C_FOAM + j, r8_mix(lit, base, 0.2f * (float)j));
+        r8_pal_set(SEA_C_FOAM + j, r8_mix(lit, art_sky, 0.2f * (float)j));
+    {
+        /* Natural keeps today's wash. Named hours are absolute: pale apricot afternoon, peach sunset,
+         * grey-violet dusk, indigo ink moon. ACC stays a vermilion seal (night amount stays low). */
+        static const float BK[4] = {1.0f, 0.90f, 0.85f, 0.35f};
+        static const sc_bank_t SEA_BANK[4] = {
+            { 0xE6CEBAu, 0xE8D4C4u, 0x2A3246u, 0xE0703Cu, 0x2A3246u,
+              {0.28f, 0.22f, 0.16f, 0.10f, 0.12f}, {0.06f, 0.04f, 0.03f, 0.02f, 0.0f} },
+            { 0xDDB8A4u, 0xE6CEBAu, 0x2A3246u, 0xE0703Cu, 0x2A3246u,
+              {0.30f, 0.24f, 0.18f, 0.12f, 0.14f}, {0.18f, 0.14f, 0.10f, 0.06f, 0.0f} },
+            { 0x9A8E9Eu, 0x8E96A4u, 0x242C40u, 0xE0703Cu, 0x242C40u,
+              {0.26f, 0.20f, 0.14f, 0.10f, 0.08f}, {0.48f, 0.42f, 0.36f, 0.28f, 0.08f} },
+            { 0x6E8098u, 0x5C6C84u, 0x1E2638u, 0xE0703Cu, 0x1E2638u,
+              {0.16f, 0.12f, 0.10f, 0.08f, 0.0f}, {0.58f, 0.52f, 0.46f, 0.36f, 0.10f} },
+        };
+        float acc_sink = sc_smooth((st - 0.55f) * (1.0f / 0.20f));
+        sc_bank_t nat, ba, bb, bo;
+        int k;
+        nat.wash = nat.far = wash_rgb;
+        nat.night = night_rgb;
+        nat.acc_w = red;
+        nat.acc_n = art_sky;
+        for (k = 0; k < 4; k++) {
+            nat.w[k] = wash_amt * BK[k];
+            nat.n[k] = night_amt * BK[k];
+        }
+        nat.w[4] = sa * 0.18f * (1.0f - acc_sink);
+        nat.n[4] = 0.22f * acc_sink;
+        sc_bank_sel(&ba, (int)sea.pic.a, &nat, SEA_BANK);
+        sc_bank_sel(&bb, (int)sea.pic.b, &nat, SEA_BANK);
+        sc_bank_blend(&bo, &sea.pic, &ba, &bb);
+        sc_bank_apply(0, SEA_C_ART, &bo);
+        sc_spr_pal(SC_SPR_SEA_BOAT, SEA_C_SPR, bo.wash, bo.w[0] * 0.70f, bo.night, bo.n[0] * 0.85f, 0);
+    }
     r8_pal_commit(0xFFFFFFu, 0, 0);
+    if (st <= 0.7f)
+        r8_pal_commit_range_ex(SEA_C_ART + SC_ART_BANK0[SC_L_ACC], SC_ART_BANKN[SC_L_ACC], 0xFFFFFFu, 0, 0, 0);
 }
 
-/* the cape's height at column x (0 off it): high toward the edge it stands on, sloping to its tip, crags on its brow */
-static float sea_cape_at(int32_t x)
-{
-    float w = (float)(sea.cape1 - sea.cape0), u, r;
-    if (x < sea.cape0 || x >= sea.cape1)
-        return 0.0f;
-    u = sea.cape0 == 0 ? (float)(sea.cape1 - x) / w : (float)(x - sea.cape0) / w;   /* 0 the tip .. 1 the edge */
-    r = 1.0f - fm_fabsf(2.0f * sc_noise2((float)x * (1.0f / 15.0f), 0.0f, 111, sea.seed) - 1.0f);
-    return (float)sea.cape_h * sc_smooth(u * 1.3f) * (0.68f + 0.32f * r) +
-           2.0f * (sc_noise2((float)x * 0.35f, 3.0f, 112, sea.seed) - 0.5f) * sc_smooth(u * 4.0f);
-}
-
-/* the picture's own places, from its seed: the horizon, the sun's column, the cape and which side, the near rock on
- * the other */
+/* the picture's own places, from its seed: the horizon, the sun's column, the near rock */
 SC_SMALL static void sea_place(void)
 {
     uint32_t h = sea.seed * 2654435761u;
     int32_t x, w, wr = 46 + (int32_t)(h >> 23 & 31u), hr = 20 + (int32_t)(h >> 1 & 15u);
     sea.hy = (int16_t)(61 + (int)(h >> 8 & 15u) * 9 / 15);
     sea.by = 125;
-    sea.sx = (int16_t)(64 + (int)(h >> 12 & 127u) * 112 / 127);
+    sea.sx = (int16_t)SC_ART_ACC_X[0];
     w = 70 + (int)(h >> 20 & 63u);
     if (h >> 27 & 1u) {
         sea.cape0 = 0;
@@ -252,338 +280,354 @@ SC_SMALL static void sea_place(void)
     }
 }
 
-/* the sky: the paper and the wash's bands (their steps mixed by the paper's own grain), the stars to be left in the
- * night's wash, wisps of cloud: long light strokes, the brush dry along them */
-SC_SMALL static void sea_sky(void)
-{
-    int32_t x, y, i, hy = sea.hy;
-    uint8_t *px = r8_bg.px;
-    int n = sea.kv ? (sea.kv[SEA_K_CLOUDS] * SEA_NCLOUD + 50) / 100 : 3;
-    for (y = 0; y < hy; y++) {
-        int32_t f = y * (SEA_NB - 1) * 16 / hy;
-        for (x = 0; x < SEA_W; x++) {
-            int32_t b = (f >> 4) + sc_mott(x, y, f & 15, sea.seed);
-            px[y * SEA_W + x] = (uint8_t)(SEA_C_SKY + (b > SEA_NB - 1 ? SEA_NB - 1 : b) * 2 + sc_fibre(x, y, sea.seed));
-        }
-    }
-    for (i = 0; i < 90; i++) {                        /* stars: more overhead */
-        float v = sc_frand();
-        y = (int32_t)((float)hy * 0.8f * v * v);
-        x = (int32_t)(sc_frand() * (float)SEA_W);
-        r8_pset(&r8_bg, x, y, (uint8_t)(SEA_C_STAR + y * (SEA_NB - 1) / hy));
-    }
-    for (i = 0; i < n; i++) {
-        float cy = (float)hy * (0.18f + 0.62f * sc_frand()), len = 50.0f + 130.0f * sc_frand(),
-              x0 = -40.0f + 280.0f * sc_frand() - len * 0.5f, th = (1.5f + 3.5f * sc_frand()) * (0.5f + cy / (float)hy),
-              ph = sc_frand();
-        for (x = (int32_t)x0; x < (int32_t)(x0 + len); x++) {
-            float u = ((float)x - x0) / len, tp = fm_powf(fm_maxf(0.0f, fm_sin_turns(u * 0.5f)), 0.7f), t = th * tp,
-                  yc = cy + 2.5f * fm_sin_turns(u * 0.7f + ph);
-            if (x < 0 || x >= SEA_W)
-                continue;
-            for (y = (int32_t)(yc - t - 1.0f); y <= (int32_t)(yc + t + 1.0f); y++) {
-                float e = fm_fabsf((float)y + 0.5f - yc) / (t + 0.01f),
-                      dn = (1.0f - e * e) * (0.3f + 1.0f * sc_noise2((float)x * 0.03f, (float)y * 0.45f, 120 + (uint32_t)i, sea.seed)) * tp;
-                int32_t lv = (int32_t)(dn * 2.0f * 16.0f), c;
-                if (e >= 1.0f || y < 0 || y >= hy)
-                    continue;
-                lv = (lv >> 4) + sc_mott(x, y, lv & 15, sea.seed);
-                c = px[y * SEA_W + x];
-                if (lv > 0 && c < SEA_C_STAR)
-                    px[y * SEA_W + x] = (uint8_t)(SEA_C_CLOUD + (c - SEA_C_SKY) / 2 * 2 + (lv > 1));
-            }
-        }
-    }
-}
-
-/* far isles low on the horizon, across from the cape: two pale washes, the nearer a little darker, dotted on its
- * ridge; mist (the paper) along the water */
-SC_SMALL static void sea_isles(void)
-{
-    int32_t x, l, i, hy = sea.hy;
-    float dir = sea.cape0 == 0 ? 1.0f : -1.0f;
-    for (l = 0; l < 2; l++)
-        for (x = 0; x < SEA_W; x++) {
-            float r = dir > 0.0f ? (float)(x - 104 - 40 * l) : (float)(136 - 40 * l - x), k, h;
-            if (r <= 0.0f)
-                continue;
-            k = sc_smooth(sc_noise2((float)x * (1.0f / 30.0f) + (float)l * 7.0f, 1.0f, 114, sea.seed) * 1.3f - 0.15f);
-            h = sc_smooth(r * 0.05f) * (l == 0 ? 10.5f : 6.5f) * (0.25f + 0.75f * k) +
-                1.5f * sc_noise2((float)x * 0.25f, (float)l, 119, sea.seed);
-            if (h > 1.5f)
-                sc_wash(x, (float)hy - h - 1.0f, hy - 1, l == 0 ? 0.13f : 0.26f, h * 0.9f + 2.0f, 0.4f, SEA_C_INK, SEA_NI, sea.seed);
-        }
-    for (i = 0; i < 50; i++) {                        /* (the nearer isle's trees, dots along its ridge) */
-        float x = dir > 0.0f ? 150.0f + 90.0f * sc_frand() : 90.0f - 90.0f * sc_frand(), y;
-        int32_t xi = (int32_t)x, yy;
-        for (yy = hy - 10; yy < hy && r8_bg.px[yy * SEA_W + xi] < SEA_C_INK + 12; yy++)
-            ;
-        if (yy >= hy - 2)
-            continue;
-        y = (float)yy + sc_frand() * 2.0f;
-        sc_stroke(&r8_bg, x - 1.0f, y, x + 1.0f, y + 0.2f, 0.55f, 0.45f, 0.3f, 0.0f, SEA_C_INK, SEA_NI, sea.seed);
-    }
-}
-
-static void sea_pine(float bx, float by, float hgt, float lean) { sc_pine(bx, by, hgt, lean, SEA_C_INK, SEA_NI, sea.seed); }
-
-/* the cape: a wash dark at its brow fading into the mist at its foot, strokes down its rock faces (준), dots along
- * its brow (미점), pines on its height */
-SC_SMALL static void sea_cape(void)
-{
-    int32_t x, i, n, w = sea.cape1 - sea.cape0;
-    float cf = (float)sea.cf, out = sea.cape0 == 0 ? 1.0f : -1.0f;   /* (toward its tip, the open sea) */
-    for (x = sea.cape0; x < sea.cape1; x++) {
-        float h = sea_cape_at(x);
-        if (h > 0.5f)
-            sc_wash(x, cf - h, sea.cf + 1, 0.6f, h * 0.8f + 4.0f, 0.45f, SEA_C_INK, SEA_NI, sea.seed);
-    }
-    for (i = 0; i < w / 2; i++) {                     /* its rock's grain: strokes down from the brow, darker high */
-        float x0 = (float)sea.cape0 + sc_frand() * (float)w, h = sea_cape_at((int32_t)x0), y0, len, sl;
-        if (h < 5.0f)
-            continue;
-        y0 = cf - h + 1.0f + sc_frand() * h * 0.3f;
-        len = (0.12f + 0.28f * sc_frand()) * h;
-        sl = (sc_frand() - 0.5f) * 0.5f - 0.15f * out;
-        sc_stroke(&r8_bg, x0, y0, x0 + sl * len, y0 + len, 0.75f, 0.35f, 0.3f + 0.3f * sc_frand(), 0.45f, SEA_C_INK,
-                  SEA_NI, sea.seed);
-    }
-    for (i = 0; i < w; i++) {                         /* dots along its brow */
-        float x0 = (float)sea.cape0 + sc_frand() * (float)w, h = sea_cape_at((int32_t)x0), y0;
-        if (h < 3.0f)
-            continue;
-        y0 = cf - h + sc_frand() * 4.0f;
-        sc_stroke(&r8_bg, x0 - 1.3f, y0, x0 + 1.3f, y0 + 0.3f, 0.75f, 0.55f, 0.6f, 0.0f, SEA_C_INK, SEA_NI, sea.seed);
-    }
-    n = 2 + (int32_t)(sc_rnd() % 3u);
-    for (i = 0; i < n; i++) {                         /* pines on its height, leaning out over the water */
-        float u = 0.4f + 0.5f * sc_frand(), x0 = out > 0.0f ? (float)sea.cape1 - u * (float)w : (float)sea.cape0 + u * (float)w;
-        sea_pine(x0, cf - sea_cape_at((int32_t)x0) + 1.5f,   /* (0.8 of their height at 240: the cape is lower, and they
-                                                       * reached into the clouds) */
-                 0.8f * (10.0f + 8.0f * sc_frand() + (float)sea.cape_h * 0.12f), out * (2.0f + 6.0f * sc_frand()));
-    }
-}
-
-/* the near rock: a dry brush dragged down it, its brow outlined and dotted, a tuft of grass */
-SC_SMALL static void sea_rock(void)
-{
-    int32_t x, i;
-    uint8_t *px = r8_bg.px;
-    float in = sea.cape0 == 0 ? -1.0f : 1.0f;         /* (toward the middle of the picture) */
-    for (x = 0; x < SEA_W; x++)
-        if (sea.rtop[x] < SEA_H)
-            sc_wash(x, (float)sea.rtop[x], SEA_H + 8, 0.42f, (float)(SEA_H - sea.rtop[x]) * 1.3f + 8.0f, 0.55f, SEA_C_INK,
-                    SEA_NI, sea.seed);
-    for (i = 0; i < 26; i++) {                        /* the dry brush, down and out */
-        int32_t x0 = (int32_t)(sc_frand() * (float)SEA_W);
-        float y0, len;
-        if (sea.rtop[x0] >= SEA_H - 3)
-            continue;
-        y0 = (float)sea.rtop[x0] + 1.0f + sc_frand() * 5.0f;
-        len = 8.0f + 18.0f * sc_frand();
-        sc_stroke(&r8_bg, (float)x0, y0, (float)x0 - in * len * 0.6f, y0 + len, 1.6f, 1.0f, 0.55f, 0.55f, SEA_C_INK,
-                  SEA_NI, sea.seed);
-    }
-    for (x = 0; x < SEA_W; x++)                       /* its brow: a pressed line */
-        if (sea.rtop[x] < SEA_H - 1) {
-            float d = 0.7f + 0.25f * sc_noise2((float)x * 0.2f, 9.0f, 117, sea.seed);
-            sc_ink(px + sea.rtop[x] * SEA_W + x, x, sea.rtop[x], d, SEA_C_INK, SEA_NI, sea.seed);
-            sc_ink(px + (sea.rtop[x] + 1) * SEA_W + x, x, sea.rtop[x] + 1, d * 0.7f, SEA_C_INK, SEA_NI, sea.seed);
-        }
-    for (i = 0; i < 24; i++) {                        /* dots on it, a tuft of grass */
-        int32_t x0 = (int32_t)(sc_frand() * (float)SEA_W);
-        float y0;
-        if (sea.rtop[x0] >= SEA_H - 4)
-            continue;
-        y0 = (float)sea.rtop[x0] - 0.5f + sc_frand() * 3.0f;
-        if (i < 4) {
-            int k;
-            for (k = 0; k < 4; k++)
-                sc_stroke(&r8_bg, (float)x0, y0 + 1.0f, (float)x0 + (sc_frand() - 0.5f) * 6.0f, y0 - 3.0f - 4.0f * sc_frand(),
-                          0.5f, 0.3f, 0.7f, 0.2f, SEA_C_INK, SEA_NI, sea.seed);
-        } else {
-            sc_stroke(&r8_bg, (float)x0 - 1.4f, y0, (float)x0 + 1.4f, y0 + 0.3f, 0.8f, 0.6f, 0.75f, 0.0f, SEA_C_INK,
-                      SEA_NI, sea.seed);
-        }
-    }
-}
-
-/* the water: its own light wash, deeper near; fine lines of its swell, long and wide apart near, short and close far,
- * the brush dry along them; the shore: a light wash, a dry brush dragged along it, pebbles */
-SC_SMALL static void sea_water(void)
-{
-    int32_t x, y, i, hy = sea.hy, by = sea.by;
-    uint8_t *px = r8_bg.px;
-    for (y = hy; y < by; y++) {
-        float d = (float)(y - hy) / (float)(by - hy);
-        int32_t f = (int32_t)((0.3f + 2.6f * d) * 16.0f);
-        for (x = 0; x < SEA_W; x++)
-            px[y * SEA_W + x] = (uint8_t)(SEA_C_WATER + (f >> 4) + sc_mott(x, y, f & 15, sea.seed) + sc_fibre(x, y, sea.seed));
-    }
-    for (y = by; y < SEA_H; y++) {
-        float d = (float)(y - by) / (float)(SEA_H - by);
-        int32_t f = (int32_t)((1.0f + 3.0f * d) * 16.0f);
-        for (x = 0; x < SEA_W; x++)
-            px[y * SEA_W + x] = (uint8_t)(SEA_C_INK + (f >> 4) + sc_mott(x, y, f & 15, sea.seed) + sc_fibre(x, y, sea.seed));
-    }
-    for (i = 0; i < 16; i++) {                        /* the shore: a dry brush along it, pebbles */
-        float y0 = (float)by + 3.0f + sc_frand() * (float)(SEA_H - by - 4), x0 = sc_frand() * 240.0f,
-              len = 15.0f + 50.0f * sc_frand();
-        sc_stroke(&r8_bg, x0, y0, x0 + len, y0 + (sc_frand() - 0.5f) * 2.0f, 0.9f, 0.5f, 0.12f + 0.08f * sc_frand(), 0.6f,
-                  SEA_C_INK, SEA_NI, sea.seed);
-    }
-    for (i = 0; i < 30; i++) {
-        float y0 = (float)by + 2.0f + sc_frand() * (float)(SEA_H - by - 3), x0 = sc_frand() * 240.0f;
-        sc_stroke(&r8_bg, x0 - 0.8f, y0, x0 + 0.8f, y0, 0.6f, 0.5f, 0.2f + 0.25f * sc_frand(), 0.0f, SEA_C_INK, SEA_NI,
-                  sea.seed);
-    }
-}
-SC_SMALL static void sea_lines(void)
-{
-    int32_t x, y, i, hy = sea.hy, by = sea.by;
-    uint8_t *px = r8_bg.px;
-    for (i = 0; i < 33; i++) {                        /* (as far apart as at 240: 56 lines on its 102 rows) */
-        float s = sc_frand(), d = fm_powf(s, 1.4f), yl = (float)hy + 2.0f + (float)(by - hy - 6) * d,
-              len = 10.0f + 8.0f * sc_frand() + 80.0f * d * (0.4f + 0.6f * sc_frand()), x0 = -10.0f + 260.0f * sc_frand() - len * 0.5f,
-              tone = (0.1f + 0.26f * d * (0.6f + 0.4f * sc_frand())) * (1.0f / SEA_WMAX), th = 0.4f + 0.7f * d,
-              amp = 0.3f + 1.2f * d, ph = sc_frand();
-        for (x = (int32_t)x0; x < (int32_t)(x0 + len); x++) {
-            float u = ((float)x - x0) / len, w = th * fm_sqrtf(fm_maxf(0.0f, fm_sin_turns(u * 0.5f))),
-                  yc = yl + amp * fm_sin_turns(u * 0.8f + ph);
-            if (x < 0 || x >= SEA_W || sc_noise2((float)x * 0.3f, (float)i * 3.0f, 118, sea.seed) < 0.22f)
-                continue;
-            for (y = (int32_t)(yc - w - 0.5f); y <= (int32_t)(yc + w + 0.5f); y++) {
-                float cov = fm_clampf(w + 0.5f - fm_fabsf((float)y + 0.5f - yc), 0.0f, 1.0f);
-                uint8_t *p = px + y * SEA_W + x;
-                if (y > hy && y < by && *p >= SEA_C_WATER && *p < SEA_C_WATER + SEA_NW)
-                    sc_ink(p, x, y, tone * cov, SEA_C_WATER, SEA_NW, sea.seed);
-            }
-        }
-    }
-}
-
 SC_SMALL static void sea_background(void)
 {
-    uint32_t keep = sc_rnd_state;
-    sc_seed(sea.seed * 2246822519u + 3u);
-    sea_sky();
-    sea_isles();
-    sea_water();
-    sea_cape();
-    sea_lines();
-    sea_rock();
-    sc_rnd_state = keep;
+    sc_art_decode(0, r8_bg.px, SEA_C_ART);
 }
 
-/* ink over what is on the frame (sc_blot): the water's own, the land's own; on the light on the water, foam or a
- * glint, the water under it */
-static uint8_t sea_inked(uint8_t c, float d, int32_t x, int32_t y)
+static int sea_wet(uint8_t c) { return sc_art_layer(c, SEA_C_ART) == SC_L_MID; }
+
+static float sea_draw_moon(const sc_moon_t *m, float cx, float cy, int32_t ymax)
 {
-    uint8_t p = c;
-    if (c >= SEA_C_INK && c < SEA_C_INK + SEA_NI) {
-        sc_ink(&p, x, y, d, SEA_C_INK, SEA_NI, sea.seed);
-    } else if (c >= SEA_C_WATER && c < SEA_C_WATER + SEA_NW) {
-        sc_ink(&p, x, y, d * (1.0f / SEA_WMAX), SEA_C_WATER, SEA_NW, sea.seed);
-    } else if (c >= SEA_C_PATH) {
-        p = SEA_C_WATER;
-        sc_ink(&p, x, y, d * (1.0f / SEA_WMAX), SEA_C_WATER, SEA_NW, sea.seed);
-        if (p < SEA_C_WATER + 3)
-            p = c;
+    int32_t ox = (int32_t)cx - SC_MST / 2, oy = (int32_t)cy - SC_MST / 2, x, y;
+    uint32_t on = 0, seen = 0;
+    if (sc_mst_r != m->r || sc_mst_off != m->off || sc_mst_side != m->side || sc_mst_seed != sea.seed)
+        sc_moon_stamp(m, sea.seed);
+    for (y = oy < 0 ? 0 : oy; y < oy + SC_MST && y < R8_H; y++) {
+        const uint8_t *st = sc_mst + (y - oy) * SC_MST;
+        for (x = ox < 0 ? 0 : ox; x < ox + SC_MST && x < R8_W; x++) {
+            uint8_t v = st[x - ox];
+            if (!v)
+                continue;
+            on += v < 3;
+            if (y >= ymax || sc_art_layer(r8_bg.px[y * R8_W + x], SEA_C_ART) != SC_L_SKY)
+                continue;
+            if (v < 3) {
+                r8_fb.px[y * R8_W + x] = (uint8_t)(SEA_C_MOON + v - 1);
+                seen++;
+            } else {
+                r8_fb.px[y * R8_W + x] = (uint8_t)(SEA_C_HALO + v - 3);
+            }
+        }
     }
-    return p;
+    return on ? (float)seen / (float)on : 0.0f;
 }
-static int sea_wet(uint8_t c) { return c >= SEA_C_WATER && c < SEA_C_WATER + SEA_NW; }   /* (the water on the background) */
+
+static void sea_draw_gull(int32_t cx, int32_t cy, int frame, int dir, float vis)
+{
+    /* 11x6 px 뚜렷한 V자 날갯짓 갈매기 (3단계: 0 위, 1 수평, 2 아래), SKY 레이어에만 */
+    static const int8_t WY[3][6] = {
+        { 0, -1, -2, -3, -3, -2 }, /* 날개 위로 */
+        { 0, -1, -1, -1,  0,  0 }, /* 활공/중간 */
+        { 0,  0,  1,  2,  3,  2 }, /* 날개 아래로 */
+    };
+    int32_t k, hy = sea.hy;
+    int f = frame % 3;
+    uint8_t dark = (uint8_t)(SEA_C_INK + 52), mid = (uint8_t)(SEA_C_INK + 34);
+    if (f < 0)
+        f += 3;
+    for (k = -5; k <= 5; k++) {
+        int32_t ak = k < 0 ? -k : k;
+        int32_t x = cx + k;
+        int32_t y = cy + (int32_t)WY[f][ak];
+        uint8_t col = ak <= 2 ? dark : mid;
+        if (x >= 0 && x < SEA_W && y >= 0 && y < hy &&
+            (vis >= 0.98f || sc_mott(x, y, (int)(vis * 16.0f), sea.seed)) &&
+            sc_art_layer(r8_bg.px[y * SEA_W + x], SEA_C_ART) == SC_L_SKY)
+            r8_fb.px[y * SEA_W + x] = col;
+        if (ak <= 3) {
+            int32_t y2 = y + 1;
+            if (x >= 0 && x < SEA_W && y2 >= 0 && y2 < hy &&
+                (vis >= 0.98f || sc_mott(x, y2, (int)(vis * 16.0f), sea.seed + 3u)) &&
+                sc_art_layer(r8_bg.px[y2 * SEA_W + x], SEA_C_ART) == SC_L_SKY)
+                r8_fb.px[y2 * SEA_W + x] = ak <= 1 ? dark : mid;
+        }
+    }
+    /* 진행 방향 머리/부리 1px 강조 */
+    {
+        int32_t hx = cx + (dir >= 0 ? 1 : -1), hy2 = cy - 1;
+        if (hx >= 0 && hx < SEA_W && hy2 >= 0 && hy2 < hy &&
+            (vis >= 0.98f || sc_mott(hx, hy2, (int)(vis * 16.0f), sea.seed + 5u)) &&
+            sc_art_layer(r8_bg.px[hy2 * SEA_W + hx], SEA_C_ART) == SC_L_SKY)
+            r8_fb.px[hy2 * SEA_W + hx] = dark;
+    }
+}
+
+static int sea_eff_mood(void)
+{
+    int m = sc_mood_base(sea.kv[SEA_K_MOOD], SEA_NMOOD);
+    if (m != 0)
+        return m;
+    if (sea.day >= 0.63f && sea.day < 0.95f)
+        return 4;
+    if (sea.day >= 0.53f || sea.day < 0.06f)
+        return 3;
+    if (sea.day >= 0.47f)
+        return 2;
+    return 1;
+}
 
 static void sea_draw(void)
 {
     int32_t x, y, i, hy = sea.hy, by = sea.by, tick = (int32_t)(sea.t * 6.0f);
     uint8_t *fb = r8_fb.px, *bg = r8_bg.px;
+    float wn = sc_pic_w(&sea.pic, 0), w1 = sc_pic_w(&sea.pic, 1), w2 = sc_pic_w(&sea.pic, 2);
+    float w3 = sc_pic_w(&sea.pic, 3), w4 = sc_pic_w(&sea.pic, 4);
+    float ng = sc_smooth((sea.day - 0.45f) * 25.0f) * (1.0f - sc_smooth((sea.day - 0.52f) * 25.0f));
+    float nt = sc_smooth((sea.day - 0.51f) * 25.0f) * (1.0f - sc_smooth((sea.day - 0.62f) * 25.0f));
+    float nmn, glow_w, twi_w, moon_w, gold_w, rest;
+    if (sea.day < 0.08f)
+        nt = fm_maxf(nt, 1.0f - sc_smooth((sea.day - 0.03f) * 20.0f));
+    nmn = sc_smooth((sea.night - 0.55f) * 3.5f);
+    glow_w = w2 + wn * ng;
+    twi_w = w3 + wn * nt;
+    moon_w = w4 + wn * nmn;
+    gold_w = w1 + wn * (1.0f - fm_maxf(ng, fm_maxf(nt, nmn)));
+    rest = fm_maxf(0.0f, 1.0f - gold_w - moon_w);
     r8_copy(&r8_fb, &r8_bg);
-    if (sea.sun_e > -0.25f)                           /* the sun: flattened a little as it meets the sea (lower, all
-                                                       * of it under the horizon) */
-        sc_ink_sun((float)sea.sx, (float)hy - sea.sun_e * SEA_SUN_A, 12.0f, 0.82f + 0.18f * sc_smooth(sea.sun_e * 6.0f),
-                   SEA_C_SUN, 6, SEA_C_CLOUD, hy, sea.seed);
+    {
+        int phase = (int)(sea.t * (glow_w > 0.55f ? 13.0f : moon_w > 0.55f ? 7.0f : 10.0f));
+        int amp = sea.kv[SEA_K_WAVES] >= 25 ? 2 : sea.kv[SEA_K_WAVES] >= 8 ? 1 : 0;
+        if (sea.kv[SEA_K_WIND] >= 70 && amp < 2)
+            amp++;
+        if (glow_w > 0.55f && amp < 2)
+            amp = 2;
+        else if ((gold_w > 0.55f || moon_w > 0.55f) && amp > 1 && sea.kv[SEA_K_WAVES] < 75)
+            amp = 1;
+        sc_art_shear_mid(fb, bg, hy > 12 ? hy - 12 : 0, SEA_H, phase, amp, SEA_C_ART, phase & 1);
+    }
+    if (sea.night > 0.05f) {                          /* 밤하늘 별: SKY 레이어에만 (Moonlit에서 강조) */
+        int32_t nstar = 64 + (int32_t)(32.0f * moon_w);
+        for (i = 0; i < nstar; i++) {
+            uint32_t h = sea_hash(i, 17, 3);
+            float v = (float)(h >> 16 & 255u) * (1.0f / 256.0f);
+            x = (int32_t)(h % SEA_W);
+            y = (int32_t)((float)hy * 0.82f * v * v);
+            if (y >= 0 && y < hy && sc_art_layer(bg[y * SEA_W + x], SEA_C_ART) == SC_L_SKY) {
+                uint8_t sc = (uint8_t)(SEA_C_STAR + y * (SEA_NB - 1) / hy);
+                fb[y * SEA_W + x] = sc;
+                if (moon_w > 0.5f && i < 14 && ((tick >> 2) + i) % 5 != 0) {
+                    if (x + 1 < SEA_W && sc_art_layer(bg[y * SEA_W + x + 1], SEA_C_ART) == SC_L_SKY)
+                        fb[y * SEA_W + x + 1] = sc;
+                    if (y + 1 < hy && sc_art_layer(bg[(y + 1) * SEA_W + x], SEA_C_ART) == SC_L_SKY)
+                        fb[(y + 1) * SEA_W + x] = (uint8_t)(SEA_C_HALO + 1);
+                }
+            }
+        }
+    }
+    if (sea.sun_e > -0.15f && sea.night <= 0.7f) {    /* 그림 속 ACC 해 둘레의 옅은 노을 후광 (SKY 픽셀에만) */
+        int32_t cx = SC_ART_ACC_X[0], cy = SC_ART_ACC_Y[0];
+        for (y = cy - 9; y <= cy + 9; y++)
+            for (x = cx - 9; x <= cx + 9; x++) {
+                int32_t dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
+                if (x < 0 || x >= SEA_W || y < 0 || y >= hy || d2 > 81 ||
+                    sc_art_layer(bg[y * SEA_W + x], SEA_C_ART) != SC_L_SKY)
+                    continue;
+                if (d2 <= 56 || sc_mott(x, y, 16 - (d2 - 56) / 2, sea.seed))
+                    fb[y * SEA_W + x] = (uint8_t)(SEA_C_SUN + 5);
+            }
+    }
+    if (twi_w > 0.1f) {                               /* Twilight: 수평선 위로 흐르는 저녁 안개 띠 (반투명 디더 2겹) */
+        int32_t band;
+        for (band = 0; band < 2; band++) {
+            float spd = band == 0 ? 5.5f : -3.8f;
+            int32_t y_mid = hy - 7 + band * 7;
+            int32_t hh = 5 + band * 2;
+            uint8_t mcol = band == 0 ? (uint8_t)(SEA_C_FOAM + 3) : (uint8_t)(SEA_C_CLOUD + (SEA_NB - 2) * 2);
+            for (y = y_mid - hh; y <= y_mid + hh; y++) {
+                float dy = fm_fabsf((float)(y - y_mid)) / (float)(hh + 1);
+                if (y < 2 || y >= by - 4)
+                    continue;
+                for (x = 0; x < SEA_W; x++) {
+                    int lay = sc_art_layer(bg[y * SEA_W + x], SEA_C_ART);
+                    float n;
+                    int32_t dens;
+                    if (lay == SC_L_NEAR || lay == SC_L_ACC)
+                        continue;
+                    n = sc_noise2(((float)x + sea.t * spd) * 0.025f, (float)y * 0.18f + (float)band * 5.0f,
+                                  140u + (uint32_t)band, sea.seed);
+                    dens = (int32_t)((1.0f - dy) * twi_w * (n - 0.25f) * 16.0f);
+                    if (dens > 0 && sc_mott(x, y, dens > 11 ? 11 : dens, sea.seed + 21u + (uint32_t)band))
+                        fb[y * SEA_W + x] = mcol;
+                }
+            }
+        }
+    }
     if (sea.moon_up > 0.0f)
-        sea.moon_seen = sc_ink_moon(&sea.mn, sea.moon_x, sea.moon_y, SEA_C_CLOUD, SEA_C_MOON, SEA_C_HALO, 4, sea.seed);
-    if (sea.fly > 0.0f) {                             /* a sea bird crossing: two strokes, its wings beating */
-        float u = 1.0f - sea.fly * (1.0f / SEA_FLY_S), bx = sea.fly_d > 0 ? -8.0f + 256.0f * u : 248.0f - 256.0f * u,
-              yb = sea.fly_y + 2.0f * fm_sin_turns(u * 1.3f), wy = yb - 1.0f - 2.5f * fm_sin_turns(sea.fly * 1.7f);
-        sc_stroke(&r8_fb, bx, yb, bx - 5.0f, wy, 0.8f, 0.3f, 0.8f, 0.0f, SEA_C_INK, SEA_NI, sea.seed);
-        sc_stroke(&r8_fb, bx, yb, bx + 5.0f, wy, 0.8f, 0.3f, 0.8f, 0.0f, SEA_C_INK, SEA_NI, sea.seed);
+        sea.moon_seen = sea_draw_moon(&sea.mn, sea.moon_x, sea.moon_y, hy);
+    if (gold_w > 0.08f) {                             /* Golden: 갈매기 3마리 하늘 활발히 선회 */
+        for (i = 0; i < 3; i++) {
+            float cyc = sea.t * (0.048f + 0.009f * (float)i) + (float)i * 0.31f + (float)(sea.seed & 15u) * 0.05f;
+            float u = cyc - fm_floorf(cyc);
+            int dir = (i & 1) ? -1 : 1;
+            float bx = dir > 0 ? (-12.0f + 264.0f * u) : (252.0f - 264.0f * u);
+            float by_g = 11.0f + (float)i * 9.5f + 4.5f * fm_sin_turns(u * 1.5f + (float)i * 0.37f);
+            int fr = (int)(sea.t * (4.6f + 0.6f * (float)i) + (float)i) % 3;
+            sea_draw_gull((int32_t)bx, (int32_t)by_g, fr, dir, gold_w);
+        }
     }
-    if (sea.light > 0.02f) {                          /* the light on the water: short strokes, drifting, wider near */
+    if (glow_w > 0.08f) {                             /* Glow: 갈매기 최소화 (먼 하늘 1마리만) */
+        float cyc = sea.t * 0.028f + (float)(sea.seed & 15u) * 0.05f;
+        float u = cyc - fm_floorf(cyc);
+        float bx = -12.0f + 264.0f * u;
+        float by_g = 12.0f + 3.0f * fm_sin_turns(u * 1.2f);
+        int fr = (int)(sea.t * 3.4f) % 3;
+        sea_draw_gull((int32_t)bx, (int32_t)by_g, fr, 1, glow_w);
+    }
+    if (twi_w > 0.08f) {                              /* Twilight: 갈매기 3마리 편대가 수평선 쪽으로 귀소 */
+        static const int8_t HOX[3] = {0, -14, -26}, HOY[3] = {0, -4, 3};
+        float cyc = sea.t * 0.032f + (float)(sea.seed & 7u) * 0.09f;
+        float u = cyc - fm_floorf(cyc);
+        int dir = sea.cape0 == 0 ? -1 : 1;
+        float lead_x = dir > 0 ? (-18.0f + 276.0f * u) : (258.0f - 276.0f * u);
+        float lead_y = 14.0f + (float)(hy - 26) * sc_smooth(u);
+        for (i = 0; i < 3; i++) {
+            float gx = lead_x + (float)(HOX[i] * dir);
+            float gy = lead_y + (float)HOY[i] + 1.8f * fm_sin_turns(u * 1.5f + (float)i * 0.25f);
+            int fr = (int)(sea.t * 3.6f + (float)i) % 3;
+            sea_draw_gull((int32_t)gx, (int32_t)gy, fr, dir, twi_w);
+        }
+    }
+    if (sea.fly > 0.0f && moon_w < 0.6f) {            /* 갈매기 호출 시 3마리 편대 횡단 (Moonlit 제외) */
+        float u = 1.0f - sea.fly * (1.0f / SEA_FLY_S), bx = sea.fly_d > 0 ? -8.0f + 256.0f * u : 248.0f - 256.0f * u;
+        static const int8_t GOX[3] = {0, -14, -24}, GOY[3] = {0, -5, 4};
+        float vis = 1.0f - moon_w;
+        for (i = 0; i < 3; i++) {
+            float gx = bx + (float)(GOX[i] * (int)sea.fly_d);
+            float gy = sea.fly_y + (float)GOY[i] + 2.5f * fm_sin_turns(u * 1.5f + (float)i * 0.25f);
+            int fr = (int)(sea.fly * 4.8f + (float)i) % 3;
+            sea_draw_gull((int32_t)gx, (int32_t)gy, fr, (int)sea.fly_d, vis);
+        }
+    }
+    if (sea.light > 0.02f) {                          /* 주홍 해/달 아래 선명하게 일렁이는 수평 빛길 */
+        float pw_mul = 1.0f + 0.68f * glow_w + 0.28f * moon_w;
+        float on_thr = 0.42f - 0.18f * sea.light - 0.14f * glow_w - 0.08f * moon_w;
         for (y = hy + 1; y < by; y++) {
-            float d = (float)(y - hy) / (float)(by - hy), on = sc_noise2((float)y * 0.7f, sea.t * 0.3f, 130, sea.seed),
-                  w = (1.5f + 24.0f * d) * (0.3f + 0.7f * on) * (1.0f - 0.4f * sc_smooth(sea.night * 2.0f - 0.5f));   /* (the
-                                                       * moon's narrower: eased, it stepped at dusk) */
+            float d = (float)(y - hy) / (float)(by - hy), on = sc_noise2((float)y * 0.65f, sea.t * 0.45f, 130, sea.seed),
+                  sway = (2.0f + 5.0f * d) * (1.0f + 0.25f * glow_w - 0.3f * moon_w) * fm_sin_turns(sea.t * 0.45f + d * 2.4f),
+                  lx = sea.lx + sway,
+                  w = (4.0f + 24.0f * d) * pw_mul * (0.45f + 0.55f * on) * (1.0f - 0.25f * sc_smooth(sea.night * 2.0f - 0.5f));
             uint8_t c = (uint8_t)(SEA_C_PATH + (int32_t)(d * 7.99f));
-            if (on < 0.7f - 0.2f * sea.light || ((y - hy) % 3 == 2 && d > 0.3f))
+            if (on < on_thr)
                 continue;
-            for (x = (int32_t)(sea.lx - w); x <= (int32_t)(sea.lx + w); x++) {
-                float e = 1.0f - fm_fabsf((float)x - sea.lx) / (w + 0.5f);
+            for (x = (int32_t)(lx - w); x <= (int32_t)(lx + w); x++) {
+                float e = 1.0f - fm_fabsf((float)x - lx) / (w + 0.5f);
                 if (x < 0 || x >= SEA_W || !sea_wet(bg[y * SEA_W + x]) ||
-                    sc_noise2((float)x * 0.3f, (float)y * 0.9f + sea.t * 0.5f, 131, sea.seed) > e * sea.light * 1.1f)
+                    sc_noise2((float)x * 0.25f, (float)y * 0.8f + sea.t * 0.7f, 131, sea.seed) >
+                        e * (0.45f + 0.95f * sea.light + 0.25f * glow_w + 0.15f * moon_w))
                     continue;
-                fb[y * SEA_W + x] = c;
+                fb[y * SEA_W + x] = (e > (0.68f - 0.14f * glow_w) && ((y + (int32_t)(sea.t * 8.0f)) & 3) == 0)
+                                        ? (uint8_t)(SEA_C_GLINT + 1)
+                                        : c;
             }
         }
     }
-    for (i = 0; i < SEA_NSWELL; i++) {                /* swells coming in: strokes, short and fine far out */
-        float ph = sea.t * (1.0f / 11.0f) + (float)i / (float)SEA_NSWELL, u = ph - fm_floorf(ph), yy, tone, th;
-        int32_t gen = (int32_t)fm_floorf(ph), k;
-        uint32_t hg = sea_hash(i, gen, 7);            /* each its own start and pace, one in six never comes: they
-                                                       * came 1.83 s apart, as on a belt */
-        if (hg % 6u == 0u)
-            continue;
-        u = (u - (float)(hg >> 24) * (0.25f / 256.0f)) / (1.0f - (float)(hg >> 24) * (0.25f / 256.0f));
-        if (u <= 0.0f)
-            continue;
-        yy = (float)hy + (float)(by - hy) * u * u;
-        tone = (0.1f + 0.3f * u) * sc_smooth(u * 6.0f) * sc_smooth((1.0f - u) * 8.0f) * (1.0f / SEA_WMAX);
-        th = 0.35f + 1.0f * u;
-        for (k = 0; k < 3; k++) {
-            uint32_t h = sea_hash(i, gen, k);
-            float len = (10.0f + 60.0f * u) * (0.4f + 0.6f * (float)(h >> 24) * (1.0f / 256.0f)),
-                  x0 = (float)(h % 300u) - 30.0f - len * 0.5f;
-            for (x = (int32_t)x0; x < (int32_t)(x0 + len); x++) {
-                float uu = ((float)x - x0) / len, w = th * fm_sqrtf(fm_maxf(0.0f, fm_sin_turns(uu * 0.5f))),
-                      yc = yy + (0.4f + 2.2f * u) * fm_sin_turns((float)x * 0.012f + (float)i * 0.37f + (float)gen * 0.21f);
-                if (x < 0 || x >= SEA_W)
-                    continue;
-                for (y = (int32_t)(yc - w - 0.5f); y <= (int32_t)(yc + w + 0.5f); y++)
-                    if (y > hy && y < by && sea_wet(bg[y * SEA_W + x]))
-                        sc_ink(fb + y * SEA_W + x, x, y, tone * fm_clampf(w + 0.5f - fm_fabsf((float)y + 0.5f - yc), 0.0f, 1.0f),
-                               SEA_C_WATER, SEA_NW, sea.seed);
+    {
+        float sw_th = 0.68f * gold_w + 0.58f * moon_w + (1.0f + 0.55f * glow_w) * rest;
+        float sw_tone = 0.72f * gold_w + 0.62f * moon_w + (1.0f + 0.35f * glow_w) * rest;
+        int32_t foam_mott = glow_w > 0.5f ? 13 : (gold_w > 0.5f || moon_w > 0.5f) ? 6 : 10;
+        for (i = 0; i < SEA_NSWELL; i++) {            /* 수평 너울 띠 (Glow 강조, Golden/Moonlit 잔잔) */
+            float ph = sea.t * (1.0f / (glow_w > 0.5f ? 7.8f : 9.5f)) + (float)i / (float)SEA_NSWELL, u = ph - fm_floorf(ph), yy, tone, th;
+            int32_t gen = (int32_t)fm_floorf(ph), k;
+            uint32_t hg = sea_hash(i, gen, 7);
+            if (glow_w < 0.5f && hg % 6u == 0u)
+                continue;
+            u = (u - (float)(hg >> 24) * (0.25f / 256.0f)) / (1.0f - (float)(hg >> 24) * (0.25f / 256.0f));
+            if (u <= 0.0f)
+                continue;
+            yy = (float)hy + (float)(by - hy) * u * u;
+            tone = (0.18f + 0.38f * u) * sw_tone * sc_smooth(u * 5.0f) * sc_smooth((1.0f - u) * 7.0f) * (1.0f / SEA_WMAX);
+            th = (0.85f + 1.55f * u) * sw_th;
+            for (k = 0; k < 3; k++) {
+                uint32_t h = sea_hash(i, gen, k);
+                float len = (18.0f + 68.0f * u) * (0.45f + 0.55f * (float)(h >> 24) * (1.0f / 256.0f)),
+                      x0 = (float)(h % 300u) - 30.0f - len * 0.5f;
+                for (x = (int32_t)x0; x < (int32_t)(x0 + len); x++) {
+                    float uu = ((float)x - x0) / len, w = th * fm_sqrtf(fm_maxf(0.0f, fm_sin_turns(uu * 0.5f))),
+                          yc = yy + (0.5f + 2.4f * u) * fm_sin_turns((float)x * 0.012f + (float)i * 0.37f + (float)gen * 0.21f);
+                    int32_t ytop;
+                    if (x < 0 || x >= SEA_W)
+                        continue;
+                    ytop = (int32_t)(yc - w);
+                    for (y = (int32_t)(yc - w - 0.5f); y <= (int32_t)(yc + w + 0.5f); y++)
+                        if (y > hy && y < by && sea_wet(bg[y * SEA_W + x])) {
+                            if (u > 0.22f && y == ytop && sc_mott(x, y, foam_mott, sea.seed))
+                                fb[y * SEA_W + x] = (uint8_t)(SEA_C_FOAM + (u < 0.55f ? 2 : 1));
+                            else
+                                fb[y * SEA_W + x] = sc_ink_art(fb[y * SEA_W + x],
+                                    tone * fm_clampf(w + 0.5f - fm_fabsf((float)y + 0.5f - yc), 0.0f, 1.0f) * 0.72f,
+                                    x, y, SEA_C_ART, sea.seed);
+                        }
+                }
             }
         }
     }
-    if (sea.brk_u >= 0.0f) {                          /* a breaker coming in: a light wash on its face, its crest a
-                                                       * pressed stroke, foam (the paper) along it close in */
+    if (sea.brk_u >= 0.0f) {                          /* 쇄파: Glow에서 굵고 거품 풍부, Golden/Moonlit에서 잔잔 */
+        float brk_mul = 0.75f * gold_w + 0.65f * moon_w + (1.0f + 0.45f * glow_w) * rest;
         float u = sea.brk_u, d = 0.35f + 0.65f * u, yb = (float)hy + (float)(by - hy) * d * d,
-              in = sc_smooth(u * 4.0f),               /* (it gathers over 1.5 s: it was there at once, 30 wide) */
-              w = (30.0f + 70.0f * u) * (0.5f + sea.brk_st) * in + 0.5f, hgt = (1.0f + 5.0f * sea.brk_st * u) * in;
+              in = sc_smooth(u * 4.0f),
+              w = (30.0f + 70.0f * u) * (0.5f + sea.brk_st) * in * (0.85f + 0.25f * glow_w) + 0.5f,
+              hgt = (1.0f + 5.0f * sea.brk_st * u) * in * brk_mul;
         for (x = (int32_t)(sea.brk_x - w); x <= (int32_t)(sea.brk_x + w); x++) {
             float e = ((float)x - sea.brk_x) / w, yt, ct;
             if (x < 0 || x >= SEA_W)
                 continue;
             e = 1.0f - e * e;
             yt = yb - hgt * e - (0.5f + 1.5f * u) * fm_sin_turns((float)x * 0.021f + sea.brk_st * 3.0f);
-            ct = (0.5f + 1.1f * u * e) * (sc_noise2((float)x * 0.12f, sea.brk_st * 9.0f, 134, sea.seed) < 0.3f ? 0.3f : 1.0f);
+            ct = (0.5f + 1.1f * u * e) * brk_mul * (sc_noise2((float)x * 0.12f, sea.brk_st * 9.0f, 134, sea.seed) < 0.3f ? 0.3f : 1.0f);
             for (y = (int32_t)(yt - ct); y <= (int32_t)yb + 1 && y < by; y++) {
                 uint8_t *p = fb + y * SEA_W + x;
                 float dc = fm_fabsf((float)y + 0.5f - yt);
                 if (!sea_wet(bg[y * SEA_W + x]))
                     continue;
                 if (dc < ct)
-                    sc_ink(p, x, y, (0.3f + 0.45f * u * e) * in * (1.0f / SEA_WMAX), SEA_C_WATER, SEA_NW, sea.seed);
+                    *p = sc_ink_art(*p, (0.3f + 0.45f * u * e) * in * 0.45f * brk_mul, x, y, SEA_C_ART, sea.seed);
                 else if ((float)y > yt)
-                    sc_ink(p, x, y, (0.1f + 0.1f * u) * e * in * (1.0f / SEA_WMAX), SEA_C_WATER, SEA_NW, sea.seed);
-                else if (u > 0.6f && e > 0.3f && sc_noise2((float)x * 0.5f, sea.t * 2.0f, 132, sea.seed) > 0.45f)
+                    *p = sc_ink_art(*p, (0.1f + 0.1f * u) * e * in * 0.45f * brk_mul, x, y, SEA_C_ART, sea.seed);
+                else if (u > (0.6f - 0.15f * glow_w) && e > 0.25f &&
+                         sc_noise2((float)x * 0.5f, sea.t * 2.0f, 132, sea.seed) > (0.45f - 0.18f * glow_w))
                     *p = (uint8_t)(SEA_C_FOAM + (u < 0.8f));
             }
         }
     }
-    for (i = 0; i < SEA_NG; i++) {                    /* glints: a touch of the light, a short dash at its brightest */
+    if (gold_w > 0.12f || twi_w > 0.12f) {            /* 돛단배: Golden 활발히 왕복, Twilight 정박, 사라질 때 아래로 */
+        int dock = twi_w > gold_w;
+        float boat_w = dock ? twi_w : gold_w;
+        int boat_flip;
+        float bx_f, bob;
+        int boat_dy, boat_x, boat_y, boat_fr, wake_n;
+        if (!dock) {
+            float u = sea.t * (4.2f / 320.0f);
+            float p = u - fm_floorf(u);
+            boat_flip = p >= 0.5f;
+            bx_f = boat_flip ? (184.0f - (p - 0.5f) * 336.0f) : (16.0f + p * 336.0f);
+            bob = fm_sin_turns(sea.t * 0.30f + bx_f * 0.015f) + 0.55f * sea.surge * fm_sin_turns(sea.t * 0.75f);
+            wake_n = 4;
+        } else {
+            boat_flip = 1;
+            bx_f = 166.0f + 5.0f * fm_sin_turns(sea.t * 0.025f);
+            bob = 0.65f * fm_sin_turns(sea.t * 0.20f) + 0.35f * sea.surge * fm_sin_turns(sea.t * 0.55f);
+            wake_n = 2;
+        }
+        boat_dy = (int)(fm_clampf(bob, -1.0f, 1.0f) * 2.0f + (bob >= 0.0f ? 0.5f : -0.5f));
+        boat_x = (int)bx_f;
+        boat_y = (dock ? 75 : 72) + boat_dy + (int)((1.0f - boat_w) * 8.0f);
+        boat_fr = boat_dy > 0 ? 2 : boat_dy < 0 ? 0 : 1;
+        sc_spr_draw(SC_SPR_SEA_BOAT, boat_fr, boat_x, boat_y, SEA_C_SPR, boat_flip, SC_L_MID, SEA_C_ART);
+        {                                             /* 뱃머리 아래 작은 잔물결 */
+            int wx = boat_flip ? (boat_x + 2) : (boat_x + 20);
+            int wy = boat_y + 16;
+            int k;
+            if (wy >= hy && wy < by) {
+                for (k = 0; k < wake_n; k++) {
+                    int px = wx + (boat_flip ? -k : k);
+                    if ((unsigned)px < (unsigned)SEA_W && sea_wet(bg[wy * SEA_W + px]))
+                        fb[wy * SEA_W + px] = (uint8_t)(SEA_C_FOAM + (k > 1 ? 2 : 1));
+                }
+            }
+        }
+    }
+    for (i = 0; i < SEA_NG; i++) {                    /* glints: Glow에서 활발한 주홍 윤슬 강조 */
         sea_glint_t *g = &sea_g[i];
         float a;
         int32_t n, k;
@@ -592,7 +636,7 @@ static void sea_draw(void)
         a = fm_sin_turns(g->age / g->life * 0.5f);
         x = (int32_t)g->x;
         y = (int32_t)g->y;
-        n = (int32_t)(a * (1.0f + 2.5f * (float)(y - hy) / (float)(by - hy)) + 0.5f);
+        n = (int32_t)(a * (1.0f + (2.5f + 1.4f * glow_w) * (float)(y - hy) / (float)(by - hy)) + 0.5f);
         for (k = -n; k <= n; k++)
             if (x + k >= 0 && x + k < SEA_W && y < by && sea_wet(bg[y * SEA_W + x + k]))
                 fb[y * SEA_W + x + k] = (uint8_t)(SEA_C_GLINT + (k * k > n) + (k * k > 2 * n));
@@ -605,9 +649,9 @@ static void sea_draw(void)
         for (x = 0; x < SEA_W; x++) {
             int32_t ye = by + (int32_t)(run + 0.9f + 0.9f * fm_sin_turns((float)x * 0.011f + sea.t * 0.03f)), yr = sea.rtop[x];
             for (y = by; y < ye && y < yr && y < SEA_H; y++)
-                fb[y * SEA_W + x] = (uint8_t)(SEA_C_WATER + 3 + sc_mott(x, y, 8, sea.seed));
+                fb[y * SEA_W + x] = sc_ink_art(fb[y * SEA_W + x], 0.12f, x, y, SEA_C_ART, sea.seed);
             if (ye < yr && ye < SEA_H && sc_noise2((float)x * 0.15f, sea.t * 0.2f, 133, sea.seed) > 0.3f)
-                sc_ink(fb + ye * SEA_W + x, x, ye, 0.28f * (1.0f / SEA_WMAX), SEA_C_WATER, SEA_NW, sea.seed);
+                fb[ye * SEA_W + x] = sc_ink_art(fb[ye * SEA_W + x], 0.24f, x, ye, SEA_C_ART, sea.seed);
             if (ye - 1 < yr && ye - 1 < SEA_H && (sea_hash(x, ye, tick >> 2) >> 29) == 0)
                 fb[(ye - 1) * SEA_W + x] = (uint8_t)(SEA_C_FOAM + 1);
             if (fw > 0.0f && fm_fabsf((float)x - sea.foam_x) < fw)
@@ -623,8 +667,8 @@ static void sea_draw(void)
         if (b->t < 0.0f)
             continue;
         k = b->t / b->life;
-        sc_blot(b->x, b->y, b->r * (0.3f + 0.7f * sc_smooth(fm_sqrtf(k) * 1.4f)), 0.36f, b->amt * (1.0f - k) * (1.0f - k),
-                b->salt, sea_inked);
+        sc_blot_art(b->x, b->y, b->r * (0.3f + 0.7f * sc_smooth(fm_sqrtf(k) * 1.4f)), 0.36f, b->amt * (1.0f - k) * (1.0f - k),
+                    b->salt, SEA_C_ART, sea.seed);
     }
 }
 
@@ -685,12 +729,12 @@ static void sea_blot(float x, float y, float r, float amt, float life)
 
 static void sea_glints(float dt)
 {
-    int i;
+    int i, glow = sc_mood_base(sea.kv[SEA_K_MOOD], SEA_NMOOD) == 2;
     for (i = 0; i < SEA_NG; i++)
         if (sea_g[i].life > 0.0f && (sea_g[i].age += dt) >= sea_g[i].life)
             sea_g[i].life = 0.0f;
     sea.glint_next -= dt * (0.3f + 2.2f * sea.light) * (0.4f + 0.012f * (float)sea.kv[SEA_K_ACT]) *
-                      (1.0f - 0.005f * (float)sea.kv[SEA_K_CLOUDS]);
+                      (1.0f - 0.005f * (float)sea.kv[SEA_K_CLOUDS]) * (glow ? 1.45f : 1.0f);
     if (sea.glint_next > 0.0f || sea.light < 0.05f)
         return;
     sea.glint_next = 0.2f + 0.8f * sc_frand();
@@ -698,10 +742,10 @@ static void sea_glints(float dt)
         if (sea_g[i].life <= 0.0f) {
             float d = 0.15f + 0.85f * sc_frand();
             sea_g[i].y = (float)sea.hy + (float)(sea.by - sea.hy) * d;
-            sea_g[i].x = sea.lx + (sc_frand() - 0.5f) * 2.0f * (2.0f + 28.0f * d);
+            sea_g[i].x = sea.lx + (sc_frand() - 0.5f) * 2.0f * (2.0f + (glow ? 38.0f : 28.0f) * d);
             sea_g[i].age = 0.0f;
             sea_g[i].life = 0.5f + 0.7f * sc_frand();
-            if (sc_frand() < 0.25f) {                 /* (one in four heard: the light glitters more than it sings) */
+            if (sc_frand() < (glow ? 0.18f : 0.25f)) { /* (one in four heard: the light glitters more than it sings) */
                 if (cd_pluck(sea_g[i].x * (1.0f / 240.0f), 0.3f + 0.5f * d, 1400))   /* (a blot: a note taken) */
                     sea_blot(sea_g[i].x, sea_g[i].y, 3.0f + 6.0f * d, 0.5f, 2.5f);
             }
@@ -787,8 +831,7 @@ static void sea_step(uint32_t dt_ms)
     }
     sea_light();
     cd_step(dt_ms);
-    cd_light(sea.day > 0.42f && sea.day < 0.60f ? SC_YO : sea.day >= 0.60f && sea.day < 0.92f ? SC_MINYO : SC_BRIGHT);
-    sea_glints(dt);                                   /* (Natural: the scale the light's; a mood holds its own) */
+    sea_glints(dt);
     sea_waves(dt);
     if ((sea.bird_next -= dt) <= 0.0f) {              /* a sea bird by day, now and then, not in the notes' rests */
         sea.bird_next = 45.0f + 75.0f * sc_frand();
@@ -802,6 +845,7 @@ static void sea_step(uint32_t dt_ms)
     sea_bed();
     sc_tone(2, -0.3f + 1.1f * sea.surge);            /* (a wave come in: the drone and the bass bloom with it) */
     sc_tone(4, -0.2f + 0.7f * sea.surge);
+    sc_pic_step(&sea.pic, sc_mood_base(sea.kv[SEA_K_MOOD], SEA_NMOOD), dt);
     sea_palette();
 }
 
@@ -870,6 +914,7 @@ SC_SMALL static void sea_enter(uint32_t seed, int16_t *kv)
     sea.day = sea.hold >= 0.0f ? sea.hold : 0.40f + 0.06f * (float)(seed % 100u) * 0.01f;   /* (Natural: late
                                                        * afternoon, sundown on its way) */
     sc_glide_at(&sea.glide, sea.hold);
+    sc_pic_at(&sea.pic, m);
     sc_seed(sea.seed * 2654435761u + 7u);
     r8_dark(SEA_DARK);
     sea_light();
@@ -880,9 +925,8 @@ SC_SMALL static void sea_enter(uint32_t seed, int16_t *kv)
     cd_init(seed);
     cd_activity((float)kv[SEA_K_ACT] * 0.01f);
     cd_echo_amount((float)kv[SEA_K_ECHO] * 0.01f);
-    cd_change_mode(1);                                /* (the key's drift: always slow) */
-    if (m > 0)
-        cd_tune(SEA_MOOD_SCALE[m], 0.0f);
+    cd_change_mode(m == 0);
+    cd_tune(SEA_SCALE, 0.0f);
     cd_range(SEA_KLO, SEA_KN);
     fm_part_patch(1, SEA_TONE_SLOT[kv[SEA_K_TONE] % SEA_NTONE]);   /* the glints */
     fm_part_patch(2, FM_ENG_SLOT + FM_ES_TRIPAD);     /* the drone: the sea's triangles, warm */
@@ -923,7 +967,8 @@ SC_SMALL static void sea_knob(int i, int32_t e)
         for (j = 1; j < SC_NUSED; j++)
             if (j != SEA_K_SPACE)
                 sea_knob(j, 0);
-        cd_tune(SEA_MOOD_SCALE[m], 0.0f);
+        cd_change_mode(m == 0);
+        cd_tune(SEA_SCALE, 0.0f);
         sea.hold = SEA_MOOD_DAY[m];
         return;
     }

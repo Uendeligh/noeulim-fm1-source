@@ -132,6 +132,7 @@ static void r8_dark(int pct) { r8_dark_set(pct); }
 
 /* the palette the screen gets: each color multiplied by `mul` (0xRRGGBB, 255 = unchanged: night is a dark blue),
  * then mixed toward `wash` by amt/256 (a haze, a sunset glow), then the dark curve (r8_dark) */
+static void r8_pal_commit_range_ex(int i0, int n, uint32_t mul, uint32_t wash, int amt, int darken);
 static void r8_pal_commit_range(int i0, int n, uint32_t mul, uint32_t wash, int amt);
 /* a color (0..255 each) as the panel's step of pattern q shows it (r8_pal[q]: the 2 x 2 pattern, a pixel's x odd
  * or even x 2 + its row's; in eighths of a red or blue step, quarters of a green one) */
@@ -148,6 +149,10 @@ static void r8_pal_commit(uint32_t mul, uint32_t wash, int amt) { r8_pal_commit_
 /* a range of the palette committed on its own terms (what glows at night is not darkened with the rest) */
 static void r8_pal_commit_range(int i0, int n, uint32_t mul, uint32_t wash, int amt)
 {
+    r8_pal_commit_range_ex(i0, n, mul, wash, amt, 1);
+}
+static void r8_pal_commit_range_ex(int i0, int n, uint32_t mul, uint32_t wash, int amt, int darken)
+{
     int i;
     uint32_t mr = (mul >> 16) & 255u, mg = (mul >> 8) & 255u, mb = mul & 255u;
     uint32_t wr = (wash >> 16) & 255u, wg = (wash >> 8) & 255u, wb = wash & 255u, a = (uint32_t)(amt < 0 ? 0 : amt > 256 ? 256 : amt);
@@ -158,7 +163,7 @@ static void r8_pal_commit_range(int i0, int n, uint32_t mul, uint32_t wash, int 
         r = ((r * (256u - a) + wr * a) >> 8) * f >> 8;
         g = ((g * (256u - a) + wg * a) >> 8) * f >> 8;
         b = ((b * (256u - a) + wb * a) >> 8) * f >> 8;
-        if (r8_dark_pct) {
+        if (darken && r8_dark_pct) {
             r = r8_dark_lut[r > 255u ? 255u : r];
             g = r8_dark_lut[g > 255u ? 255u : g];
             b = r8_dark_lut[b > 255u ? 255u : b];

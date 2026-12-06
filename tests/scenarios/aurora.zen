@@ -50,13 +50,13 @@ expect peak_db_max -0.1
 # the aurora over the open sky only: none over the ranges, the spruces, the lake
 expect aulit >200
 expect auover 0
-expect fbmax <250
+expect fbmax <252
 # the moods (ALGORITHM, backwards round from Natural: each one's scale unlike the one before; 30 s to glide there):
 # the aurora's strength, the scale
 spin ALGO -1
 wait 31000
 expect knob0 4
-expect scalenow 0
+expect scalenow 2
 shot aurora-dawn.png
 spin ALGO -1
 wait 31000
@@ -68,14 +68,14 @@ hold PLAY
 wait 3000
 expect aumoonseen >40
 expect auover 0
-expect fbmax <250
+expect fbmax <252
 hold PLAY
 wait 3000
 expect aumoonseen >40
 shot aurora-regrow.png
 spin ALGO -1
 wait 31000
-expect scalenow 1
+expect scalenow 2
 expect auaur >60
 expect aulit >2000
 expect auover 0

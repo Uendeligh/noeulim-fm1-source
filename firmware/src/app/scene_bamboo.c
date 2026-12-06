@@ -30,10 +30,10 @@ static const int16_t BB_KNOB[SC_NKNOB][4] = {   /* lo, hi, step, default; Space 
 #define BB_NMOOD 5
 static const char *const BB_MOOD_NAME[BB_NMOOD] = {"Natural", "Still", "Maple", "Cranes", "Snow"};
 static const float BB_MOOD_DAY[BB_NMOOD] = {-1.0f, 0.30f, 0.40f, 0.49f, 0.60f};
-static const int8_t BB_MOOD_SCALE[BB_NMOOD] = {-1, SC_YO, SC_BRIGHT, SC_YO, SC_MINYO};
-static const float BB_MOOD_LEAF[BB_NMOOD] = {1.0f, 0.25f, 1.7f, 0.6f, 0.1f};   /* the maple leaves falling */
+#define BB_SCALE SC_YO                                 /* fixed per scene: mood changes hold the scene's key and scale */
+static const float BB_MOOD_LEAF[BB_NMOOD] = {1.0f, 0.0f, 2.2f, 0.0f, 0.0f};    /* the maple leaves falling */
 static const float BB_MOOD_SNOW[BB_NMOOD] = {0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
-static const float BB_MOOD_CRANE[BB_NMOOD] = {-1.0f, 0.0f, 0.2f, 1.0f, 0.3f};  /* (-1: at dusk only) */
+static const float BB_MOOD_CRANE[BB_NMOOD] = {-1.0f, 0.0f, 0.0f, 1.6f, 0.0f};  /* (-1: at dusk only) */
 static const sc_set_t BB_MOODS[BB_NMOOD][5] = {
     {{BB_K_ACT, 30}, {BB_K_NOTES, 55}, {BB_K_DRONE, 32}, {BB_K_LEAVES, 50}, {BB_K_ECHO, 45}},
     {{BB_K_ACT, 20}, {BB_K_NOTES, 50}, {BB_K_DRONE, 38}, {BB_K_LEAVES, 30}, {BB_K_ECHO, 55}},
@@ -53,6 +53,7 @@ enum {
     BB_C_SNOW = 122,   /* a flake */
     BB_C_LIT = 123,    /* the silk left bare (a crane's wings) */
     BB_C_GONE = 124,   /* a lying leaf going */
+    BB_C_ART = 200,    /* SC_ART_NC (48): 200..247, damchae background */
 };
 #define BB_NB 16
 #define BB_NI 64
@@ -74,16 +75,16 @@ typedef struct {
     uint32_t paper, top, hor, ink, red;
     uint8_t top_amt, hor_amt, stars;
 } bb_key_t;
-static const bb_key_t BB_KEYS[] = {   /* grey silk: cool by day, warm at its ends; indigo at night */
-    {0.00f, 0xC9C7C2u, 0x6A7290u, 0xD6C8BCu, 0x22232Au, 0xC85A3Au, 100, 50, 90},
-    {0.08f, 0xD0D0CAu, 0x9EA4B0u, 0xDCD8D0u, 0x1E1E24u, 0xCC5A3Au, 40, 20, 0},
-    {0.25f, 0xD6D6D0u, 0xA8ACB4u, 0xE2E2DCu, 0x1C1C22u, 0xC8503Au, 26, 10, 0},
-    {0.42f, 0xD2D0C8u, 0x9C9AA6u, 0xE0D4C4u, 0x1E1C22u, 0xC44832u, 40, 36, 0},
-    {0.50f, 0xCCC2B8u, 0x6E6A84u, 0xD8B4A0u, 0x201C24u, 0xBC3C2Cu, 90, 70, 0},
-    {0.58f, 0xBEBCBCu, 0x323A58u, 0x8C8698u, 0x141826u, 0xA83A30u, 160, 120, 90},
-    {0.68f, 0xB4B8BEu, 0x1A2240u, 0x4C5672u, 0x0C1020u, 0xA03430u, 210, 170, 220},
-    {0.78f, 0xB2B6BCu, 0x141C38u, 0x3E4668u, 0x080C1Au, 0xA03430u, 220, 190, 255},
-    {0.93f, 0xBABAC0u, 0x1E2644u, 0x6A6480u, 0x0C1020u, 0xB04030u, 190, 140, 170},
+static const bb_key_t BB_KEYS[] = {   /* silk: cool pale by morning, apricot in the afternoon; blue-grey ink at night */
+    {0.00f, 0xD4D2CCu, 0x6A7488u, 0xE0D0C0u, 0x2A3240u, 0xC07058u, 100, 50, 90},
+    {0.08f, 0xDCDAD4u, 0xA0A6B0u, 0xE4E0D8u, 0x2C3238u, 0xC07058u, 40, 20, 0},
+    {0.25f, 0xE4E2DAu, 0xB0B4B8u, 0xE8E6E0u, 0x2C3238u, 0xB86858u, 26, 10, 0},
+    {0.42f, 0xE0D8CEu, 0xA09A96u, 0xE6CEBAu, 0x2A3240u, 0xC07858u, 40, 36, 0},
+    {0.50f, 0xD8D0C8u, 0x6E7084u, 0xC8C0C4u, 0x2A3240u, 0xB07868u, 90, 70, 0},
+    {0.58f, 0xC8C8CCu, 0x3A4458u, 0x8A94A4u, 0x242C40u, 0xA07068u, 160, 120, 90},
+    {0.68f, 0xC4C6CCu, 0x2A3448u, 0x6E8098u, 0x1E2638u, 0x906860u, 210, 170, 220},
+    {0.78f, 0xC4C6CCu, 0x283244u, 0x5C6C84u, 0x1E2638u, 0x906860u, 220, 190, 255},
+    {0.93f, 0xCCCACEu, 0x3A4458u, 0x7A8494u, 0x242C40u, 0xA07068u, 190, 140, 170},
 };
 #define BB_NKEY ((int)(sizeof BB_KEYS / sizeof BB_KEYS[0]))
 
@@ -106,6 +107,7 @@ static struct {
     float day, hold, t;
     sc_clock_t clk;
     sc_glide_t glide;
+    sc_pic_t pic;
     sc_moon_t mn;
     float nx[BB_NN], nlean[BB_NN], nw[BB_NN];         /* the near stalks: their feet, their lean, their half-widths */
     uint8_t gtop[BB_W];                               /* the ground's top row in each column */
@@ -132,8 +134,6 @@ static struct {
 } bb;
 
 /* ---------------------------------------------------------------- picture --- */
-static float bb_fog(float y) { return sc_smooth((y - 66.0f) * (1.0f / 52.0f)); }   /* the mist: 0 up high .. 1 at the foot */
-
 static void bb_palette(void)
 {
     const bb_key_t *a = &BB_KEYS[BB_NKEY - 1], *b = &BB_KEYS[0];
@@ -168,9 +168,8 @@ static void bb_palette(void)
     lit = r8_mix(paper, 0xFFFFFFu, 0.3f);
     for (i = 0; i < BB_NB; i++) {                     /* (the wash even over the silk, the mist lighter toward the foot:
                                                        * the ink, over all of it, never lighter than it) */
-        float v = (float)i / (float)(BB_NB - 1), tw = 0.7f + 0.18f * fm_sin_turns(bb.t * 0.23f + (float)i * 0.37f) +
-                                                     0.12f * fm_sin_turns(bb.t * 0.31f + (float)i * 0.61f);   /* (two periods:
-                                                       * the bands not in step) */
+        float v = (float)i / (float)(BB_NB - 1), tw = sc_tw4(0.7f + 0.18f * fm_sin_turns(bb.t * 0.23f + (float)i * 0.37f) +
+                                                     0.12f * fm_sin_turns(bb.t * 0.31f + (float)i * 0.61f));   /* (4-step quantized) */
         c = r8_mix(r8_mix(paper, r8_mix(top, hor, 0.6f), (ta + ha) * 0.5f), r8_mix(paper, lit, 0.5f),
                    0.35f * v * v * (1.0f - 0.5f * st));
         band[i] = c;
@@ -194,7 +193,44 @@ static void bb_palette(void)
     r8_pal_set(BB_C_GONE, r8_mix(base, r8_mix(red, ink, 0.2f), 0.2f));
     r8_pal_set(BB_C_SNOW, r8_mix(lit, 0xFFFFFFu, 0.5f));
     r8_pal_set(BB_C_LIT, r8_mix(base, lit, 0.85f));
+    {
+        /* Natural keeps today's silk, snow lightening the far ridge. Named hours are absolute:
+         * pale morning silk, apricot maple afternoon, grey-violet dusk, blue-grey snow night
+         * whose far ridge stays pale. */
+        static const sc_bank_t BB_BANK[4] = {
+            { 0xE6E2D8u, 0xC5D0C8u, 0x2A3246u, 0xE0703Cu, 0x2A3246u,
+              {0.22f, 0.16f, 0.10f, 0.08f, 0.04f}, {0.02f, 0.02f, 0.01f, 0.0f, 0.0f} },
+            { 0xE6CEBAu, 0xD4C0A4u, 0x2A3246u, 0xE0703Cu, 0x2A3246u,
+              {0.26f, 0.20f, 0.14f, 0.10f, 0.08f}, {0.08f, 0.06f, 0.04f, 0.02f, 0.0f} },
+            { 0x9A8E9Eu, 0xB8C0C8u, 0x242C40u, 0xE0703Cu, 0x242C40u,
+              {0.24f, 0.18f, 0.12f, 0.08f, 0.06f}, {0.44f, 0.38f, 0.30f, 0.18f, 0.06f} },
+            { 0xC5CDD4u, 0xD4D8DCu, 0x1E2638u, 0xE0703Cu, 0x1E2638u,
+              {0.16f, 0.22f, 0.10f, 0.08f, 0.0f}, {0.56f, 0.42f, 0.48f, 0.36f, 0.08f} },
+        };
+        uint32_t wash_rgb = r8_mix(hor, 0xE6E8EAu, 0.32f * bb.snow), night_rgb = r8_mix(top, 0x1E2638u, 0.45f);
+        float day_k = 1.0f - st, ng_amt = 0.58f * st;
+        sc_bank_t nat, ba, bk, bo;
+        nat.wash = nat.far = wash_rgb;
+        nat.night = night_rgb;
+        nat.acc_w = wash_rgb;
+        nat.acc_n = night_rgb;
+        nat.w[0] = 0.16f * ha * day_k;
+        nat.w[1] = (0.18f * ha + 0.16f * bb.snow) * day_k;
+        nat.w[2] = 0.12f * day_k;
+        nat.w[3] = 0.06f * day_k;
+        nat.w[4] = 0.0f;
+        nat.n[0] = ng_amt;
+        nat.n[1] = ng_amt;
+        nat.n[2] = ng_amt * 0.83f;
+        nat.n[3] = ng_amt * 0.60f;
+        nat.n[4] = ng_amt * 0.45f;
+        sc_bank_sel(&ba, (int)bb.pic.a, &nat, BB_BANK);
+        sc_bank_sel(&bk, (int)bb.pic.b, &nat, BB_BANK);
+        sc_bank_blend(&bo, &bb.pic, &ba, &bk);
+        sc_bank_apply(5, BB_C_ART, &bo);
+    }
     r8_pal_commit(0xFFFFFFu, 0, 0);
+    r8_pal_commit_range_ex(BB_C_ART + SC_ART_BANK0[SC_L_ACC], SC_ART_BANKN[SC_L_ACC], 0xFFFFFFu, 0, 0, 0);
 }
 
 /* the picture's own places, from its seed: the near stalks, the ground */
@@ -212,175 +248,96 @@ SC_SMALL static void bb_place(void)
         bb.gtop[x] = (uint8_t)(124.0f + (float)(h >> 29) + 4.0f * sc_noise2((float)x * 0.04f, 2.0f, 202, bb.seed));
 }
 
-/* the silk: the wash's bands down to the mist, its threads (along and across), stars to be left in the night's */
-SC_SMALL static void bb_silk(void)
-{
-    int32_t x, y, i;
-    uint8_t *px = r8_bg.px;
-    for (y = 0; y < BB_H; y++) {
-        int32_t f = (y > BB_HY ? BB_HY : y) * (BB_NB - 1) * 16 / BB_HY;
-        for (x = 0; x < BB_W; x++) {
-            int32_t b = (f >> 4) + sc_mott(x, y, f & 15, bb.seed);
-            int th = sc_fibre(x, y, bb.seed) || (sc_hash(x, y >> 3, 203, bb.seed) >> 25) == 0 ||
-                     (sc_hash(x >> 3, y, 204, bb.seed) >> 25) == 0;
-            px[y * BB_W + x] = (uint8_t)(BB_C_SKY + (b > BB_NB - 1 ? BB_NB - 1 : b) * 2 + th);
-        }
-    }
-    for (i = 0; i < 60; i++) {
-        float v = sc_frand();
-        y = (int32_t)(70.0f * v * v);
-        x = (int32_t)(sc_frand() * (float)BB_W);
-        r8_pset(&r8_bg, x, y, (uint8_t)(BB_C_STAR + y * (BB_NB - 1) / BB_HY));
-    }
-}
-
-/* a leaf: a stroke pressed at its stem, to a point; a turns its way (0 right, 0.25 down) */
-static void bb_dab(surf_t *s, int32_t x, int32_t y, float d)   /* ink d at (x, y) on s */
-{
-    if (x >= 0 && x < s->w && y >= 0 && y < s->h)
-        sc_ink(s->px + y * s->w + x, x, y, d, BB_C_INK, BB_NI, bb.seed);
-}
-
-/* (each pixel of its box once: along it and across it from the unit direction, no root; sc_stroke's root a pixel was
- * most of the frame) */
-static void bb_leaf(surf_t *s, float x, float y, float a, float len, float d)
-{
-    float cx = fm_sin_turns(a + 0.25f), cy = fm_sin_turns(a), w0 = 0.3f + 0.07f * len, ex = x + len * cx, ey = y + len * cy,
-          il = 1.0f / len;
-    int32_t px, py, xa = (int32_t)(fm_minf(x, ex) - w0 - 1.0f), xb = (int32_t)(fm_maxf(x, ex) + w0 + 1.0f),
-                    ya = (int32_t)(fm_minf(y, ey) - w0 - 1.0f), yb = (int32_t)(fm_maxf(y, ey) + w0 + 1.0f);
-    for (py = ya; py <= yb; py++)
-        for (px = xa; px <= xb; px++) {
-            float rx = (float)px + 0.5f - x, ry = (float)py + 0.5f - y, t = (rx * cx + ry * cy) * il,
-                  q = fm_fabsf(rx * cy - ry * cx), hw;
-            if (t < 0.1f || t > 1.0f)
-                continue;
-            hw = w0 * (t < 0.3f ? 0.5f + 1.67f * (t - 0.1f) : (1.0f - t) * 1.43f) + 0.12f;   /* (fat a third along, to a point) */
-            if (q > hw + 0.5f)
-                continue;
-            bb_dab(s, px, py, q > hw - 0.5f ? d * (hw + 0.5f - q) : d);
-        }
-}
-
-/* a piece of a stalk, row by row from y0 up to y1 (y0 > y1): its middle at x0 + lean (y0 - row) + the sway at that
- * height, half-width w, fading into the mist */
-static void bb_rows(surf_t *s, float x0, float y0, float y1, float lean, float sway, float w, float d)
-{
-    int32_t r, px;
-    for (r = (int32_t)y0; r > (int32_t)y1 && r >= 0; r--) {
-        float u = ((float)BB_H - (float)r) * (1.0f / (float)BB_H), xc = x0 + lean * (y0 - (float)r) + sway * u * u,
-              dd = d * (1.0f - 0.85f * bb_fog((float)r));
-        if (r >= s->h)
-            continue;
-        for (px = (int32_t)(xc - w - 0.5f); px <= (int32_t)(xc + w + 0.5f); px++) {
-            float q = fm_fabsf((float)px + 0.5f - xc);
-            if (q <= w + 0.5f)
-                bb_dab(s, px, r, q > w - 0.5f ? dd * (w + 0.5f - q) : dd);
-        }
-    }
-}
-
-/* a stalk from its foot (x at the bottom edge) up out of the picture: its joints from its own hash, a gap at each and
- * a darker ring; bent by dx(y) at a height (sway: pixels at the top, as u^2); its leaves at a few joints high up, to
- * the wind's side when it blows (bend). d its ink, fading into the mist */
-static void bb_stalk(surf_t *s, float x0, float lean, float w, float d, float sway, float bend, int depth, uint32_t salt)
-{
-    float y = (float)BB_H + 4.0f, x = x0;
-    int k = 0;
-    while (y > -12.0f) {
-        float seg = (float)(10 + 4 * depth) + (float)(sc_hash(k, 0, 205, salt) >> 29) * (float)(1 + depth), ny = y - seg,
-              u1 = ((float)BB_H - ny) * (1.0f / (float)BB_H),
-              xb = x + lean * seg + sway * u1 * u1, f = 1.0f - 0.85f * bb_fog(y - seg * 0.5f);
-        uint32_t hh = sc_hash(k, 1, 206, salt);
-        bb_rows(s, x, y, ny + 1.0f, lean, sway, w, d);   /* (a joint's gap: its top row left) */
-        if (depth == 2)                               /* (the joint's ring, near ones) */
-            bb_rows(s, xb - sway * u1 * u1, ny + 0.5f, ny - 0.5f, 0.0f, sway, w + 0.7f, d * f * 1.1f);
-        if (ny < 84.0f - 6.0f * (float)depth && (hh >> 30) >= (depth == 2 ? 2u : 1u)) {   /* a twig and its
-                                                       * leaves (fewer on the near ones: drawn each frame) */
-            float sg = (hh >> 29 & 1u) ? 1.0f : -1.0f, tl = 4.0f + 2.5f * (float)depth, tx = xb + sg * tl, ty = ny + 2.5f;
-            int j, n = 2 + (int)(hh >> 26 & 3u) + depth;
-            bb_leaf(s, xb, ny, sg > 0.0f ? 0.07f : 0.43f, tl + 0.5f, d * f * 0.8f);   /* (the twig: a thin one) */
-            for (j = 0; j < n; j++) {                 /* (hanging, fanned out from the twig; blown: toward the right) */
-                float fan = 0.1f + 0.24f * (float)j / (float)(n - 1),
-                      a0 = (sg > 0.0f ? fan : 0.5f - fan) + ((float)(sc_hash(k, j, 207, salt) >> 24) * (1.0f / 255.0f) - 0.5f) * 0.06f,
-                      to = 0.03f + 0.03f * (float)j;
-                a0 += (to - a0) * 0.6f * bend;
-                bb_leaf(s, tx, ty, a0 + 0.012f * fm_sin_turns(bb.tq * 0.3f + (float)(hh >> 8 & 255u) * (1.0f / 256.0f) + 0.37f * (float)j) * (1.0f + bend),   /* (each
-                                                       * leaf its own phase: a whole number added turned them as one) */
-                       
-                        (float)(6 + 4 * depth) + (float)(hh >> (j * 2) & 3u) * (1.0f + (float)depth), d * f * (depth == 2 ? 1.0f : 0.75f));
-            }
-        }
-        x = xb - sway * u1 * u1;
-        y = ny;
-        k++;
-    }
-}
-
-/* the far and the middle ranks: pale, thin, still (the wind is in the near ones) */
-SC_SMALL static void bb_ranks(void)
-{
-    int depth, i;
-    for (depth = 0; depth < 2; depth++)
-        for (i = 0; i < (depth ? 12 : 26); i++) {
-            float x = -10.0f + 260.0f * sc_frand(), lean = (sc_frand() - 0.45f) * 0.08f;
-            bb_stalk(&r8_bg, x, lean, depth ? 0.7f : 0.5f, depth ? 0.24f : 0.11f, 0.0f, 0.15f, depth, sc_rnd());
-        }
-}
-
-/* the ground: a light wash from its top, grasses bent to the wind's side */
-SC_SMALL static void bb_ground(void)
-{
-    int32_t x, i;
-    for (x = 0; x < BB_W; x++)
-        sc_wash(x, (float)bb.gtop[x] + 2.0f * sc_noise2((float)x * 0.2f, 3.0f, 210, bb.seed), BB_H + 8, 0.11f, 30.0f, 0.7f,
-                BB_C_INK, BB_NI, bb.seed);
-    for (i = 0; i < 34; i++) {
-        float x0 = sc_frand() * (float)BB_W, y0 = (float)bb.gtop[(int32_t)x0] + 4.0f + sc_frand() * 12.0f, h = 6.0f + 9.0f * sc_frand();
-        sc_stroke(&r8_bg, x0, y0, x0 + 3.0f, y0 - h, 0.5f, 0.2f, 0.4f, 0.3f, BB_C_INK, BB_NI, bb.seed);
-        sc_stroke(&r8_bg, x0 + 3.0f, y0 - h, x0 + 7.0f, y0 - h - 1.5f, 0.3f, 0.15f, 0.35f, 0.0f, BB_C_INK, BB_NI, bb.seed);
-    }
-}
-
 SC_SMALL static void bb_background(void)
 {
-    uint32_t keep = sc_rnd_state;
-    sc_seed(bb.seed * 2246822519u + 7u);
-    bb_silk();
-    bb_ranks();
-    bb_ground();
-    sc_rnd_state = keep;
-}
-
-static uint8_t bb_inked(uint8_t c, float d, int32_t x, int32_t y)
-{
-    uint8_t p = c;
-    if (c >= BB_C_INK && c < BB_C_INK + BB_NI)
-        sc_ink(&p, x, y, d, BB_C_INK, BB_NI, bb.seed);
-    else if (c < BB_C_INK) {                          /* (over the silk: as ink on it) */
-        p = BB_C_INK;
-        sc_ink(&p, x, y, d, BB_C_INK, BB_NI, bb.seed);
-        if (p == BB_C_INK)
-            p = c;
-    } else if (d > 0.5f) {                            /* (over a leaf, a flake: covered) */
-        p = BB_C_INK;
-        sc_ink(&p, x, y, d, BB_C_INK, BB_NI, bb.seed);
+    int i, x, y;
+    sc_art_decode(5, r8_bg.px, BB_C_ART);
+    /* 디코드 직후 5개 구간별 NEAR 픽셀 무게중심으로 bb.nx[5] 갱신 (RAM 추가 0) */
+    for (i = 0; i < BB_NN; i++) {
+        int x0 = i * (BB_W / BB_NN), x1 = (i + 1) * (BB_W / BB_NN);
+        uint32_t sum_x = 0, cnt = 0;
+        for (y = 0; y < BB_H; y++) {
+            const uint8_t *row = r8_bg.px + y * BB_W;
+            for (x = x0; x < x1; x++)
+                if (sc_art_layer(row[x], BB_C_ART) == SC_L_NEAR) {
+                    sum_x += (uint32_t)x;
+                    cnt++;
+                }
+        }
+        if (cnt > 0u)
+            bb.nx[i] = (float)sum_x / (float)cnt;
     }
-    return p;
 }
 
-static void bb_put(int32_t x, int32_t y, float d)    /* ink d at (x, y) on the frame (whatever is there) */
+static void bb_put(int32_t x, int32_t y, float d)    /* ink d at (x, y) on the frame (behind NEAR stalks) */
 {
     uint8_t *p;
     if (x < 0 || x >= BB_W || y < 0 || y >= BB_H)
         return;
     p = r8_fb.px + y * BB_W + x;
-    *p = bb_inked(*p, d, x, y);
+    if (sc_art_layer(*p, BB_C_ART) >= SC_L_NEAR)
+        return;
+    if (*p >= BB_C_ART && *p < BB_C_ART + SC_ART_NC)
+        *p = sc_ink_art(*p, d, x, y, BB_C_ART, bb.seed);
+    else if (d > 0.35f)
+        sc_ink(p, x, y, d, BB_C_INK, BB_NI, bb.seed);
+}
+
+static float bb_moon(void)                            /* moon over SKY openings only */
+{
+    int32_t ox = (int32_t)bb.moon_x - SC_MST / 2, oy = (int32_t)bb.moon_y - SC_MST / 2, x, y;
+    uint32_t on = 0, seen = 0;
+    if (sc_mst_r != bb.mn.r || sc_mst_off != bb.mn.off || sc_mst_side != bb.mn.side || sc_mst_seed != bb.seed)
+        sc_moon_stamp(&bb.mn, bb.seed);
+    for (y = oy < 0 ? 0 : oy; y < oy + SC_MST && y < BB_H; y++) {
+        const uint8_t *st = sc_mst + (y - oy) * SC_MST;
+        for (x = ox < 0 ? 0 : ox; x < ox + SC_MST && x < BB_W; x++) {
+            uint8_t v = st[x - ox];
+            if (!v)
+                continue;
+            on += v < 3;
+            if (sc_art_layer(r8_bg.px[y * BB_W + x], BB_C_ART) != SC_L_SKY)
+                continue;
+            if (v < 3) {
+                r8_fb.px[y * BB_W + x] = (uint8_t)(BB_C_MOON + v - 1);
+                seen++;
+            } else {
+                r8_fb.px[y * BB_W + x] = (uint8_t)(BB_C_HALO + v - 3);
+            }
+        }
+    }
+    return on ? (float)seen / (float)on : 0.0f;
+}
+
+static void bb_brush(float x0, float y0, float x1, float y1, float w, float d, float dry)
+{
+    float dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy, len = fm_sqrtf(l2), il = l2 > 0.0f ? 1.0f / l2 : 0.0f;
+    int32_t x, y, xa = (int32_t)(fm_minf(x0, x1) - w - 1.0f), xb = (int32_t)(fm_maxf(x0, x1) + w + 1.0f),
+            ya = (int32_t)(fm_minf(y0, y1) - w - 1.0f), yb = (int32_t)(fm_maxf(y0, y1) + w + 1.0f);
+    for (y = ya < 0 ? 0 : ya; y <= yb && y < BB_H; y++)
+        for (x = xa < 0 ? 0 : xa; x <= xb && x < BB_W; x++) {
+            float px = (float)x + 0.5f - x0, py = (float)y + 0.5f - y0, t = fm_clampf((px * dx + py * dy) * il, 0.0f, 1.0f),
+                  qx = px - dx * t, qy = py - dy * t, dist = fm_sqrtf(qx * qx + qy * qy), a;
+            if (dist > w + 0.5f)
+                continue;
+            a = d * (1.0f - 0.3f * t);
+            if (dist > w - 0.5f)
+                a *= w + 0.5f - dist;
+            if (dry > 0.0f && len > 0.0f &&
+                sc_noise2(t * len * 0.3f, (px * dy - py * dx) / len * 1.3f + 40.0f, 110, bb.seed) < dry * (0.35f + 0.7f * t))
+                continue;
+            bb_put(x, y, a);
+        }
 }
 
 static void bb_set(int32_t x, int32_t y, uint8_t c)
 {
     if (x >= 0 && x < BB_W && y >= 0 && y < BB_H)
+        r8_fb.px[y * BB_W + x] = c;
+}
+static void bb_set_behind(int32_t x, int32_t y, uint8_t c)
+{
+    if (x >= 0 && x < BB_W && y >= 0 && y < BB_H && sc_art_layer(r8_fb.px[y * BB_W + x], BB_C_ART) < SC_L_NEAR)
         r8_fb.px[y * BB_W + x] = c;
 }
 
@@ -407,66 +364,102 @@ static void bb_tri(float ax, float ay, float bx, float by, float cx, float cy, u
                   w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / ar,
                   w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / ar;
             if (w0 >= 0.0f && w1 >= 0.0f && w0 + w1 <= 1.0f)
-                bb_set(x, y, c);
+                bb_set_behind(x, y, c);
         }
 }
 
-/* a crane in flight, drawn in outline: its wings left as the bare silk, black at their tips, a red crown; f its wings'
- * beat (1 up .. -0.6 down), dir its way */
-static void bb_crane(float x, float y, float s, float f, int dir)
+/* 날갯짓 두루미(학): 18x10+ px 수묵 학, 4프레임 날갯짓, NEAR 대나무 뒤 · FAR 안개 앞 */
+static void bb_crane(float x, float y, float s, int frame, int dir)
 {
-    float dd = (float)dir, tx = x - 9.0f * s * dd, ty = y - 14.0f * s * f, bx = x - 13.0f * s * dd, by = y - 3.0f * s * f,
-          ux = x - 17.0f * s * dd, uy = y + 7.0f * s, vx = x - 8.0f * s * dd, vy = y + 2.0f * s, d = 0.8f;
-    bb_tri(x, y, ux, uy, vx, vy, BB_C_LIT);           /* the far wing, then the near one over it */
-    bb_line(x, y, ux, uy, d * 0.8f);
-    bb_line(ux, uy, vx, vy, d * 0.8f);
+    static const float WF[4] = { 1.0f, 0.35f, -0.35f, -0.85f }; /* 4프레임: 높이 올림 / 반올림 / 수평 / 아래로 휘저음 */
+    float f = WF[frame & 3], dd = (float)dir, d = 0.88f;
+    float tx = x - 8.5f * s * dd, ty = y - 13.0f * s * f;
+    float bx = x - 14.0f * s * dd, by = y - 4.0f * s * f;
+    float ux = x - 13.0f * s * dd, uy = y + (f > 0.0f ? 5.5f : 2.5f) * s;
+    float vx = x - 5.0f * s * dd, vy = y + 2.0f * s;
+    uint8_t dark = (uint8_t)(BB_C_INK + 54);
+    /* 뒷날개 */
+    bb_tri(x, y, ux, uy, vx, vy, BB_C_LIT);
+    bb_line(x, y, ux, uy, d * 0.85f);
+    bb_line(ux, uy, vx, vy, d * 0.85f);
+    /* 앞날개 + 검은 깃끝 */
     bb_tri(x, y, tx, ty, bx, by, BB_C_LIT);
+    bb_tri(tx, ty, tx + (bx - tx) * 0.42f, ty + (by - ty) * 0.42f, tx + (x - tx) * 0.32f, ty + (y - ty) * 0.32f, dark);
     bb_line(x, y, tx, ty, d);
     bb_line(tx, ty, bx, by, d);
-    bb_line(bx, by, x, y, d * 0.7f);
-    bb_tri(tx, ty, tx + (bx - tx) * 0.35f, ty + (by - ty) * 0.35f, tx + (x - tx) * 0.3f, ty + (y - ty) * 0.3f, BB_C_INK + 50);
-    bb_line(x - 10.0f * s * dd, y + 1.0f, x + 4.0f * s * dd, y, d);                  /* its body */
-    bb_line(x + 4.0f * s * dd, y, x + 13.0f * s * dd, y - 3.0f * s, d);              /* its neck */
-    bb_set((int32_t)(x + 13.0f * s * dd), (int32_t)(y - 3.0f * s) - 1, BB_C_LEAF);   /* its crown */
-    bb_line(x + 13.0f * s * dd, y - 3.0f * s, x + 15.5f * s * dd, y - 2.5f * s, d * 0.9f);   /* its bill */
-    bb_line(x - 10.0f * s * dd, y + 1.0f, x - 19.0f * s * dd, y + 3.0f * s, d * 0.5f);       /* its legs */
+    bb_line(bx, by, x, y, d * 0.75f);
+    /* 흰 몸통 + 굵은 먹 윤곽 */
+    bb_tri(x - 9.0f * s * dd, y + 1.2f * s, x + 4.5f * s * dd, y - 0.8f * s, x + 3.0f * s * dd, y + 2.0f * s, BB_C_LIT);
+    bb_line(x - 9.5f * s * dd, y + 1.0f * s, x + 4.5f * s * dd, y, d);
+    bb_line(x - 8.5f * s * dd, y + 2.0f * s, x + 3.5f * s * dd, y + 1.2f * s, d * 0.7f);
+    /* 길게 뻗은 목 + 검은 목선 + 주홍 정수리 + 부리 */
+    bb_line(x + 4.0f * s * dd, y, x + 13.5f * s * dd, y - 3.2f * s, d);
+    bb_line(x + 4.0f * s * dd, y + 1.0f, x + 13.0f * s * dd, y - 2.2f * s, d * 0.85f);
+    bb_set_behind((int32_t)(x + 13.5f * s * dd), (int32_t)(y - 3.2f * s) - 1, BB_C_LEAF);
+    bb_set_behind((int32_t)(x + 14.0f * s * dd), (int32_t)(y - 3.2f * s) - 1, BB_C_LEAF);
+    bb_line(x + 13.5f * s * dd, y - 3.0f * s, x + 17.0f * s * dd, y - 2.4f * s, d);
+    /* 뒤로 뻗은 두 다리 */
+    bb_line(x - 9.0f * s * dd, y + 1.2f * s, x - 18.5f * s * dd, y + 3.2f * s, d * 0.65f);
+    bb_line(x - 8.5f * s * dd, y + 2.0f * s, x - 17.5f * s * dd, y + 4.4f * s, d * 0.55f);
 }
 
-static void bb_leaf_draw(const bb_leaf_t *l)          /* a maple leaf: a little star, turning as it falls */
+static void bb_leaf_draw(const bb_leaf_t *l)          /* 크고 선명한 주홍 단풍잎 (5x5~7x7 px, 4프레임 회전) */
 {
-    int32_t x = (int32_t)l->x, y = (int32_t)l->y, big = l->z > 0.45f;
-    if (l->down) {                                    /* (lying: flat, faded; going: paler, then a point) */
+    int32_t x = (int32_t)l->x, y = (int32_t)l->y, big = l->z >= 0.45f;
+    void (*put)(int32_t, int32_t, uint8_t) = big ? bb_set : bb_set_behind;
+    int rot = ((int32_t)(l->ph * 4.0f)) & 3;
+    if (l->down) {                                    /* 바닥에 내려앉은 단풍잎 */
         uint8_t c = (uint8_t)(l->t > 5.5f ? BB_C_GONE : BB_C_LEAF + 3);
-        bb_set(x, y, c);
-        if (l->t < 7.0f) {
-            bb_set(x - 1, y, c);
-            if (big)
-                bb_set(x + 1, y, c);
+        put(x, y, c);
+        if (l->t < 7.2f) {
+            put(x - 1, y, c);
+            put(x + 1, y, c);
+            if (big) {
+                put(x - 2, y, c);
+                put(x + 2, y, c);
+                put(x, y - 1, c);
+            }
         }
         return;
     }
-    if (l->t < 3.0f) {                                /* (new: drawn in from over the top to where it is, its fall
-                                                       * itself as it was: when it lands is a sound) */
+    if (l->t < 3.0f) {
         float u = 1.0f - l->t * (1.0f / 3.0f);
         y -= (int32_t)(36.0f * u * u);
     }
-    bb_set(x, y, BB_C_LEAF + 1);
-    if (fm_sin_turns(l->ph) > 0.0f) {                 /* (face on: a cross; edge on: a slant) */
-        bb_set(x - 1, y, BB_C_LEAF);
-        bb_set(x + 1, y, BB_C_LEAF);
-        bb_set(x, y - 1, BB_C_LEAF);
-        bb_set(x, y + 1, BB_C_LEAF + 2);
-        if (big) {
-            bb_set(x - 1, y - 1, BB_C_LEAF + 2);
-            bb_set(x + 1, y - 1, BB_C_LEAF + 2);
-            bb_set(x - 2, y, BB_C_LEAF + 2);
-            bb_set(x + 2, y, BB_C_LEAF + 2);
-        }
+    if (big) {
+        /* 7x7 px 5갈래 단풍잎 실루엣 (4방향 회전: 0 정면, 1 우기울임, 2 뒤집힘, 3 좌기울임) */
+        static const int8_t M7X[4][19] = {
+            { 0,-1, 1, 0, 0,  -2,-1, 0, 1, 2,  -3, 3, -2, 2,  0,-1, 1,  0, 0 },
+            { 0, 0, 0,-1, 1,  -1, 1,-2, 2, 0,  -2, 2, -2, 2,  1, 2,-1, -2, 3 },
+            { 0,-1, 1, 0, 0,  -2,-1, 0, 1, 2,  -3, 3, -2, 2,  0,-1, 1,  0, 0 },
+            { 0, 0, 0,-1, 1,  -1, 1,-2, 2, 0,  -2, 2, -2, 2, -1,-2, 1,  2,-3 },
+        };
+        static const int8_t M7Y[4][19] = {
+            { 0, 0, 0,-1, 1,  -1,-2,-2,-2,-1,   0, 0,  1, 1, -3, 1, 1,  2, 3 },
+            { 0,-1, 1, 0, 0,  -2,-2,-1,-1, 2,  -2, 0,  1, 2, -3,-1, 2,  2, 0 },
+            { 0, 0, 0, 1,-1,   1, 2, 2, 2, 1,   0, 0, -1,-1,  3,-1,-1, -2,-3 },
+            { 0,-1, 1, 0, 0,  -2,-2,-1,-1, 2,   0,-2,  2, 1, -3,-1, 2,  2, 0 },
+        };
+        int32_t k;
+        for (k = 0; k < 19; k++)
+            put(x + M7X[rot][k], y + M7Y[rot][k], (uint8_t)(k < 5 ? BB_C_LEAF + 1 : k < 10 ? BB_C_LEAF : BB_C_LEAF + 2));
     } else {
-        bb_set(x - 1, y + 1, BB_C_LEAF);
-        bb_set(x + 1, y - 1, BB_C_LEAF + 2);
-        if (big)
-            bb_set(x + 2, y - 1, BB_C_LEAF + 2);
+        /* 5x5 px 원경 단풍잎 (4프레임 회전, NEAR 대나무 뒤) */
+        static const int8_t M5X[4][11] = {
+            { 0,-1, 1, 0, 0, -2, 2, -1, 1, 0, 0 },
+            { 0, 0, 0,-1, 1, -1, 1, -2, 2, 1,-1 },
+            { 0,-1, 1, 0, 0, -2, 2, -1, 1, 0, 0 },
+            { 0, 0, 0,-1, 1, -1, 1, -2, 2,-1, 1 },
+        };
+        static const int8_t M5Y[4][11] = {
+            { 0, 0, 0,-1, 1,  0, 0, -1,-1,-2, 2 },
+            { 0,-1, 1, 0, 0, -2, 2, -1, 1,-1, 1 },
+            { 0, 0, 0, 1,-1,  0, 0,  1, 1, 2,-2 },
+            { 0,-1, 1, 0, 0,  2,-2, -1, 1,-1, 1 },
+        };
+        int32_t k;
+        for (k = 0; k < 11; k++)
+            put(x + M5X[rot][k], y + M5Y[rot][k], (uint8_t)(k < 3 ? BB_C_LEAF + 1 : k < 7 ? BB_C_LEAF : BB_C_LEAF + 2));
     }
 }
 
@@ -491,13 +484,13 @@ static void bb_stroke_draw(void)
     for (j = 1; j < n; j++) {
         float u = (float)j / (float)(BB_NST - 1), w = 0.5f + 2.6f * fm_sqrtf(fm_sin_turns(u * 0.5f));
         bb_st_at(j, &x, &y);
-        sc_stroke(&r8_fb, px, py, x, y, w, w, d * (1.0f - 0.25f * u), 0.25f * u, BB_C_INK, BB_NI, bb.seed);
+        bb_brush(px, py, x, y, w, d * (1.0f - 0.25f * u), 0.25f * u);
         px = x;
         py = y;
     }
     if (bb.st_t >= BB_ST_DRAW) {                      /* its end: a drop, and spatters round it */
         bb_st_at(BB_NST - 1, &x, &y);
-        sc_stroke(&r8_fb, x, y, x + (float)bb.st_dir, y, 3.2f, 3.2f, d, 0.0f, BB_C_INK, BB_NI, bb.seed);
+        bb_brush(x, y, x + (float)bb.st_dir, y, 3.2f, d, 0.0f);
         for (j = 0; j < 14; j++) {
             uint32_t h = sc_hash(j, (int32_t)bb.strokes, 208, bb.seed);
             float a = (float)(h >> 8 & 255u) * (1.0f / 256.0f), r = 5.0f + (float)(h >> 16 & 15u) * 0.7f;
@@ -509,49 +502,171 @@ static void bb_stroke_draw(void)
     }
 }
 
-static void bb_draw(void)
+static void bb_shear_stalks(void)
 {
-    int32_t i;
-    r8_copy(&r8_fb, &r8_bg);
-    bb.tq = fm_floorf(bb.t * 5.0f) * 0.2f;
-    if (bb.moon_up > 0.0f)
-        bb.moon_seen = sc_ink_moon(&bb.mn, bb.moon_x, bb.moon_y, BB_C_INK + 14, BB_C_MOON, BB_C_HALO, 4, bb.seed);   /* (over
-                                                       * the far rank's pale ink too) */
-    if (bb.cr_x > -900.0f) {                          /* the cranes, low over the mist, behind the near stalks */
-        static const float CO[BB_NCR][3] = {{0.0f, 0.0f, 1.4f}, {-34.0f, -11.0f, 1.15f}, {-60.0f, 7.0f, 1.25f}};
-        for (i = 0; i < BB_NCR; i++) {
-            float ph = bb.t * 0.55f + (float)i * 0.31f, f = 0.2f + 0.8f * fm_sin_turns(ph);   /* (the beat through, not two poses) */
-            bb_crane(bb.cr_x + CO[i][0] * (float)bb.cr_dir, bb.cr_y + CO[i][1] + 1.5f * fm_sin_turns(ph + 0.25f) +
-                         2.5f * fm_sin_turns(bb.t * 0.07f + (float)i * 0.4f), CO[i][2], f, bb.cr_dir);
+    /* 무드별 대나무 흔들림: Still 아주 느린 ±2px 숨결, Maple ±10~12px 돌풍, Snow 겨울바람 */
+    float w0 = sc_pic_w(&bb.pic, 0), w1 = sc_pic_w(&bb.pic, 1), w2 = sc_pic_w(&bb.pic, 2);
+    float w3 = sc_pic_w(&bb.pic, 3), w4 = sc_pic_w(&bb.pic, 4);
+    int slim = w1 > 0.5f ? 2 : 12;
+    uint8_t owner[BB_W];
+    float sway[BB_NN];
+    int x, y, i;
+    for (i = 0; i < BB_NN; i++) {
+        float ph = (float)i * 0.19f;
+        float s1 = 2.0f * fm_sin_turns(bb.t * 0.10f + ph);
+        float s2 = bb.nb[i] * 13.5f + (5.0f + 4.5f * bb.gust) * fm_sin_turns(bb.t * 0.34f + ph);
+        float s4 = bb.nb[i] * 11.5f + (3.8f + 2.2f * bb.gust) * fm_sin_turns(bb.t * 0.28f + ph);
+        float s0 = bb.nb[i] * 11.5f + (3.4f + 1.4f * bb.gust) * fm_sin_turns(bb.t * 0.28f + ph);
+        sway[i] = s1 * w1 + s2 * w2 + s4 * w4 + s0 * (w0 + w3);
+    }
+    for (x = 0; x < BB_W; x++) {
+        int best = 0;
+        float bd = fm_fabsf((float)x - bb.nx[0]);
+        for (i = 1; i < BB_NN; i++) {
+            float d = fm_fabsf((float)x - bb.nx[i]);
+            if (d < bd) {
+                bd = d;
+                best = i;
+            }
+        }
+        owner[x] = (uint8_t)best;
+    }
+    for (y = 0; y < BB_H; y++) {
+        int8_t sh_n[BB_NN], sh_f[BB_NN];
+        int any = 0;
+        float hfac = 1.0f - (float)y * (1.0f / (float)BB_H);
+        const uint8_t *brow;
+        uint8_t *frow;
+        for (i = 0; i < BB_NN; i++) {
+            int s = (int)(sway[i] * hfac);
+            if (s < -slim) s = -slim;
+            if (s > slim) s = slim;
+            sh_n[i] = (int8_t)s;
+            sh_f[i] = (int8_t)(s / 3);
+            any |= s;
+        }
+        if (!any)
+            continue;
+        brow = r8_bg.px + y * BB_W;
+        frow = r8_fb.px + y * BB_W;
+        for (x = 0; x < BB_W; x++) {
+            int o = owner[x], sn = sh_n[o], sf = sh_f[o];
+            int lay = sc_art_layer(brow[x], BB_C_ART);
+            if (sn) {
+                int sx = x - sn;
+                if ((unsigned)sx < (unsigned)BB_W) {
+                    int slay = sc_art_layer(brow[sx], BB_C_ART);
+                    if (slay == SC_L_NEAR) {
+                        frow[x] = brow[sx];
+                        continue;
+                    }
+                    if (lay == SC_L_NEAR && slay >= 0 && slay < SC_L_NEAR) {
+                        frow[x] = brow[sx];
+                        continue;
+                    }
+                }
+            }
+            if (sf && lay == SC_L_FAR) {
+                int sx = x - sf;
+                if ((unsigned)sx < (unsigned)BB_W && sc_art_layer(brow[sx], BB_C_ART) == SC_L_FAR)
+                    frow[x] = brow[sx];
+            }
         }
     }
-    for (i = 0; i < BB_NN; i++) {                     /* the near stalks: swaying, bent by a gust */
-        float sw = bb.nb[i] * (10.0f + 3.0f * (float)i) + 1.6f * fm_sin_turns(bb.t * (0.11f + 0.02f * (float)i) + (float)i * 0.37f);
-        if (i == bb.kn_i && bb.kn_t > 0.0f)           /* (knocked: it shivers a moment) */
-            sw += 2.0f * bb.kn_t * fm_sin_turns(bb.kn_t * 5.0f);
-        sw = fm_floorf(sw * 4.0f + 0.5f) * 0.25f;     /* (in quarters of a pixel: still between them) */
-        bb_stalk(&r8_fb, bb.nx[i], bb.nlean[i], bb.nw[i], 0.9f, sw, fm_floorf(bb.nb[i] * 20.0f + 0.5f) * 0.05f, 2,
-                 bb.seed + (uint32_t)i * 977u);
+}
+
+static void bb_flake_draw(int32_t x, int32_t y, float z, int front)   /* 원근 눈송이 2~3px (대나무 뒤/앞 2패스) */
+{
+    if (!front) {
+        if (z >= 0.48f)
+            return;
+        bb_set_behind(x, y, BB_C_SNOW);
+        bb_set_behind(x + 1, y, BB_C_SNOW);
+        if (z >= 0.24f)
+            bb_set_behind(x, y + 1, BB_C_SNOW);
+        return;
     }
-    for (i = 0; i < BB_NLF; i++)
-        if (bb.lf[i].t > -0.5f)
-            bb_leaf_draw(&bb.lf[i]);
+    if (z < 0.48f)
+        return;
+    bb_set(x, y, BB_C_SNOW);
+    bb_set(x + 1, y, BB_C_SNOW);
+    bb_set(x, y + 1, BB_C_SNOW);
+    if (z >= 0.78f) {
+        bb_set(x - 1, y, BB_C_SNOW);
+        bb_set(x, y - 1, BB_C_SNOW);
+    } else {
+        bb_set(x + 1, y + 1, BB_C_SNOW);
+    }
+}
+
+static void bb_draw(void)
+{
+    float w0 = sc_pic_w(&bb.pic, 0), w2 = sc_pic_w(&bb.pic, 2), w3 = sc_pic_w(&bb.pic, 3);
+    float dusk_win = (bb.day > 0.40f && bb.day < 0.56f) ? 1.0f : 0.0f;
+    float mstr = 0.85f * w3 + 0.45f * w0 * dusk_win;
+    float crane_w = w3 + w0, leaf_w = w0 + w2;
+    int32_t i, nsn = (int32_t)((float)BB_NSN * bb.snow);
+    r8_copy(&r8_fb, &r8_bg);
+    bb_shear_stalks();
+    bb.tq = fm_floorf(bb.t * 5.0f) * 0.2f;
+    if (bb.moon_up > 0.0f)
+        bb.moon_seen = bb_moon();
+    if (mstr > 0.04f) {                               /* 저녁 안개 띠 (대나무 뒤 · 학 뒤) */
+        int32_t x, y;
+        float drift = bb.t * 3.4f;
+        uint8_t mcol = (uint8_t)(BB_C_SKY + 26);
+        for (y = 76; y < 108 && y < BB_H; y++) {
+            float vy = (float)(y - 76) * (1.0f / 32.0f), env = fm_sin_turns(vy * 0.5f);
+            for (x = 0; x < BB_W; x++) {
+                float nv;
+                int32_t thr;
+                if (sc_art_layer(r8_fb.px[y * BB_W + x], BB_C_ART) >= SC_L_NEAR)
+                    continue;
+                nv = sc_noise2(((float)x - drift) * 0.025f, (float)y * 0.12f, 211, bb.seed);
+                if (nv < 0.40f)
+                    continue;
+                thr = (int32_t)((nv - 0.40f) * 2.0f * env * mstr * 16.0f);
+                if (thr > 11) thr = 11;
+                if (thr > 0 && sc_mott(x, y, thr, bb.seed + 7u))
+                    r8_fb.px[y * BB_W + x] = mcol;
+            }
+        }
+    }
+    for (i = 0; i < nsn; i++)                         /* 원경 눈송이 패스 1 (대나무 뒤) */
+        if (bb.sn_in[i >> 3] >> (i & 7) & 1)
+            bb_flake_draw((int32_t)bb.sn[i].x, (int32_t)bb.sn[i].y, bb.sn[i].z, 0);
+    for (i = 0; i < BB_NSN; i++)
+        if (bb.gh[i >> 3] >> (i & 7) & 1)
+            bb_flake_draw((int32_t)bb.gx[i], (int32_t)bb.gy[i], bb.sn[i].z, 0);
+    if (bb.cr_x > -900.0f && crane_w > 0.08f) {       /* 4프레임 날갯짓 두루미(학) 3마리, NEAR 뒤·안개 앞 */
+        static const float CO[BB_NCR][3] = {{0.0f, 0.0f, 1.35f}, {-36.0f, -12.0f, 1.15f}, {-64.0f, 8.0f, 1.25f}};
+        for (i = 0; i < BB_NCR; i++) {
+            float ph = bb.t * 0.65f + (float)i * 0.31f;
+            int fr = (int)(ph * 4.0f) & 3;
+            bb_crane(bb.cr_x + CO[i][0] * (float)bb.cr_dir, bb.cr_y + CO[i][1] + 2.0f * fm_sin_turns(ph + 0.25f) +
+                         2.5f * fm_sin_turns(bb.t * 0.07f + (float)i * 0.4f), CO[i][2], fr, bb.cr_dir);
+        }
+    }
+    if (leaf_w > 0.04f)
+        for (i = 0; i < BB_NLF; i++)
+            if (bb.lf[i].t > -0.5f)
+                bb_leaf_draw(&bb.lf[i]);
     if (bb.st_t >= 0.0f)
         bb_stroke_draw();
-    for (i = 0; i < (int32_t)((float)BB_NSN * bb.snow); i++)
+    for (i = 0; i < nsn; i++)                         /* 근경 눈송이 패스 2 (대나무 앞) */
         if (bb.sn_in[i >> 3] >> (i & 7) & 1)
-            bb_set((int32_t)bb.sn[i].x, (int32_t)bb.sn[i].y, BB_C_SNOW);
+            bb_flake_draw((int32_t)bb.sn[i].x, (int32_t)bb.sn[i].y, bb.sn[i].z, 1);
     for (i = 0; i < BB_NSN; i++)                      /* (the last of a snow that has stopped) */
         if (bb.gh[i >> 3] >> (i & 7) & 1)
-            bb_set((int32_t)bb.gx[i], (int32_t)bb.gy[i], BB_C_SNOW);
+            bb_flake_draw((int32_t)bb.gx[i], (int32_t)bb.gy[i], bb.sn[i].z, 1);
     for (i = 0; i < BB_NBL; i++) {
         const bb_blot_t *b = &bb.bl[i];
         float k2;
         if (b->t < 0.0f)
             continue;
         k2 = b->t / b->life;
-        sc_blot(b->x, b->y, b->r * (0.3f + 0.7f * sc_smooth(fm_sqrtf(k2) * 1.4f)), 0.5f, b->amt * (1.0f - k2) * (1.0f - k2),
-                b->salt, bb_inked);
+        sc_blot_art(b->x, b->y, b->r * (0.3f + 0.7f * sc_smooth(fm_sqrtf(k2) * 1.4f)), 0.5f, b->amt * (1.0f - k2) * (1.0f - k2),
+                    b->salt, BB_C_ART, bb.seed);
     }
 }
 
@@ -583,7 +698,7 @@ static void bb_light(void)
     float n = (bb.day - 0.53f) * (1.0f / 0.44f);
     bb.moon_up = n > 0.0f && n < 1.0f ? sc_smooth(n * 8.0f) * sc_smooth((1.0f - n) * 8.0f) : 0.0f;
     bb.moon_x = 40.0f + 160.0f * n;
-    bb.moon_y = 72.0f - fm_sin_turns(n * 0.5f) * 52.0f;
+    bb.moon_y = 72.0f - fm_sin_turns(n * 0.5f) * 32.0f;
 }
 
 static float bb_ground_at(float x) { return (float)bb.gtop[(int32_t)fm_clampf(x, 0.0f, (float)(BB_W - 1))]; }
@@ -594,9 +709,10 @@ static float bb_land_at(float x, float d) { return fm_minf(bb_ground_at(x) + d, 
  * a few of those landing are heard (the fewer the more are falling), each a small blot; it lies a while */
 static void bb_leaves(float dt)
 {
-    int i, n = 0;
-    float rate = (0.08f + 0.01f * (float)bb.kv[BB_K_LEAVES]) * bb.leafk * (0.5f + 2.0f * bb.gust) *
-                 (0.4f + 0.012f * (float)bb.kv[BB_K_ACT]) * (1.0f - 0.6f * bb.night);
+    int i, n = 0, m = bb.kv ? sc_mood_base(bb.kv[BB_K_MOOD], BB_NMOOD) : 0;
+    float rate = (m == 1 || m == 3 || m == 4) ? 0.0f
+                 : (0.08f + 0.01f * (float)bb.kv[BB_K_LEAVES]) * bb.leafk * (0.5f + 2.0f * bb.gust) *
+                   (0.4f + 0.012f * (float)bb.kv[BB_K_ACT]) * (1.0f - 0.6f * bb.night) * (m == 2 ? 1.6f : 1.0f);
     for (i = 0; i < BB_NLF; i++)
         n += bb.lf[i].t > -0.5f && !bb.lf[i].down;
     bb.lf_acc += rate * dt;
@@ -649,6 +765,7 @@ static void bb_leaves(float dt)
  * end; it dries away */
 static void bb_stroke(float dt)
 {
+    int m = bb.kv ? sc_mood_base(bb.kv[BB_K_MOOD], BB_NMOOD) : 0;
     if (bb.st_t >= 0.0f) {
         float was = bb.st_t;
         bb.st_t += dt;
@@ -662,9 +779,10 @@ static void bb_stroke(float dt)
             bb.st_t = -1.0f;
         return;
     }
-    if ((bb.st_next -= dt * (0.4f + 0.012f * (float)bb.kv[BB_K_ACT])) > 0.0f)
+    if ((bb.st_next -= dt * (0.4f + 0.012f * (float)bb.kv[BB_K_ACT]) * (m == 1 ? 1.4f : 1.0f)) > 0.0f)
         return;
-    bb.st_next = (20.0f + 30.0f * sc_frand()) * (1.0f + 0.6f * bb.night);
+    bb.st_next = m == 1 ? (4.5f + 6.5f * sc_frand())
+                        : (20.0f + 30.0f * sc_frand()) * (1.0f + 0.6f * bb.night);
     bb.st_dir = (int8_t)((sc_rnd() & 1u) ? 1 : -1);
     bb.st_len = 60.0f + 40.0f * sc_frand();
     bb.st_x = bb.st_dir > 0 ? 12.0f + 90.0f * sc_frand() : 228.0f - 90.0f * sc_frand();
@@ -700,8 +818,9 @@ static void bb_cranes(float dt)
         bb.calls++;
     }
     if (bb.cr_x < -90.0f || bb.cr_x > (float)BB_W + 90.0f) {   /* gone (the last of the three and its legs too) */
+        int m = bb.kv ? sc_mood_base(bb.kv[BB_K_MOOD], BB_NMOOD) : 0;
         bb.cr_x = -1000.0f;
-        bb.cr_next = 40.0f + 40.0f * sc_frand();
+        bb.cr_next = m == 3 ? (8.0f + 10.0f * sc_frand()) : (40.0f + 40.0f * sc_frand());
     }
 }
 
@@ -795,23 +914,41 @@ static void bb_mix(void)
 
 static void bb_season(int m, int at_once)            /* the mood's season: there now, or gliding there (bb_step) */
 {
+    int i;
     bb.crk = BB_MOOD_CRANE[m];
     if (at_once) {
         bb.leafk = BB_MOOD_LEAF[m];
         bb.snow = BB_MOOD_SNOW[m];
+        /* a scene starting is already this mood; a knob waits until the object fade has settled (bb_step) */
+        if (m == 1 || m == 3 || m == 4)
+            for (i = 0; i < BB_NLF; i++)
+                bb.lf[i].t = -1.0f;
+        if (m == 1 || m == 2 || m == 4)
+            bb.cr_x = -1000.0f;
     }
+    if (m == 1 && bb.st_next > 2.5f)
+        bb.st_next = 2.5f;
+    if (m == 2 && bb.lf_acc < 1.0f)
+        bb.lf_acc = 1.0f;
+    if (m == 3 && bb.cr_next > 2.0f)
+        bb.cr_next = 2.0f;
 }
 
 static void bb_step(uint32_t dt_ms)
 {
-    float dt = (float)dt_ms * 0.001f, g = fm_minf(dt * (1.0f / 20.0f), 1.0f);
+    float dt = (float)dt_ms * 0.001f, g = fm_minf(dt * (1.0f / 20.0f), 1.0f), gs = g;
     int i, m = sc_mood_base(bb.kv[BB_K_MOOD], BB_NMOOD);
     bb.t = sc_clock(&bb.clk, dt);
     for (i = 0; i < BB_NBL; i++)
         if (bb.bl[i].t >= 0.0f && (bb.bl[i].t += dt) > bb.bl[i].life)
             bb.bl[i].t = -1.0f;
     bb.leafk += (BB_MOOD_LEAF[m] - bb.leafk) * g;
-    bb.snow += (BB_MOOD_SNOW[m] - bb.snow) * g;
+    /* The 20 s ease leaves the last flake in the air near 75 s, and it is still a ghost at 78 s.
+     * Once fewer than eight remain and the snow is stopping, ease those off in about 4 s so each
+     * one still has time to reach the ground. The leaves keep the 20 s ease. */
+    if (BB_MOOD_SNOW[m] == 0.0f && bb.snow < 8.0f / (float)BB_NSN)
+        gs = fm_minf(dt * (1.0f / 4.0f), 1.0f);
+    bb.snow += (BB_MOOD_SNOW[m] - bb.snow) * gs;
     if (bb.hold < 0.0f) {
         float was = bb.day;
         bb.day += dt * (1.0f / 1800.0f);
@@ -824,13 +961,21 @@ static void bb_step(uint32_t dt_ms)
     } else {
         bb.day = sc_glide(&bb.glide, bb.day, bb.hold, dt);
     }
+    sc_pic_step(&bb.pic, m, dt);
     bb_light();
     cd_step(dt_ms);
-    cd_light(bb.day > 0.05f && bb.day < 0.2f ? SC_BRIGHT : bb.day >= 0.2f && bb.day < 0.56f ? SC_YO : SC_MINYO);
     bb_weather(dt);
     bb_leaves(dt);
     bb_stroke(dt);
     bb_cranes(dt);
+    if (sc_pic_ease(bb.pic.u) >= 1.0f) {             /* leaves and cranes leave with the object fade, then stay gone */
+        int b = (int)bb.pic.b;
+        if (b == 1 || b == 3 || b == 4)
+            for (i = 0; i < BB_NLF; i++)
+                bb.lf[i].t = -1.0f;
+        if (b == 1 || b == 2 || b == 4)
+            bb.cr_x = -1000.0f;
+    }
     bb_snow(dt);
     sc_tone(2, -0.3f + 1.3f * bb.gust + (bb.st_t >= 0.0f && bb.st_t < BB_ST_DRAW ? 0.4f : 0.0f));   /* (a gust, a stroke
                                                        * being drawn: the swell opens) */
@@ -925,6 +1070,7 @@ SC_SMALL static void bb_enter(uint32_t seed, int16_t *kv)
     bb.hold = BB_MOOD_DAY[m];
     bb.day = bb.hold >= 0.0f ? bb.hold : 0.14f + 0.1f * (float)(seed % 100u) * 0.01f;   /* (Natural: an autumn morning) */
     sc_glide_at(&bb.glide, bb.hold);
+    sc_pic_at(&bb.pic, m);
     r8_dark(BB_DARK);
     bb.st_next = 6.0f + 8.0f * sc_frand();
     bb.cr_next = 10.0f;
@@ -935,9 +1081,8 @@ SC_SMALL static void bb_enter(uint32_t seed, int16_t *kv)
     cd_init(seed);
     cd_activity((float)kv[BB_K_ACT] * 0.01f);
     cd_echo_amount((float)kv[BB_K_ECHO] * 0.01f);
-    cd_change_mode(1);
-    if (m > 0)
-        cd_tune(BB_MOOD_SCALE[m], 0.0f);
+    cd_change_mode(m == 0);
+    cd_tune(BB_SCALE, 0.0f);
     cd_range(BB_KLO, BB_KN);
     fm_part_patch(1, BB_TONE_SLOT[kv[BB_K_TONE] % BB_NTONE]);   /* the leaves landing */
     fm_part_patch(2, ZN_SOFT_SWELL);                  /* the drone, a stroke's long note: a swelling pad */
@@ -977,7 +1122,8 @@ SC_SMALL static void bb_knob(int i, int32_t e)
         for (j = 1; j < SC_NUSED; j++)
             if (j != BB_K_SPACE)
                 bb_knob(j, 0);
-        cd_tune(BB_MOOD_SCALE[m], 0.0f);
+        cd_change_mode(m == 0);
+        cd_tune(BB_SCALE, 0.0f);
         bb.hold = BB_MOOD_DAY[m];
         bb_season(m, 0);
         return;

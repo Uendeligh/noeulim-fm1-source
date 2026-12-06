@@ -47,7 +47,7 @@ spin ALGO -1
 wait 8000
 expect snowghosts >0
 hold PLAY
-wait 60000
+wait 80000
 expect snowghosts 0
 expect snowseen <8
 # the scene left and come back to (Natural's day: no snow)

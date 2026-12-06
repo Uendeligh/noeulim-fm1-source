@@ -99,8 +99,7 @@ def _builder_start():
         if r.returncode:
             sys.stderr.write(r.stderr)
             raise SystemExit("build: cannot start the toolchain container")
-    else:                           # an hour from now again
-        subprocess.run(["docker", "exec", "-d", name, "sh", "-c", "sleep 3600 && kill 1"], capture_output=True)
+    # (it stops an hour after it started, whatever builds came between: the next build starts another)
     _BUILDER = name
     return name
 
@@ -323,10 +322,17 @@ def check(img, syms, dis, rt):
 
     def sym(name):
         mm = re.search(r"^([0-9a-f]+) .*\s" + name + r"$", syms, re.M)
-        return int(mm.group(1), 16) if mm else 0
+        if not mm:                  # (a missing symbol read as 0 passed the checks below)
+            errors.append(f"symbol {name} not in the map")
+            return 0
+        return int(mm.group(1), 16)
     bss = sym("_bss_end") - 0x01C08000
     pool = sym("_pool_end") - sym("_pool_start")
-    notes.append(f"image {len(img)} B; RAM .data+.bss {bss} B of 98304; pool {pool} B of {0x54000}")
+    rtext = sym("_rt_end") - sym("_rt_start")
+    if bss < 0 or pool < 0 or rtext < 0:
+        errors.append(f"a region's end before its start (bss {bss}, pool {pool}, .ram_text {rtext})")
+    notes.append(f"image {len(img)} B; RAM .data+.bss {bss} B of 98304; pool {pool} B of {0x54000}; "
+                 f".ram_text {rtext} B of {0x6000}")
     if bss > 96 * 1024:
         errors.append("RAM region overflow")
     if 0x54000 - pool < 8192:                     # keep >= 8 KiB of the pool spare

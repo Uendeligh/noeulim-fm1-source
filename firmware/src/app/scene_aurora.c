@@ -33,9 +33,7 @@ static const int16_t AU_KNOB[SC_NKNOB][4] = {   /* lo, hi, step, default; Space 
 #define AU_NMOOD 5
 static const char *const AU_MOOD_NAME[AU_NMOOD] = {"Natural", "Evening", "Dance", "Still", "Dawn"};
 static const float AU_MOOD_DAY[AU_NMOOD] = {-1.0f, 0.56f, 0.75f, 0.84f, 0.97f};
-static const int8_t AU_MOOD_SCALE[AU_NMOOD] = {-1, SC_MINYO, SC_YO, SC_MINYO, SC_BRIGHT};   /* (gyemyeon's steps
-                                                       * as the night comes and in its stillness, pyeongjo's for the
-                                                       * dance, the bright pentatonic toward dawn) */
+#define AU_SCALE SC_MINYO                              /* fixed per scene: mood changes hold the scene's key and scale */
 static const sc_set_t AU_MOODS[AU_NMOOD][6] = {
     {{AU_K_ACT, 30}, {AU_K_DRONE, 32}, {AU_K_WIND, 25}, {AU_K_AURORA, 55}, {AU_K_METEORS, 30}, {AU_K_ECHO, 50}},
     {{AU_K_ACT, 26}, {AU_K_DRONE, 30}, {AU_K_WIND, 22}, {AU_K_AURORA, 40}, {AU_K_METEORS, 25}, {AU_K_ECHO, 45}},
@@ -54,14 +52,16 @@ enum {
     AU_C_MOON = 144,   /* 2: sc_ink_moon's lit, its night side (lit: a star flaring, a shooting star's head) */
     AU_C_HALO = 146,   /* 4: the moon's light round it (and a flare's arms, a shooting star's tail), brightest first */
     AU_C_INK = 150,    /* AU_NI: the snow on the shore (the paper, the night's wash on it) .. the darkest ink */
-    AU_C_WATER = 214,  /* AU_NW: the lake's own wash .. its darkest (a mountain's reflection, a ripple) */
-    AU_C_WAUR = 238,   /* 8: the aurora on the water, faint .. bright */
-    AU_C_WLIT = 246,   /* 4: light on the water (the moon's, a star's), bright .. dim */
+    AU_C_SPR = 159,    /* 7: AU_C_INK+9..15 (기존 미사용), SC_SPR_AU_BOAT */
+    AU_C_WATER = 166,  /* AU_NW: the lake's own wash .. its darkest (a mountain's reflection, a ripple) */
+    AU_C_WAUR = 190,   /* 8: the aurora on the water, faint .. bright */
+    AU_C_WLIT = 198,   /* 4: light on the water (the moon's, a star's), bright .. dim */
+    AU_C_ART = 204,    /* SC_ART_NC (48): 204..251, 수묵담채 배경 */
 };
 #define AU_NB 32
 #define AU_NAB 8
 #define AU_NAL 8
-#define AU_NI 64
+#define AU_NI 16
 #define AU_NW 24
 #define AU_W 240
 #define AU_H R8_VIEW_H                                /* the picture's rows (all on the screen) */
@@ -79,7 +79,8 @@ enum {
 #define AU_SWELL_AT 1.2f                              /* a swell's brightest (and its note), s after it began */
 
 /* the light through the day: keyframes, mixed (0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight). The polar night: the sun
- * never rises; at noon a blue twilight, a rose low in the south behind us, a few bright stars still out */
+ * never rises; at noon a blue twilight, a pale rose low in the south behind us, a few bright stars still out.
+ * The aurora is a breath of jade, never a mint. */
 typedef struct {
     float day;
     uint32_t paper, top, hor, ink, jade;              /* the paper; the wash overhead, its color at the horizon; the
@@ -88,14 +89,14 @@ typedef struct {
                                                        * of the aurora shows; the night's wash on the snow */
 } au_key_t;
 static const au_key_t AU_KEYS[] = {
-    {0.00f, 0xDCDCE0u, 0x1A2448u, 0x8A7A98u, 0x0A0E1Cu, 0x7FD8B0u, 200, 140, 170, 140, 120},
-    {0.12f, 0xE2E2E6u, 0x2E3E70u, 0xC89AA0u, 0x101628u, 0x88D8B8u, 160, 90, 60, 50, 80},
-    {0.25f, 0xE6E6EAu, 0x3E5288u, 0xD8A8A8u, 0x141A2Cu, 0x90DCC0u, 170, 95, 30, 22, 70},
-    {0.40f, 0xE2E2E6u, 0x2A3A6Cu, 0xB89098u, 0x101628u, 0x88D8B8u, 165, 95, 70, 60, 85},
-    {0.50f, 0xDCDCE2u, 0x18224Au, 0x4A5480u, 0x0A0E1Cu, 0x7CD6AEu, 200, 150, 180, 170, 120},
-    {0.62f, 0xD8DAE0u, 0x0E1636u, 0x24305Eu, 0x060A16u, 0x76D4A8u, 225, 185, 240, 230, 150},
-    {0.75f, 0xD8DAE2u, 0x0A1230u, 0x1E2A58u, 0x060914u, 0x74D2A6u, 232, 195, 255, 255, 160},
-    {0.90f, 0xDADAE0u, 0x10183Au, 0x3A3E68u, 0x080C1Au, 0x7AD6ACu, 220, 170, 230, 210, 145},
+    {0.00f, 0xE6E0DCu, 0x6E8098u, 0xC8B6BCu, 0x2A3246u, 0xA8B8B0u, 200, 140, 170, 140, 120},
+    {0.12f, 0xE4E2DEu, 0x5A6A84u, 0xD4C4C8u, 0x2A3246u, 0x8EAEA0u, 160, 90, 60, 50, 80},
+    {0.25f, 0xE8E6E2u, 0x6A7A94u, 0xD8C8C8u, 0x2C3448u, 0x86A498u, 170, 95, 30, 22, 70},
+    {0.40f, 0xE4E2DEu, 0x546480u, 0xC8B8BCu, 0x2A3246u, 0x7E9E94u, 165, 95, 70, 60, 85},
+    {0.50f, 0xDCD8DCu, 0x3E4C64u, 0x8E96A6u, 0x242C40u, 0x7AA69Au, 200, 150, 180, 170, 120},
+    {0.62f, 0xD4D6DCu, 0x2E3C52u, 0x6E8098u, 0x1E2638u, 0x6E9A8Eu, 225, 185, 240, 230, 150},
+    {0.75f, 0xD0D2D8u, 0x283244u, 0x5C6C84u, 0x1E2638u, 0x7AA69Au, 232, 195, 255, 255, 160},
+    {0.90f, 0xD4D2D8u, 0x323C50u, 0x6A7488u, 0x242C40u, 0x6A8E84u, 220, 170, 230, 210, 145},
 };
 #define AU_NKEY ((int)(sizeof AU_KEYS / sizeof AU_KEYS[0]))
 
@@ -123,6 +124,7 @@ static struct {
                                                        * faster with the Aurora knob (wclk) */
     sc_clock_t clk, wclk;
     sc_glide_t glide;
+    sc_pic_t pic;
     sc_moon_t mn;
     int16_t hy;                                       /* the far shore's row: the lake's top */
     uint8_t sy[AU_W];                                 /* the near shore's top row, each column */
@@ -159,12 +161,28 @@ static uint8_t au_thr[32 * 32];                       /* the paper's own thresho
 /* ---------------------------------------------------------------- picture --- */
 static float au_noise2(float x, float y, uint32_t salt) { return sc_noise2(x, y, salt, au.seed); }
 
+static int au_nat_slot(void)                         /* Natural's hour, the picture's own (never a named mood) */
+{
+    if (au.day >= 0.92f || au.day < 0.12f)
+        return 4;
+    if (au.aur >= 0.45f)
+        return 2;
+    if (au.day >= 0.50f && au.day < 0.64f)
+        return 1;
+    return 3;
+}
+static int au_eff_mood(void)
+{
+    int m = sc_mood_base(au.kv[AU_K_MOOD], AU_NMOOD);
+    return m != 0 ? m : au_nat_slot();
+}
+
 /* the colors now: the keyframes either side of the day, mixed; the aurora's strength over them */
 static void au_palette(void)
 {
     const au_key_t *a = &AU_KEYS[AU_NKEY - 1], *b = &AU_KEYS[0];
-    float da = a->day - 1.0f, db = b->day, u, ta, ha, st, la;
-    uint32_t paper, top, hor, ink, jade, lit, land, base, band[AU_NB], c;
+    float da = a->day - 1.0f, db = b->day, u, ta, ha, st, la, wash_amt, night_amt;
+    uint32_t paper, top, hor, ink, jade, lit, land, base, band[AU_NB], c, wash_rgb, night_rgb, art_sky, art_lake;
     int i, j;
     for (i = 0; i + 1 < AU_NKEY; i++)
         if (au.day >= AU_KEYS[i].day && au.day < AU_KEYS[i + 1].day) {
@@ -195,9 +213,8 @@ static void au_palette(void)
     au.night = st;
     lit = r8_mix(paper, 0xFFFFFFu, 0.3f);
     for (i = 0; i < AU_NB; i++) {                     /* the sky's bands: the night's wash on the paper */
-        float w = (float)i / (float)(AU_NB - 1), tw = 0.7f + 0.2f * fm_sin_turns(au.t * 0.19f + (float)i * 0.43f) +
-                                                          0.1f * fm_sin_turns(au.t * 0.11f + (float)i * 0.29f);   /* (two
-                                                       * periods: the bands never twinkle in step for long) */
+        float w = (float)i / (float)(AU_NB - 1), tw = sc_tw4(0.7f + 0.2f * fm_sin_turns(au.t * 0.19f + (float)i * 0.43f) +
+                                                          0.1f * fm_sin_turns(au.t * 0.11f + (float)i * 0.29f));   /* (4-step quantized) */
         c = r8_mix(paper, r8_mix(top, hor, w), ta + (ha - ta) * w);
         band[i] = c;
         r8_pal_set(AU_C_SKY + i * 2, c);
@@ -205,29 +222,84 @@ static void au_palette(void)
         if (i & 1)
             r8_pal_set(AU_C_STAR + i / 2, r8_mix(c, lit, st * tw * (w < 0.85f ? 0.9f : 0.4f)));
     }
+    wash_rgb = r8_mix(hor, jade, 0.22f + 0.16f * au.aur);   /* 담채 한지 + 옅은 옥빛 */
+    wash_amt = 0.08f + 0.12f * au.aur * st + 0.10f * (1.0f - st);
+    night_rgb = 0x1E2638u;                            /* 쪽빛 담묵(한지 질감을 살려 검게 뭉개지지 않게) */
+    night_amt = 0.16f + 0.40f * st;
+    art_sky = r8_mix(r8_mix(0xE8DDD0u, wash_rgb, wash_amt), night_rgb, night_amt);
+    art_lake = r8_mix(art_sky, ink, 0.18f);
     for (i = 0; i < AU_NAB; i++) {                    /* the aurora: jade, a breath of violet high up, whitening
                                                        * at its brightest */
         float v = (float)i / (float)(AU_NAB - 1);
-        uint32_t bc = band[i * 4 + 2], jc = r8_mix(jade, 0x9C88C8u, 0.55f * (1.0f - v) * (1.0f - v));
+        uint32_t bc = r8_mix(art_sky, band[i * 4 + 2], 0.25f),
+                 jc = r8_mix(jade, 0x9A8E9Eu, 0.28f * (1.0f - v) * (1.0f - v));
         for (j = 0; j < AU_NAL; j++) {
             float f = (float)j / (float)(AU_NAL - 1);
-            r8_pal_set(AU_C_AUR + i * AU_NAL + j, r8_mix(bc, r8_mix(jc, 0xF2FFF6u, 0.3f * f * f), fm_powf(f, 0.8f)));
+            float af = j == 0 ? 0.0f : fm_powf(f, 0.62f);
+            r8_pal_set(AU_C_AUR + i * AU_NAL + j, r8_mix(bc, r8_mix(jc, 0xE4E0D8u, 0.22f * f * f), af));
         }
     }
     r8_pal_set(AU_C_MOON, lit);
-    i = (int)(au.moon_y * (float)(AU_NB - 1) / (float)au.hy);   /* its night side: the sky at its height */
-    r8_pal_set(AU_C_MOON + 1, r8_mix(band[i < 0 ? 0 : i > AU_NB - 1 ? AU_NB - 1 : i], lit, 0.07f));
+    r8_pal_set(AU_C_MOON + 1, r8_mix(art_sky, lit, 0.07f));
     for (j = 0; j < 4; j++)
-        r8_pal_set(AU_C_HALO + j, r8_mix(band[14], paper, (0.34f - 0.08f * (float)j) * fm_maxf(st, 0.3f)));
+        r8_pal_set(AU_C_HALO + j, r8_mix(art_sky, paper, (0.34f - 0.08f * (float)j) * fm_maxf(st, 0.3f)));
     land = r8_mix(paper, r8_mix(top, hor, 0.6f), la * (1.0f - 0.4f * au.moon_up));   /* the snow: the moon lights it */
     r8_pal_ramp(AU_C_INK, AU_NI, land, ink);
     base = r8_mix(band[AU_NB - 1], ink, 0.12f);       /* the lake: the sky at the horizon, a little darker */
     r8_pal_ramp(AU_C_WATER, AU_NW, base, r8_mix(base, ink, 0.65f));
     for (j = 0; j < 8; j++)
-        r8_pal_set(AU_C_WAUR + j, r8_mix(base, jade, (float)(j + 1) * (1.0f / 8.0f) * 0.42f));
+        r8_pal_set(AU_C_WAUR + j, r8_mix(art_lake, r8_mix(jade, 0xE4E0D8u, 0.16f * (float)j * (1.0f / 7.0f)),
+                                         (float)(j + 1) * (1.0f / 8.0f) * 0.62f));
     for (j = 0; j < 4; j++)
-        r8_pal_set(AU_C_WLIT + j, r8_mix(base, lit, (0.7f - 0.15f * (float)j) * st));
+        r8_pal_set(AU_C_WLIT + j, r8_mix(art_lake, lit, (0.7f - 0.15f * (float)j) * st));
+    {
+        int ltick = (int)(au.t * (1000.0f / 120.0f));
+        int lq = (int)(sc_hash(ltick, 71, 3, au.seed) >> 30);
+        int nem = au_nat_slot();
+        float w0 = sc_pic_w(&au.pic, 0), w1 = sc_pic_w(&au.pic, 1), w3 = sc_pic_w(&au.pic, 3);
+        float e1 = w1 + (nem == 1 ? w0 : 0.0f);
+        float e3 = w3 + (nem == 3 ? w0 : 0.0f);
+        float lglow = e1 * (0.18f + (float)lq * 0.14f)
+                    + e3 * sc_q16(0.06f + 0.30f * (0.5f + 0.5f * fm_sin_turns(au.t * 0.24f)))
+                    + (1.0f - e1 - e3) * ((float)lq * 0.12f);
+        static const sc_bank_t AU_BANK[4] = {
+            { 0x5A6A84u, 0x5A6A84u, 0x1E2638u, 0xE8D4B8u, 0x1E2638u,
+              {0.26f, 0.20f, 0.14f, 0.08f, 0.12f}, {0.52f, 0.46f, 0.40f, 0.28f, 0.0f} },
+            { 0x7AA69Au, 0x6E8098u, 0x1E2638u, 0xE8D4B8u, 0x1E2638u,
+              {0.18f, 0.14f, 0.10f, 0.08f, 0.10f}, {0.58f, 0.52f, 0.46f, 0.34f, 0.0f} },
+            { 0x6E8098u, 0x5C6C84u, 0x1E2638u, 0xE8D4B8u, 0x1E2638u,
+              {0.12f, 0.10f, 0.08f, 0.06f, 0.08f}, {0.60f, 0.54f, 0.48f, 0.36f, 0.0f} },
+            { 0xC8B6BCu, 0xC5CDD4u, 0x2A3246u, 0xE8D4B8u, 0x2A3246u,
+              {0.28f, 0.22f, 0.16f, 0.10f, 0.08f}, {0.22f, 0.18f, 0.12f, 0.06f, 0.0f} },
+        };
+        sc_bank_t nat, ba, bb, bo;
+        nat.wash = nat.far = wash_rgb;
+        nat.night = nat.acc_n = night_rgb;
+        nat.acc_w = 0xE8D4B8u;
+        nat.w[0] = wash_amt;
+        nat.w[1] = wash_amt * 0.75f;
+        nat.w[2] = wash_amt * 0.80f;
+        nat.w[3] = wash_amt * 0.30f;
+        nat.w[4] = lglow * 0.7f;
+        nat.n[0] = night_amt;
+        nat.n[1] = night_amt * 0.85f;
+        nat.n[2] = night_amt * 0.85f;
+        nat.n[3] = night_amt * 0.45f;
+        nat.n[4] = 0.0f;
+        sc_bank_sel(&ba, (int)au.pic.a, &nat, AU_BANK);
+        sc_bank_sel(&bb, (int)au.pic.b, &nat, AU_BANK);
+        sc_bank_blend(&bo, &au.pic, &ba, &bb);
+        sc_bank_apply(2, AU_C_ART, &bo);
+        sc_spr_pal(SC_SPR_AU_BOAT, AU_C_SPR, bo.wash, bo.w[0] * 0.70f, bo.night, bo.n[0] * 0.85f, 1);
+        {
+            const uint8_t *lrgb = SC_SPR[SC_SPR_AU_BOAT].pal + 6 * 3;
+            uint32_t lc = ((uint32_t)lrgb[0] << 16) | ((uint32_t)lrgb[1] << 8) | (uint32_t)lrgb[2];
+            r8_pal_set(AU_C_SPR + 6, r8_mix(lc, 0xE8D4B8u, lglow));
+        }
+    }
     r8_pal_commit(0xFFFFFFu, 0, 0);
+    r8_pal_commit_range_ex(AU_C_ART + SC_ART_BANK0[SC_L_ACC], SC_ART_BANKN[SC_L_ACC], 0xFFFFFFu, 0, 0, 0);
+    r8_pal_commit_range_ex(AU_C_SPR + 6, 1, 0xFFFFFFu, 0, 0, 0);
 }
 
 /* the picture's own places, from its seed: the far shore, the near shore's line, the spruces, the bright stars, the
@@ -289,157 +361,9 @@ SC_SMALL static void au_place(void)
         au_band[x] = (uint8_t)(x < au.hy ? x * AU_NAB / au.hy : AU_NAB - 1);
 }
 
-/* the sky: the night's wash in bands (their steps mixed by the paper's grain), the stars to be left unpainted, the
- * bright ones a little larger */
-SC_SMALL static void au_sky(void)
-{
-    int32_t x, y, i, hy = au.hy;
-    uint8_t *px = r8_bg.px;
-    for (y = 0; y < hy; y++) {
-        int32_t f = y * (AU_NB - 1) * 16 / hy;
-        for (x = 0; x < AU_W; x++) {
-            int32_t b = (f + ((int32_t)(sc_hash(x, y, 63, au.seed) >> 28) - 8) * 2) >> 4;   /* (the steps mixed
-                                                       * widely) */
-            b = b < 0 ? 0 : b;
-            px[y * AU_W + x] = (uint8_t)(AU_C_SKY + (b > AU_NB - 1 ? AU_NB - 1 : b) * 2 + sc_fibre(x, y, au.seed));
-        }
-    }
-    for (i = 0; i < 134; i++) {                       /* (as far apart as at 240: 230 on its rows) */
-        float v = sc_frand();
-        x = (int32_t)(sc_frand() * (float)AU_W);
-        y = (int32_t)(((float)hy - 3.5f) * v * v);
-        r8_pset(&r8_bg, x, y, (uint8_t)(AU_C_STAR + y * 15 / hy));
-    }
-    for (i = 0; i < AU_NSTAR; i++) {
-        uint8_t c = (uint8_t)(AU_C_STAR + au.star[i].y * 15 / hy);
-        x = au.star[i].x;
-        y = au.star[i].y;
-        r8_pset(&r8_bg, x, y, c);
-        r8_pset(&r8_bg, x + 1, y, c);
-        r8_pset(&r8_bg, x, y + 1, c);
-    }
-}
-
-/* the ranges across the lake: a far one, a pale wash; a near one dark, its snow left in streaks down its faces, its
- * ridge a pressed line; their reflections in the lake, upside down, broken by the ripples */
-static float au_far(int32_t x)
-{
-    float r = 1.0f - fm_fabsf(2.0f * au_noise2((float)x * (1.0f / 60.0f), 4.0f, 42) - 1.0f);
-    return 14.0f + 26.0f * r * r + 3.0f * au_noise2((float)x * 0.2f, 5.0f, 43);
-}
-static float au_near(int32_t x)
-{
-    float r = 1.0f - fm_fabsf(2.0f * au_noise2((float)x * (1.0f / 44.0f), 6.0f, 44) - 1.0f);
-    return 4.0f + 30.0f * r * r * r + 8.0f * (1.0f - fm_fabsf(2.0f * au_noise2((float)x * (1.0f / 13.0f), 7.0f, 45) - 1.0f)) * r +
-           2.0f * au_noise2((float)x * 0.3f, 8.0f, 46);
-}
-SC_SMALL static void au_mountains(void)
-{
-    int32_t x, y, hy = au.hy;
-    uint8_t *px = r8_bg.px;
-    for (x = 0; x < AU_W; x++) {
-        float hf = au_far(x) * AU_K, hn = au_near(x) * AU_K;   /* (their heights as at 240, x AU_K) */
-        sc_wash(x, (float)hy - hf, hy, 0.32f, hf + 8.0f * AU_K, 0.35f, AU_C_INK, AU_NI, au.seed);
-        for (y = hy - (int32_t)hn; y < hy; y++) {     /* the near range: dark, the snow left in streaks (down it as
-                                                       * at 240: yk) */
-            float dd = (float)y - ((float)hy - hn), yk = (float)y * (1.0f / AU_K),
-                  snow = au_noise2((float)x * 0.3f + yk * 0.04f, yk * 0.06f, 47),
-                  d = dd < 1.0f ? 0.9f : 0.72f + 0.12f * au_noise2((float)x * 0.1f, yk * 0.1f, 48);
-            if (dd > 1.5f && snow > 0.6f - 0.25f * sc_smooth(1.0f - dd / (hn + 1.0f)))
-                d = 0.18f + 0.2f * (1.0f - snow);
-            px[y * AU_W + x] = AU_C_INK;
-            sc_ink(px + y * AU_W + x, x, y, d * sc_smooth((float)(hy - y) * 0.3f + 0.2f), AU_C_INK, AU_NI, au.seed);
-        }
-    }
-}
-
-/* the lake: its wash, a little darker near; the ranges upside down in it (broken by the ripples); fine ripple lines;
- * the stars faintly in it */
-SC_SMALL static void au_lake(void)
-{
-    int32_t x, y, i, hy = au.hy;
-    uint8_t *px = r8_bg.px;
-    for (y = hy; y < AU_H; y++) {
-        float d = (float)(y - hy) / (float)(AU_H - hy);
-        int32_t f = (int32_t)((1.0f + 3.0f * d) * 16.0f), gap = au_noise2((float)y * 0.7f, 9.0f, 49) < 0.3f;
-        for (x = 0; x < AU_W; x++) {
-            int32_t yr = 2 * hy - y, lv = (f >> 4) + sc_mott(x, y, f & 15, au.seed);
-            uint8_t m;
-            if (yr >= 0 && yr < hy) {                 /* (the ranges above, mirrored) */
-                m = px[yr * AU_W + x];
-                if (m >= AU_C_INK && m < AU_C_INK + AU_NI)
-                    lv += (int32_t)((float)(m - AU_C_INK) * (gap ? 0.15f : 0.3f));
-            }
-            px[y * AU_W + x] = (uint8_t)(AU_C_WATER + (lv > AU_NW - 1 ? AU_NW - 1 : lv));
-        }
-    }
-    for (i = 0; i < 23; i++) {                        /* ripple lines: fine, closer together far (as far apart as at
-                                                       * 240: 40 on its rows) */
-        float s = sc_frand(), d = s * s, yl = (float)hy + 2.0f + (float)(AU_H - hy - 4) * d,
-              len = 8.0f + 50.0f * d * (0.5f + sc_frand()), x0 = sc_frand() * 260.0f - 20.0f;
-        sc_stroke(&r8_bg, x0, yl, x0 + len, yl + (sc_frand() - 0.5f) * 1.5f, 0.5f + 0.4f * d, 0.3f, 0.12f + 0.12f * d,
-                  0.5f, AU_C_WATER, AU_NW, au.seed);
-    }
-    for (i = 0; i < 41; i++) {                        /* the stars, faint in it (70 at 240) */
-        float v = sc_frand();
-        x = (int32_t)(sc_frand() * (float)AU_W);
-        y = hy + 2 + (int32_t)((float)(AU_H - hy) * 0.6f * v * v);
-        if (y < AU_H && px[y * AU_W + x] < AU_C_WATER + 6)
-            px[y * AU_W + x] = (uint8_t)(AU_C_WLIT + 2 + (v > 0.5f));
-    }
-}
-
-/* the near shore: snow (the paper), its edge on the water a broken line, dark stones in it capped with snow, dry
- * grass; spruces */
-SC_SMALL static void au_shore(void)
-{
-    int32_t x, y, i;
-    uint8_t *px = r8_bg.px;
-    for (x = 0; x < AU_W; x++) {
-        int32_t s = au.sy[x];
-        for (y = s; y < AU_H; y++)
-            px[y * AU_W + x] = (uint8_t)(AU_C_INK + sc_fibre(x, y, au.seed));
-        if (au_noise2((float)x * 0.12f, 10.0f, 50) > 0.25f)
-            sc_ink(px + s * AU_W + x, x, s, 0.55f, AU_C_INK, AU_NI, au.seed);
-        sc_ink(px + (s + 1) * AU_W + x, x, s + 1, 0.15f, AU_C_INK, AU_NI, au.seed);
-        for (y = s + 2; y < AU_H; y++)                /* (a faint wash low on the snow: the night) */
-            sc_ink(px + y * AU_W + x, x, y, 0.06f * (float)(y - s) / (float)(AU_H - s), AU_C_INK, AU_NI, au.seed);
-    }
-    for (i = 0; i < 7; i++) {                         /* stones at the water's edge, snow on them */
-        float cx = 10.0f + 220.0f * sc_frand(), rx = 3.0f + 6.0f * sc_frand(), ry = rx * 0.45f;
-        int32_t s = au.sy[(int32_t)cx], xx, yy;
-        for (yy = s - (int32_t)ry; yy <= s + 1; yy++)
-            for (xx = (int32_t)(cx - rx); xx <= (int32_t)(cx + rx); xx++) {
-                float ex = ((float)xx - cx) / rx, ey = ((float)yy - (float)s) / ry, e = ex * ex + ey * ey;
-                if (e > 1.0f || xx < 0 || xx >= AU_W || yy < 0)
-                    continue;
-                sc_put(xx, yy, ey < -0.45f + 0.3f * au_noise2((float)xx * 0.5f, 11.0f, 51) ? 0.05f : 0.8f, AU_C_INK, AU_NI,
-                       au.seed);
-            }
-    }
-    for (i = 0; i < 5; i++) {                         /* dry grass through the snow (as far apart as at 240: 9 on its
-                                                       * rows; its foot inside the picture) */
-        float bx = 6.0f + 228.0f * sc_frand(), by = fm_minf((float)au.sy[(int32_t)bx] + 4.7f + 11.7f * sc_frand(), (float)(AU_H - 2));
-        int j, n = 3 + (int)(sc_rnd() % 4u);
-        for (j = 0; j < n; j++) {
-            float fan = ((float)j - (float)(n - 1) * 0.5f) * 0.3f, hg = 5.0f + 9.0f * sc_frand();
-            sc_stroke(&r8_bg, bx + fan * 2.0f, by, bx + fan * hg * 0.8f, by - hg, 0.55f, 0.25f, 0.7f, 0.25f, AU_C_INK, AU_NI,
-                      au.seed);
-        }
-    }
-    for (i = 0; i < au.ntree; i++)
-        sc_spruce(&au.tree[i], i, au.tree[i].x > 120 ? -1.0f : 1.0f, au.sy[au.tree[i].x], AU_C_INK, AU_NI, au.seed);
-}
-
 SC_SMALL static void au_background(void)
 {
-    uint32_t keep = sc_rnd_state;
-    sc_seed(au.seed * 2246822519u + 7u);
-    au_sky();
-    au_mountains();
-    au_lake();
-    au_shore();
-    sc_rnd_state = keep;
+    sc_art_decode(2, r8_bg.px, AU_C_ART);
 }
 
 /* the curtains this frame, by column: their edge waving, their light drifting along them (worked out every 8 columns,
@@ -447,20 +371,27 @@ SC_SMALL static void au_background(void)
 static void au_curtains(void)
 {
     float t = au.t, w = au.tw, bs[31], hs[31];
+    float w0 = sc_pic_w(&au.pic, 0), w1 = sc_pic_w(&au.pic, 1), w2 = sc_pic_w(&au.pic, 2);
+    float w3 = sc_pic_w(&au.pic, 3), w4 = sc_pic_w(&au.pic, 4), rest = w0 + w4;
+    float amp_mul = 1.40f * w2 + 0.55f * w3 + 0.80f * w1 + rest;
+    float br_mul = 1.25f * w2 + 0.55f * w3 + 0.72f * w1 + rest;
+    float h_mul = 1.22f * w2 + 0.70f * w3 + 0.75f * w1 + rest;
+    float y_off = -7.0f * w1;
     int32_t c, x, i;
     for (c = 0; c < 2; c++) {
         for (i = 0; i < 31; i++) {
             float fx = (float)(i * 8);
-            bs[i] = sc_smooth((au_noise2(fx * 0.022f - w * 0.035f, (float)c * 7.0f + t * 0.012f, 52) - 0.2f) * 1.7f);
-            hs[i] = 0.65f + 0.35f * au_noise2(fx * 0.018f + t * 0.02f, (float)c * 5.0f + 1.0f, 54);
+            bs[i] = sc_smooth((au_noise2(fx * 0.022f - w * 0.075f, (float)c * 7.0f + t * 0.035f, 52) - 0.16f) * 1.85f);
+            hs[i] = 0.68f + 0.36f * au_noise2(fx * 0.02f + t * 0.045f, (float)c * 5.0f + 1.0f, 54);
         }
         for (x = 0; x < AU_W; x++) {
-            float fx = (float)x, b, br, h, sw = 0.0f, u = (float)(x & 7) * 0.125f, ru = fx * 0.4f + w * 0.3f + (float)c * 17.0f, rf;
+            float fx = (float)x, b, br, h, sw = 0.0f, u = (float)(x & 7) * 0.125f, ru = fx * 0.42f + w * 0.9f + (float)c * 17.0f, rf;
             int32_t k = x >> 3, ri = (int32_t)ru;
-            b = au.cb[c] + au.ca[c] * fm_sin_turns(fx * au.ck[c] + w * au.cw[c] + au.cp[c]) +
-                au.ca[c] * 0.45f * fm_sin_turns(fx * au.ck[c] * 2.7f - w * au.cw[c] * 1.6f + au.cp[c] * 3.0f);
+            b = au.cb[c] + y_off +
+                au.ca[c] * 1.35f * amp_mul * fm_sin_turns(fx * au.ck[c] + w * au.cw[c] * 2.2f + au.cp[c]) +
+                au.ca[c] * 0.6f * amp_mul * fm_sin_turns(fx * au.ck[c] * 2.7f - w * au.cw[c] * 2.8f + au.cp[c] * 3.0f);
             br = (bs[k] + (bs[k + 1] - bs[k]) * u) * sc_smooth((fx - au.cx0[c]) * (1.0f / 30.0f)) *
-                 sc_smooth((au.cx1[c] - fx) * (1.0f / 30.0f)) * (c ? 0.75f : 1.0f);
+                 sc_smooth((au.cx1[c] - fx) * (1.0f / 30.0f)) * (c ? 0.85f : 1.0f) * br_mul;
             for (i = 0; i < AU_NSG; i++) {           /* a swell: brighter and taller there, spreading */
                 const au_surge_t *s = &au.sg[i];
                 float kk, w, d;
@@ -473,8 +404,8 @@ static void au_curtains(void)
                     sw += s->st * kk * (1.0f - d * d) * (1.0f - d * d);
             }
             rf = ru - (float)ri;
-            br = fm_minf(1.0f, br * (0.55f + 0.45f * (au_ray[ri & 63] + (au_ray[(ri + 1) & 63] - au_ray[ri & 63]) * rf)) + sw);
-            h = au.ch[c] * (hs[k] + (hs[k + 1] - hs[k]) * u) * (1.0f + 0.5f * sw);
+            br = fm_minf(1.0f, br * (0.36f + 0.64f * (au_ray[ri & 63] + (au_ray[(ri + 1) & 63] - au_ray[ri & 63]) * rf)) + sw);
+            h = au.ch[c] * h_mul * (hs[k] + (hs[k + 1] - hs[k]) * u) * (1.0f + 0.5f * sw);
             au_base[c][x] = (int16_t)(b * 4.0f);
             au_bri[c][x] = (uint8_t)(br * 255.0f);
             au_hgt[c][x] = (uint8_t)fm_minf(h, 250.0f);
@@ -486,105 +417,272 @@ static void au_curtains(void)
  * aurora draws nothing rather than a band of jade over the sky's own */
 static float au_gain;
 static uint8_t au_prof8[64];
+static float au_draw_moon(const sc_moon_t *m, float cx, float cy, int32_t ymax, int nh)
+{
+    int32_t ox = (int32_t)cx - SC_MST / 2, oy = (int32_t)cy - SC_MST / 2, x, y;
+    uint32_t on = 0, seen = 0;
+    if (sc_mst_r != m->r || sc_mst_off != m->off || sc_mst_side != m->side || sc_mst_seed != au.seed)
+        sc_moon_stamp(m, au.seed);
+    for (y = oy < 0 ? 0 : oy; y < oy + SC_MST && y < R8_H; y++) {
+        const uint8_t *st = sc_mst + (y - oy) * SC_MST;
+        for (x = ox < 0 ? 0 : ox; x < ox + SC_MST && x < R8_W; x++) {
+            uint8_t v = st[x - ox];
+            if (!v)
+                continue;
+            on += v < 3;
+            if (y >= ymax || sc_art_layer(r8_bg.px[y * R8_W + x], AU_C_ART) != SC_L_SKY)
+                continue;
+            if (v < 3) {
+                if (v == 2 && nh < 0)
+                    continue;
+                r8_fb.px[y * R8_W + x] = (uint8_t)(AU_C_MOON + v - 1);
+                seen++;
+            } else if (nh > 0) {
+                r8_fb.px[y * R8_W + x] = (uint8_t)(AU_C_HALO + v - 3);
+            }
+        }
+    }
+    return on ? (float)seen / (float)on : 0.0f;
+}
+
 static void au_draw(void)
 {
     int32_t x, y, c, i, hy = au.hy;
     uint8_t *fb = r8_fb.px, *bg = r8_bg.px;
+    float w0 = sc_pic_w(&au.pic, 0), w1 = sc_pic_w(&au.pic, 1), w2 = sc_pic_w(&au.pic, 2);
+    float w3 = sc_pic_w(&au.pic, 3), w4 = sc_pic_w(&au.pic, 4);
+    int nem = au_nat_slot();
     float av = au.aur + au.aurd;                      /* (the aurora drawn: the aurora now but just after a mood) */
+    float dawn_n = 0.0f, av_draw, dawn_w, still_w, dance_w;
+    if (au.day >= 0.90f)
+        dawn_n = sc_smooth((au.day - 0.90f) * 16.0f);
+    else if (au.day < 0.15f)
+        dawn_n = 1.0f - sc_smooth((au.day - 0.06f) * 12.0f);
+    av_draw = av * (0.60f * w1 + 1.25f * w2 + 0.42f * w3) + av * (1.0f - 0.85f * dawn_n) * w0;
+    dawn_w = w4 + w0 * dawn_n;
+    still_w = w3 + (nem == 3 ? w0 : 0.0f);
+    dance_w = w2 + (nem == 2 ? w0 : 0.0f);
     r8_copy(&r8_fb, &r8_bg);
-    if (au.moon_up > 0.0f)                            /* (the moon and its light first: the aurora in front of it) */
-        au.moon_seen = sc_ink_moon(&au.mn, au.moon_x, au.moon_y, AU_C_AUR, AU_C_MOON, AU_C_HALO, 4, au.seed);
-    if (av > 0.03f) {
-        au_gain = fm_minf(1.0f, av * 1.4f) * ((float)(AU_NAL - 1) * 16.0f / 255.0f);
-        for (i = 0; i < 64; i++) {                    /* its light up the rays: brightest at the edge, a soft fall */
-            float u = (float)i / 63.0f;
-            au_prof8[i] = (uint8_t)(255.0f * (u < 0.05f ? 1.0f : 0.9f * fm_powf(1.0f - u, 1.1f)));
+    if (au.kv[AU_K_WATER] > 0) {
+        int phase = (int)(au.t * 10.0f);
+        sc_art_shear_mid(fb, bg, hy > 10 ? hy - 10 : 0, AU_H, phase, 1, AU_C_ART, phase & 1);
+    }
+    if (au.night > 0.05f) {                           /* 별: SKY 레이어에만 (Still에서 강조) */
+        int32_t nstar = 80 + (int32_t)(32.0f * still_w);
+        for (i = 0; i < nstar; i++) {
+            uint32_t h = sc_hash(i, 19, 5, au.seed);
+            float v = (float)(h >> 16 & 255u) * (1.0f / 256.0f);
+            x = (int32_t)(h % AU_W);
+            y = (int32_t)(((float)hy - 3.5f) * v * v);
+            if (y >= 0 && y < hy && sc_art_layer(bg[y * AU_W + x], AU_C_ART) == SC_L_SKY)
+                fb[y * AU_W + x] = (uint8_t)(AU_C_STAR + y * 15 / hy);
         }
+        for (i = 0; i < AU_NSTAR; i++) {
+            x = au.star[i].x;
+            y = au.star[i].y;
+            if (x >= 1 && x < AU_W - 1 && y >= 1 && y < hy - 1 && sc_art_layer(bg[y * AU_W + x], AU_C_ART) == SC_L_SKY) {
+                uint8_t sc = (uint8_t)(AU_C_STAR + y * 15 / hy);
+                fb[y * AU_W + x] = sc;
+                if (sc_art_layer(bg[y * AU_W + x + 1], AU_C_ART) == SC_L_SKY)
+                    fb[y * AU_W + x + 1] = sc;
+                if (sc_art_layer(bg[(y + 1) * AU_W + x], AU_C_ART) == SC_L_SKY)
+                    fb[(y + 1) * AU_W + x] = sc;
+                if (still_w > 0.5f && (i & 1) == 0 && ((int)(au.t * 3.0f) + i) % 4 != 0) {
+                    if (sc_art_layer(bg[y * AU_W + x - 1], AU_C_ART) == SC_L_SKY)
+                        fb[y * AU_W + x - 1] = (uint8_t)(AU_C_HALO + 2);
+                    if (sc_art_layer(bg[(y - 1) * AU_W + x], AU_C_ART) == SC_L_SKY)
+                        fb[(y - 1) * AU_W + x] = (uint8_t)(AU_C_HALO + 2);
+                }
+            }
+        }
+    }
+    if (au.moon_up > 0.0f)                            /* (the moon and its light first: the aurora in front of it) */
+        au.moon_seen = au_draw_moon(&au.mn, au.moon_x, au.moon_y, hy, 4);
+    if (av_draw > 0.03f) {
+        au_gain = fm_minf(1.0f, av_draw * 1.75f) * ((float)(AU_NAL - 1) * 16.0f / 255.0f);
+        if (!au_prof8[0])                             /* (the same every frame: worked out the first) */
+            for (i = 0; i < 64; i++) {                /* its light up the rays: brightest at the edge, a soft fall */
+                float u = (float)i / 63.0f;
+                au_prof8[i] = (uint8_t)(255.0f * (u < 0.05f ? 1.0f : 0.92f * fm_powf(1.0f - u, 1.05f)));
+            }
         au_curtains();
-        for (c = 0; c < 2; c++)                       /* the curtains over the open sky (down each column, its level
-                                                       * worked out as au_level, without a division a pixel) */
+        for (c = 0; c < 2; c++)                       /* the curtains over the open sky */
             for (x = 0; x < AU_W; x++) {
                 float bf = (float)au_base[c][x] * 0.25f, h = (float)au_hgt[c][x], g = (float)au_bri[c][x] * au_gain,
                       k = 63.0f / (h + 0.01f), um;
                 int32_t y0, y1 = (int32_t)(bf + 2.0f), gi = (int32_t)g, ki, ip;
                 if (au_bri[c][x] < 6 || h < 2.0f || g < 1.0f)
                     continue;
-                um = 1.0f - fm_powf(1.0f / (0.9f * g), 1.0f / 1.1f);   /* (above this its light rounds to nothing) */
+                um = 1.0f - fm_powf(1.0f / (0.92f * g), 1.0f / 1.05f);
                 y0 = (int32_t)(bf - h * fm_clampf(um, 0.05f, 1.0f));
                 y0 = y0 < 0 ? 0 : y0;
-                ki = (int32_t)(k * 65536.0f);         /* (its place up the ray, 16.16, stepping down the rows) */
+                ki = (int32_t)(k * 65536.0f);
                 ip = (int32_t)((bf - (float)y0) * k * 65536.0f);
                 for (y = y0; y <= y1 && y < hy; y++, ip -= ki) {
                     uint8_t *p = fb + y * AU_W + x;
                     int32_t lv, v;
-                    if (bg[y * AU_W + x] >= AU_C_AUR)
+                    if (sc_art_layer(bg[y * AU_W + x], AU_C_ART) != SC_L_SKY)
                         continue;
-                    v = ip < 0 ? (int32_t)(g * (1.0f + 0.5f * (bf - (float)y))) :   /* (just under its edge: fading) */
+                    v = ip < 0 ? (int32_t)(g * (1.0f + 0.5f * (bf - (float)y))) :
                         (gi * au_prof8[ip >= 63 << 16 ? 63 : ip >> 16]) >> 8;
                     lv = (v >> 4) + ((v & 15) > au_thr[(y & 31) << 5 | (x & 31)]);
                     if (lv <= 0)
                         continue;
                     if (*p >= AU_C_AUR && *p < AU_C_AUR + AU_NAB * AU_NAL && (*p - AU_C_AUR) % AU_NAL > lv)
-                        continue;                     /* (the other curtain brighter here) */
+                        continue;
                     *p = (uint8_t)(AU_C_AUR + au_band[y] * AU_NAL + (lv > AU_NAL - 1 ? AU_NAL - 1 : lv));
                 }
             }
-        for (y = hy + 1; y < AU_H; y++) {             /* and in the lake: the sky above it mirrored (as just drawn),
-                                                       * in the ripples' streaks */
-            int32_t ys = 2 * hy - y, lv, dim;
-            const uint8_t *q;
-            float n;
-            if (ys < 0 || (n = au_noise2((float)y * 0.55f, au.t * 0.25f, 55)) < 0.45f)
-                continue;
-            dim = n < 0.58f;                          /* (a streak coming or going: fainter, not all at once) */
-            q = fb + ys * AU_W + (int32_t)(1.5f * fm_sin_turns((float)y * 0.37f + au.t * 0.3f));   /* (and swaying a
-                                                       * pixel either way, each row in its own time) */
-            for (x = 1; x < AU_W - 1; x++) {
-                uint8_t *p = fb + y * AU_W + x;
-                if (q[x] < AU_C_AUR || q[x] >= AU_C_AUR + AU_NAB * AU_NAL || *p < AU_C_WATER || *p >= AU_C_WATER + 8)
+        if (still_w < 0.85f) {                        /* 호수 MID 비취 오로라 반사 물결 (Dance 전체 강조, Still 억제) */
+            float eve_w = w1 + (nem == 1 ? w0 : 0.0f);
+            float restl = fm_maxf(0.0f, 1.0f - dance_w - eve_w);
+            float n_thr = 0.12f * dance_w + 0.44f * eve_w + 0.28f * restl;
+            float dim_thr = 0.26f * dance_w + 0.44f * (1.0f - dance_w);
+            int32_t boost = dance_w > 0.5f ? 1 : 0;
+            for (y = hy + 1; y < AU_H; y++) {
+                int32_t ys = 2 * hy - y, lv, dim, sh;
+                const uint8_t *q;
+                float n;
+                if (ys < 0 || (n = au_noise2((float)y * 0.55f, au.t * (dance_w > 0.5f ? 0.48f : 0.35f), 55)) < n_thr)
                     continue;
-                lv = (q[x] - AU_C_AUR) % AU_NAL - dim;
-                if (lv > 1)
-                    *p = (uint8_t)(AU_C_WAUR + lv - 1);
+                dim = n < dim_thr;
+                sh = (int32_t)SC_WAVE_LUT[(y * 3 + (int)(au.t * (dance_w > 0.5f ? 16.0f : 12.0f))) & 31] / 32;
+                q = fb + ys * AU_W;
+                for (x = 3; x < AU_W - 3; x++) {
+                    uint8_t *p = fb + y * AU_W + x;
+                    uint8_t src = q[x + sh];
+                    if (src < AU_C_AUR || src >= AU_C_AUR + AU_NAB * AU_NAL || y >= (int32_t)au.sy[x] ||
+                        sc_art_layer(bg[y * AU_W + x], AU_C_ART) != SC_L_MID)
+                        continue;
+                    lv = (src - AU_C_AUR) % AU_NAL - dim + boost;
+                    if (lv > 0)
+                        *p = (uint8_t)(AU_C_WAUR + (lv > 7 ? 7 : lv));
+                }
+            }
+        }
+    }
+    if (dawn_w > 0.1f) {                              /* Dawn: 새벽 호수 안개 띠 (2겹, 수면 MID에만 반투명 디더) */
+        int32_t band;
+        for (band = 0; band < 2; band++) {
+            float spd = band == 0 ? 4.5f : -3.2f;
+            int32_t y_mid = hy + 7 + band * 11;
+            int32_t hh = 5 + band * 2;
+            uint8_t mcol = band == 0 ? (uint8_t)(AU_C_WLIT + 2) : (uint8_t)(AU_C_WATER + 1);
+            for (y = y_mid - hh; y <= y_mid + hh; y++) {
+                float dy = fm_fabsf((float)(y - y_mid)) / (float)(hh + 1);
+                if (y <= hy || y >= AU_H - 4)
+                    continue;
+                for (x = 0; x < AU_W; x++) {
+                    float n;
+                    int32_t dens;
+                    if (y >= (int32_t)au.sy[x] || sc_art_layer(bg[y * AU_W + x], AU_C_ART) != SC_L_MID)
+                        continue;
+                    n = au_noise2(((float)x + au.t * spd) * 0.024f, (float)y * 0.18f + (float)band * 5.0f,
+                                  160u + (uint32_t)band);
+                    dens = (int32_t)((1.0f - dy) * dawn_w * (n - 0.22f) * 16.0f);
+                    if (dens > 0 && sc_mott(x, y, dens > 11 ? 11 : dens, au.seed + 41u + (uint32_t)band))
+                        fb[y * AU_W + x] = mcol;
+                }
+            }
+        }
+    }
+    {                                                 /* 좌측 호수 나룻배 (44x20, 4프레임, MID) + 등불 아래 주홍 빛줄기 */
+        float bx1 = 44.0f + 26.0f * fm_sin_turns(au.t * 0.042f), by1 = 97.0f + 4.0f * fm_sin_turns(au.t * 0.28f);
+        float bx2 = 34.0f + 4.0f * fm_sin_turns(au.t * 0.02f), by2 = 99.0f + fm_sin_turns(au.t * 0.16f);
+        float bx3 = 34.0f + 2.0f * fm_sin_turns(au.t * 0.015f), by3 = 99.0f;
+        float bx4 = 28.0f + 28.0f * (0.5f - 0.5f * fm_sin_turns(au.t * 0.022f + 0.25f));
+        float by4 = 98.0f + 1.5f * fm_sin_turns(au.t * 0.18f);
+        float bw1 = w1, bw2 = w2, bw3 = w3, bw4 = w4, bx_f, by_f, rate;
+        float r1 = 24.0f + 6.0f * (0.5f + 0.5f * fm_sin_turns(au.t * 0.35f));
+        float r2 = 10.0f + 2.0f * (0.5f + 0.5f * fm_sin_turns(au.t * 0.25f));
+        float r3 = 13.0f + 3.0f * (0.5f + 0.5f * fm_sin_turns(au.t * 0.24f));
+        float r4 = 11.0f + 2.0f * (0.5f + 0.5f * fm_sin_turns(au.t * 0.25f));
+        int bx, by, bfr, hw_add;
+        int32_t lx0, ly0, rlen;
+        uint8_t acc0 = (uint8_t)(AU_C_ART + SC_ART_BANK0[SC_L_ACC]);
+        if (w0 > 0.0f) {
+            if (nem == 1) bw1 += w0;
+            else if (nem == 2) bw2 += w0;
+            else if (nem == 3) bw3 += w0;
+            else bw4 += w0;
+        }
+        bx_f = bx1 * bw1 + bx2 * bw2 + bx3 * bw3 + bx4 * bw4;
+        by_f = by1 * bw1 + by2 * bw2 + by3 * bw3 + by4 * bw4;
+        rate = 3.0f * bw1 + 1.4f * bw2 + 1.8f * bw4 + 1.4f * fm_maxf(0.0f, 1.0f - bw1 - bw2 - bw3 - bw4);
+        bx = (int)bx_f;
+        by = (int)by_f;
+        bfr = bw3 > 0.5f ? 0 : ((int)(au.t * rate) & 3);
+        hw_add = bw1 > 0.5f ? 1 : 0;
+        rlen = (int32_t)(r1 * bw1 + r2 * bw2 + r3 * bw3 + r4 * bw4);
+        lx0 = bx + 30;
+        ly0 = by + 16;
+        sc_spr_draw(SC_SPR_AU_BOAT, bfr, bx, by, AU_C_SPR, 0, SC_L_MID, AU_C_ART);
+        for (i = 0; i < rlen; i++) {
+            float d = (float)i / (float)rlen;
+            float sway = (1.8f + 3.8f * d) * (1.0f - 0.45f * bw3) * fm_sin_turns(au.t * 0.55f + d * 1.9f);
+            int32_t ry = ly0 + i;
+            int32_t hw = 1 + hw_add + (int32_t)((1.0f - 0.55f * d) * 3.0f);
+            int32_t cx = lx0 + (int32_t)sway;
+            if (ry < hy || ry >= AU_H || ((i + (int32_t)(au.t * 6.0f)) % 3 == 2 && d > 0.35f))
+                continue;
+            for (x = cx - hw; x <= cx + hw; x++) {
+                int32_t dx = x - cx;
+                if (x >= 0 && x < AU_W && sc_art_layer(bg[ry * AU_W + x], AU_C_ART) == SC_L_MID &&
+                    !(fb[ry * AU_W + x] >= AU_C_SPR && fb[ry * AU_W + x] < AU_C_SPR + 7)) {
+                    int32_t tone = (dx < 0 ? -dx : dx) + (d > 0.55f ? 1 : 0);
+                    if (tone > 3) tone = 3;
+                    fb[ry * AU_W + x] = tone == 0 ? (uint8_t)(AU_C_SPR + 6) : (uint8_t)(acc0 + (3 - tone));
+                }
             }
         }
     }
     if (au.moon_up > 0.0f) {
-        sc_ink_moon(&au.mn, au.moon_x, au.moon_y, AU_C_AUR, AU_C_MOON, AU_C_HALO, -1, au.seed);   /* (its lit part
-                                                       * shining through the aurora; the night side behind it) */
-        if (au.moon_y < (float)hy)                    /* its light on the lake: short strokes under it */
+        au_draw_moon(&au.mn, au.moon_x, au.moon_y, hy, -1);   /* (its lit part shining through the aurora; the night side behind it) */
+        if (au.moon_y < (float)hy) {                  /* 달빛 수면길: Still에서 선명하고 넓게 강조 */
+            float m_thr = 0.55f - 0.23f * still_w;
+            float m_w0 = 1.0f + 1.5f * still_w;
+            float m_w1 = 10.0f + 6.0f * still_w;
             for (y = hy + 2; y < AU_H; y++) {
-                float d = (float)(y - hy) / (float)(AU_H - hy), w = (1.0f + 10.0f * d) * au.moon_up;
-                if (au_noise2((float)y * 0.8f, au.t * 0.3f, 56) < 0.55f)
+                float d = (float)(y - hy) / (float)(AU_H - hy), w = (m_w0 + m_w1 * d) * au.moon_up;
+                if (au_noise2((float)y * 0.8f, au.t * 0.3f, 56) < m_thr)
                     continue;
                 for (x = (int32_t)(au.moon_x - w); x <= (int32_t)(au.moon_x + w); x++)
-                    if (x >= 0 && x < AU_W && fb[y * AU_W + x] >= AU_C_WATER && fb[y * AU_W + x] < AU_C_WATER + 10 &&
-                        au_noise2((float)x * 0.3f, (float)y + au.t * 0.4f, 57) < 0.6f)
-                        fb[y * AU_W + x] = (uint8_t)(AU_C_WLIT + (d < 0.3f));
+                    if (x >= 0 && x < AU_W && y < (int32_t)au.sy[x] && sc_art_layer(bg[y * AU_W + x], AU_C_ART) == SC_L_MID &&
+                        au_noise2((float)x * 0.3f, (float)y + au.t * 0.4f, 57) < (0.6f + 0.18f * still_w))
+                        fb[y * AU_W + x] = (uint8_t)(AU_C_WLIT + (still_w > 0.5f ? (d > 0.65f) : (d < 0.3f)));
             }
+        }
     }
     for (i = 0; i < 6; i++) {                         /* ripples going down the wind: short ink strokes on the lake,
                                                        * longer in a gust (the wind seen, the noon's picture not still) */
         uint32_t h = sc_hash(i, 0, 64, au.seed);
         int32_t n = 5 + (int32_t)((float)(10u + (h >> 8 & 15u)) * au.gust), k,
-                x0 = (int32_t)((float)(h >> 12 & 255u) + au.rip * (float)(3 + i % 3) * 0.25f) % 300 - 30;
-        uint8_t *p = fb + (hy + 3 + (int32_t)(h % (uint32_t)(AU_H - hy - 4))) * AU_W;
-        for (k = 0; k < n; k++)
-            if (x0 + k >= 0 && x0 + k < AU_W && p[x0 + k] >= AU_C_WATER && p[x0 + k] < AU_C_WATER + AU_NW - 7 &&
+                x0 = (int32_t)((float)(h >> 12 & 255u) + au.rip * (float)(3 + i % 3) * 0.25f) % 300 - 30,
+                ry = hy + 3 + (int32_t)(h % (uint32_t)(AU_H - hy - 4));
+        uint8_t *p = fb + ry * AU_W;
+        for (k = 0; k < n; k++) {
+            int32_t xx = x0 + k;
+            if (xx >= 0 && xx < AU_W && ry < (int32_t)au.sy[xx] && sc_art_layer(bg[ry * AU_W + xx], AU_C_ART) == SC_L_MID &&
                 sc_hash(k, i, 65, au.seed) >> 30)
-                p[x0 + k] = (uint8_t)(au.night > 0.4f ? AU_C_WLIT + 3 - (k > 1 && k < n - 2) :   /* (light by night) */
-                                      p[x0 + k] + (k > 1 && k < n - 2 ? 7 : 3));
+                p[xx] = au.night > 0.4f ? (uint8_t)(AU_C_WLIT + 3 - (k > 1 && k < n - 2)) :
+                        sc_ink_art(p[xx], k > 1 && k < n - 2 ? 0.28f : 0.14f, xx, ry, AU_C_ART, au.seed);
+        }
     }
-    if (au.kr_t >= 0.0f) {                            /* a black key: a ring spreading on the lake, fading */
+    if (au.kr_t >= 0.0f) {                            /* a black key: a ring & ink blot spreading on the lake, fading */
+        float kk = au.kr_t * (1.0f / 1.6f);
         int32_t r = 2 + (int32_t)(au.kr_t * 9.0f), k = (int32_t)(au.kr_t * 2.4f), dy;
-        for (x = -r; x <= r; x++)
-            for (dy = -1; dy <= 1; dy++) {
-                int32_t ax = x < 0 ? -x : x, px2 = au.kr_x + x;
-                uint8_t *p = fb + (au.kr_y + dy) * AU_W + px2;
-                if ((dy ? ax > r - 2 : ax < r - 1) || px2 < 0 || px2 >= AU_W || *p < AU_C_WATER || *p >= AU_C_WATER + AU_NW - 8)
-                    continue;
-                *p = (uint8_t)(au.night > 0.4f ? AU_C_WLIT + k : *p + 8 - 2 * k);   /* (light by night, ink by day) */
-            }
+        sc_blot_art((float)au.kr_x, (float)au.kr_y, 2.0f + au.kr_t * 9.0f, 0.35f,
+                    0.45f * (1.0f - kk) * (1.0f - kk), sc_hash(au.kr_x, au.kr_y, 67, au.seed), AU_C_ART, au.seed);
+        if (au.night > 0.4f) {
+            for (x = -r; x <= r; x++)
+                for (dy = -1; dy <= 1; dy++) {
+                    int32_t ax = x < 0 ? -x : x, px2 = au.kr_x + x, py2 = au.kr_y + dy;
+                    if ((dy ? ax > r - 2 : ax < r - 1) || px2 < 0 || px2 >= AU_W || py2 < hy || py2 >= (int32_t)au.sy[px2] ||
+                        sc_art_layer(bg[py2 * AU_W + px2], AU_C_ART) != SC_L_MID)
+                        continue;
+                    fb[py2 * AU_W + px2] = (uint8_t)(AU_C_WLIT + (k > 3 ? 3 : k));
+                }
+        }
     }
     for (i = 0; i < AU_NFL; i++) {                    /* a star flaring: its arms out and back */
         const au_flare_t *f = &au.fl[i];
@@ -598,29 +696,35 @@ static void au_draw(void)
         y = f->y;
         if (x < 4 || x >= AU_W - 4 || y < 4 || y >= hy)
             continue;
-        if (bg[y * AU_W + x] < AU_C_AUR)
+        if (sc_art_layer(bg[y * AU_W + x], AU_C_ART) == SC_L_SKY)
             fb[y * AU_W + x] = AU_C_MOON;
         for (k = 1; k <= n; k++) {
             uint8_t cc = (uint8_t)(AU_C_HALO + (k - 1 > 3 ? 3 : k - 1));
-            if (bg[y * AU_W + x - k] < AU_C_AUR) fb[y * AU_W + x - k] = cc;
-            if (bg[y * AU_W + x + k] < AU_C_AUR) fb[y * AU_W + x + k] = cc;
-            if (bg[(y - k) * AU_W + x] < AU_C_AUR) fb[(y - k) * AU_W + x] = cc;
-            if (bg[(y + k) * AU_W + x] < AU_C_AUR) fb[(y + k) * AU_W + x] = cc;
+            if (sc_art_layer(bg[y * AU_W + x - k], AU_C_ART) == SC_L_SKY) fb[y * AU_W + x - k] = cc;
+            if (sc_art_layer(bg[y * AU_W + x + k], AU_C_ART) == SC_L_SKY) fb[y * AU_W + x + k] = cc;
+            if (sc_art_layer(bg[(y - k) * AU_W + x], AU_C_ART) == SC_L_SKY) fb[(y - k) * AU_W + x] = cc;
+            if (sc_art_layer(bg[(y + k) * AU_W + x], AU_C_ART) == SC_L_SKY) fb[(y + k) * AU_W + x] = cc;
         }
     }
-    if (au.met.t >= 0.0f) {                           /* a shooting star: a white stroke, its tail fading */
+    if (au.met.t >= 0.0f) {                           /* 긴 꼬리 수묵 유성 (Dance에서 더 길고 선명하게) */
         const au_meteor_t *m = &au.met;
-        float u = m->t > m->life ? (m->t - m->life) / 0.6f : 0.0f,   /* its end: slowing to a stop, all of it paling */
+        float mlen = 35.0f + 11.0f * dance_w;
+        float thick_k = 12.0f + 6.0f * dance_w;
+        float u = m->t > m->life ? (m->t - m->life) / 0.6f : 0.0f,
               tt = fm_minf(m->t, m->life) + 0.6f * (u - 0.5f * u * u),
-              len = 34.0f * (u > 0.0f ? 1.0f - 0.5f * u : fm_minf(1.0f, m->t * 3.0f)),
+              len = mlen * (u > 0.0f ? 1.0f - 0.45f * u : fm_minf(1.0f, 0.4f + m->t * 2.5f)),
               hx = m->x + m->vx * tt, hy2 = m->y + m->vy * tt, sp = fm_sqrtf(m->vx * m->vx + m->vy * m->vy), k;
-        for (k = 0.0f; k < len; k += 0.7f) {
+        for (k = 0.0f; k < len; k += 0.6f) {
             int32_t px2 = (int32_t)(hx - m->vx / sp * k), py2 = (int32_t)(hy2 - m->vy / sp * k);
-            if (px2 < 0 || px2 >= AU_W || py2 < 0 || py2 >= hy || bg[py2 * AU_W + px2] >= AU_C_AUR)
+            if (px2 < 0 || px2 >= AU_W || py2 < 0 || py2 >= hy || sc_art_layer(bg[py2 * AU_W + px2], AU_C_ART) != SC_L_SKY)
                 continue;
-            c = (int32_t)(u * 4.0f) + (int32_t)(k * 4.0f / (len + 1.0f));
-            if (c < 4)
-                fb[py2 * AU_W + px2] = (uint8_t)(k < 1.5f && u <= 0.0f ? AU_C_MOON : AU_C_HALO + c);
+            c = (int32_t)(u * 3.5f) + (int32_t)(k * 3.8f / (len + 1.0f));
+            if (c < 4) {
+                uint8_t col = (uint8_t)(k < 3.0f && u <= 0.05f ? AU_C_MOON : AU_C_HALO + c);
+                fb[py2 * AU_W + px2] = col;
+                if (k < thick_k && py2 + 1 < hy && sc_art_layer(bg[(py2 + 1) * AU_W + px2], AU_C_ART) == SC_L_SKY)
+                    fb[(py2 + 1) * AU_W + px2] = (uint8_t)(k < 2.2f && u <= 0.05f ? AU_C_MOON : AU_C_HALO + (c < 3 ? c + 1 : 3));
+            }
         }
     }
 }
@@ -693,7 +797,7 @@ static void au_swells(float dt)
 static int au_hidden(int32_t x, int32_t y)
 {
     float dx = (float)x - (float)(int32_t)au.moon_x, dy = (float)y - (float)(int32_t)au.moon_y, r = au.mn.r + 2.0f;
-    return r8_bg.px[y * AU_W + x] >= AU_C_AUR || (au.moon_up > 0.0f && dx * dx + dy * dy < r * r);
+    return sc_art_layer(r8_bg.px[y * AU_W + x], AU_C_ART) != SC_L_SKY || (au.moon_up > 0.0f && dx * dx + dy * dy < r * r);
 }
 static void au_flare_at(int32_t x, int32_t y)
 {
@@ -732,12 +836,14 @@ static void au_flares(float dt)
 static void au_meteors(float dt)
 {
     float m = (float)au.kv[AU_K_METEORS] * 0.01f;
+    int em = au_eff_mood();
+    float rate_mul = em == 2 ? 1.8f : em == 4 ? 2.2f : 1.0f;
     au_meteor_t *s = &au.met;
     if (s->t >= 0.0f && (s->t += dt) > s->life + 0.6f)
         s->t = -1.0f;
     if (m <= 0.0f)
         return;
-    au.met_next -= dt * m * (0.3f + 0.7f * au.night);
+    au.met_next -= dt * m * rate_mul * (0.3f + 0.7f * au.night);
     if (au.met_next > 0.0f || s->t >= 0.0f)
         return;
     au.met_next = 15.0f + 50.0f * sc_frand();
@@ -804,13 +910,13 @@ static void au_step(uint32_t dt_ms)
         au.kr_t = -1.0f;
     au_light();
     cd_step(dt_ms);
-    cd_light(au.day > 0.42f && au.day < 0.60f ? SC_YO : au.day >= 0.60f && au.day < 0.92f ? SC_MINYO : SC_BRIGHT);
-    au_swells(dt);                                    /* (Natural: the scale the light's; a mood holds its own) */
+    au_swells(dt);
     au_flares(dt);
     au_meteors(dt);
     au_bed();
     sc_tone(2, -0.3f + 1.2f * au.aur);              /* (the aurora strong: its sines bloom) */
     sc_tone(4, -0.2f + 0.8f * au.aur);
+    sc_pic_step(&au.pic, sc_mood_base(au.kv[AU_K_MOOD], AU_NMOOD), dt);
     au_palette();
 }
 
@@ -878,6 +984,7 @@ SC_SMALL static void au_enter(uint32_t seed, int16_t *kv)
     au.day = au.hold >= 0.0f ? au.hold : 0.58f + 0.06f * (float)(seed % 100u) * 0.01f;   /* (Natural: the evening,
                                                        * the aurora coming) */
     sc_glide_at(&au.glide, au.hold);
+    sc_pic_at(&au.pic, m);
     sc_seed(au.seed * 2654435761u + 7u);
     r8_dark(AU_DARK);
     au_light();
@@ -890,9 +997,8 @@ SC_SMALL static void au_enter(uint32_t seed, int16_t *kv)
     cd_init(seed);
     cd_activity((float)kv[AU_K_ACT] * 0.01f);
     cd_echo_amount((float)kv[AU_K_ECHO] * 0.01f);
-    cd_change_mode(1);                                /* (the key's drift: always slow) */
-    if (m > 0)
-        cd_tune(AU_MOOD_SCALE[m], 0.0f);
+    cd_change_mode(m == 0);
+    cd_tune(AU_SCALE, 0.0f);
     cd_range(AU_KLO, AU_KN);
     fm_part_patch(1, AU_TONE_SLOT[kv[AU_K_TONE] % AU_NTONE]);   /* the stars */
     fm_part_patch(2, FM_ENG_SLOT + FM_ES_SINEPAD);    /* the drone: the night's sines, clear */
@@ -932,7 +1038,8 @@ SC_SMALL static void au_knob(int i, int32_t e)
         for (j = 1; j < SC_NUSED; j++)
             if (j != AU_K_SPACE)
                 au_knob(j, 0);
-        cd_tune(AU_MOOD_SCALE[m], 0.0f);
+        cd_change_mode(m == 0);
+        cd_tune(AU_SCALE, 0.0f);
         au.hold = AU_MOOD_DAY[m];
         au.aurj = 1;
         return;

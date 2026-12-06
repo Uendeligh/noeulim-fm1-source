@@ -21,7 +21,7 @@ expect keyoff <701
 expect par0 4
 expect par1 1
 shot drifted.png
-# the night: gyemyeon (taken when the notes rest, within a minute anyway)
+# the night: scene keeps its fixed scale (pyeongjo)
 dayat 0.7
 wait 61000
-expect scalecur 2
+expect scalecur 1

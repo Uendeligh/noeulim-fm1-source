@@ -1,0 +1,455 @@
+# review7 App/UI/Save/MIDI fixes (H4, M1, M2) and Mood key fixation within a Scene
+wait 1700
+
+# === A. Mood change within the same Scene keeps Key (root & scale) fixed ===
+# Sunset Sea: default A (tonic 9) Pyeongjo (scalenow 1) across all 5 moods + Natural day/night
+expect scene 0
+expect tonic 9
+expect scalenow 1
+spin ALGO 1
+wait 300
+expect knob0 1
+expect tonic 9
+expect scalenow 1
+spin ALGO 1
+wait 300
+expect knob0 2
+expect tonic 9
+expect scalenow 1
+spin ALGO 1
+wait 300
+expect knob0 3
+expect tonic 9
+expect scalenow 1
+spin ALGO 1
+wait 300
+expect knob0 4
+expect tonic 9
+expect scalenow 1
+spin ALGO 1
+wait 300
+expect knob0 0
+expect tonic 9
+expect scalenow 1
+dayat 0.25
+wait 61000
+expect tonic 9
+expect scalenow 1
+dayat 0.72
+wait 61000
+expect tonic 9
+expect scalenow 1
+
+# User Key page setting (D Lydian: tonic 2, scalenow 6) survives Mood changes and restores Scene scale on Mood
+tap SEL
+tap SEL
+tap SEL
+tap SEL
+wait 200
+spin K1 3
+spin K2 5
+wait 300
+expect tonic 2
+expect scalenow 6
+spin ALGO 1
+wait 300
+expect tonic 2
+expect scalenow 6
+spin ALGO 2
+wait 300
+expect tonic 2
+expect scalenow 6
+# Return Key & Scale to Mood: back to A Pyeongjo (Sunset Sea)
+spin K1 -3
+spin K2 -5
+wait 300
+expect tonic 9
+expect scalenow 1
+# Back to page 0 and Natural
+tap HOME
+wait 200
+spin ALGO 1
+wait 100
+spin ALGO 1
+wait 100
+spin ALGO 1
+wait 200
+expect knob0 0
+
+# === B2. M1: CC 123 / CC 120 only turns off held MIDI notes on the received port & channel ===
+# Hold 3 notes: USB ch 1 (90), TRS ch 2 (91), USB ch 2 (91)
+midi 90 3C 64
+miditrs 91 40 64
+midi 91 43 64
+wait 100
+expect midiheld 3
+# USB ch 1 CC 123 -> only USB ch 1 released (2 left)
+midi B0 7B 00
+wait 100
+expect midiheld 2
+# TRS ch 2 CC 120 -> only TRS ch 2 released (1 left: USB ch 2)
+miditrs B1 78 00
+wait 100
+expect midiheld 1
+# USB ch 2 CC 123 -> USB ch 2 released (0 left)
+midi B1 7B 00
+wait 100
+expect midiheld 0
+
+# === B3. M2: Dual MIDI clock (USB + TRS) does not double-count pulses ===
+# USB Start locks clock source to USB; reserve Pattern Mute on part 3 (REC + w2 -> upend 8)
+midi FA 00 00
+wait 50
+press REC
+tapkey w2
+release REC
+wait 50
+expect upend 8
+# Send 48 clock pairs (USB + TRS): half a bar per port -> must NOT trigger bar yet (upend still 8)
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+midi F8 00 00
+miditrs F8 00 00
+wait 21
+expect upend 8
+# Send 48 more USB pulses -> completes 1 full bar (96 pulses) -> Pattern Mute applies (upend 0)
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 21
+midi F8 00 00
+wait 50
+expect upend 0
+midi FC 00 00
+wait 100
+
+# === B1. H4 (1): Full journal quiet save + immediate Demo entry saves pre-demo mood ===
+# Fill journal (16 quick saves) so jr_free == 0
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+expect jr_free 0
+# Set mood 1, press SAVE (starts breath), immediately press HOME+PLAY (Demo)
+spin K1 1
+expect pmood1 1
+tap SAVE
+press HOME
+tap PLAY
+release HOME
+wait 2200
+expect demo 1
+# Reboot: mood 1 (not demo's 0) must be restored
+reboot
+wait 800
+expect pmood1 1
+
+# === B1. H4 (2): Full journal quiet save + SAVE during 0.9s fade-in (save_phase 2) ===
+# Reset mood to 0, then fill journal again until jr_free == 0
+spin K1 -1
+expect pmood1 0
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+tap SAVE
+wait 1800
+expect jr_free 0
+# Start breath SAVE (mood 0), wait 900ms into fade-in (save_phase 2), change mood to 1, press SAVE again
+tap SAVE
+wait 900
+spin K1 1
+expect pmood1 1
+tap SAVE
+wait 1300
+# Reboot before autosave timer: mood 1 must be restored
+reboot
+wait 800
+expect pmood1 1

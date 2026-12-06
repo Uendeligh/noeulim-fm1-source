@@ -327,9 +327,14 @@ static void bed_control(void)
     {   /* after the rain: a minute of drips from the leaves, larger and lower, thinning out */
         const int32_t DRIP = (int32_t)(60.0f * FM_SR / (float)BLK);
         float lrn = fm_maxf(bed.level[BED_RAIN], bed.style[BED_STREAM] == FM_WATER_RAIN ? bed.level[BED_STREAM] : 0.0f);
-        if (lrn > 0.05f) {
+        if (bed.hush) {
+            bed.drip = 0;                                  /* (held: no drips on through the silence) */
+            bed.drip_g = 0.0f;
+        }
+        else if (lrn > 0.05f) {
             bed.drip = DRIP;
-            bed.drip_g = fm_minf(1.0f, lrn * 1.5f);
+            bed.drip_g = fm_maxf(bed.drip_g, fm_minf(1.0f, lrn * 1.5f));   /* (the hardest of this rain: the level
+                                                            * fades out through 0.05, and that was all it kept) */
         } else if (bed.drip > 0) {
             float f = (float)bed.drip-- / (float)DRIP;
             if (urand() < (0.08f + 1.2f * f * f) * bed.drip_g * (float)BLK / FM_SR)
@@ -338,6 +343,8 @@ static void bed_control(void)
                         drop_go(&bed.d[i], (0.35f + 0.4f * urand()) * bed.drip_g, urand(), 2);
                         break;
                     }
+            if (!bed.drip)
+                bed.drip_g = 0.0f;                         /* (the next rain's own) */
         }
     }
     if (bed.level[BED_RAIN] > 1e-4f || (bed.level[BED_STREAM] > 1e-4f && bed.style[BED_STREAM] == FM_WATER_RAIN)) {

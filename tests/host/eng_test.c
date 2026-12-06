@@ -46,6 +46,7 @@ static void start(int slot)
 {
     fm_init();
     eng_seeds = 0;                                /* (each run's noise from the same seeds: runs compare) */
+    formant_nz = 0x2545F491;
     memset(rec, 0, sizeof rec);
     fm_part_rec(1, rec);
     fm_part_level(1, 100);
@@ -81,9 +82,10 @@ static double block_ns(int slot, int nv)          /* ns a block (256 frames) wit
 int main(void)
 {
     static const char *const NAME[FM_NESND] = {"Wood", "Stone", "Glass", "Metal", "Wind", "Choir", "Analog", "Gayageum", "Zither",
-                                                   "Bowl", "Flute", "Hum", "Strings", "Glow", "Tri", "Sine", "Tri Pad", "Sine Pad", "Hollow", "Sine Swell", "Geomun", "Reed", "Halo", "Veil", "Glint", "Soft Bass"};
+                                                   "Bowl", "Flute", "Hum", "Strings", "Glow", "Tri", "Sine", "Tri Pad", "Sine Pad", "Hollow", "Sine Swell", "Geomun", "Reed", "Halo", "Veil", "Glint", "Soft Bass",
+                                                   "Foam", "Drift", "Drip", "Piri", "Under", "Mute", "Tube"};
     double ref[2], base, fm12;
-#define HELD(s) (((s) > FM_ES_METAL && (s) <= FM_ES_ANALOG) || ((s) >= FM_ES_BOWL && (s) != FM_ES_TRI && (s) != FM_ES_SINE && (s) < FM_ES_HOLLOW) || ((s) >= FM_ES_REED && (s) <= FM_ES_VEIL) || (s) == FM_ES_SOFTBASS)
+#define HELD(s) (((s) > FM_ES_METAL && (s) <= FM_ES_ANALOG) || ((s) >= FM_ES_BOWL && (s) != FM_ES_TRI && (s) != FM_ES_SINE && (s) < FM_ES_HOLLOW) || ((s) >= FM_ES_REED && (s) <= FM_ES_VEIL) || (s) == FM_ES_SOFTBASS || (s) == FM_ES_FOAM || (s) == FM_ES_DRIFT || (s) == FM_ES_PIRI || (s) == FM_ES_UNDER)
     int s;
     for (s = 0; s < 2; s++) {                     /* the struck sounds against the Harp (its first second), the held
                                                    * against the Soft Pad (seconds 2 .. 4: its slow swell is there) */
@@ -105,7 +107,7 @@ int main(void)
         if (HELD(s))
             pk = fm_maxf(pk, run(344, &rms));
         CHECKF(pk > 0.0f, "%s: a note sounds, no NaN (peak %.1f dBFS)", NAME[s], db(pk));
-        CHECKF(fabs(db(rms) - db(ref[HELD(s)])) < 4.0, "%s: about as loud as the %s (RMS %+.1f dB)", NAME[s],
+        CHECKF(fabs(db(rms) - db(ref[HELD(s)])) < (s >= FM_ES_FOAM ? 1.0 : 4.0), "%s: about as loud as the %s (RMS %+.2f dB)", NAME[s],
                HELD(s) ? "Soft Pad" : "Harp", db(rms) - db(ref[HELD(s)]));
         fm_voice_off(FM_VOICE_ID);
         run(860, NULL);                           /* (5 s: its release, 1.5 s, and the reverb) */
@@ -204,6 +206,74 @@ int main(void)
         run(60, NULL);
         run(43, NULL);                            /* (0.45 .. 0.7 s on) */
         CHECKF(run_bright < 0.85 * b0, "Glint: bright at the strike, duller as it dies (brightness x %.2f)", run_bright / b0);
+    }
+    {                                             /* Phase 1 FM patches (Damjong held vs Soft Pad, Ink struck vs Harp) */
+        static const int FM97[2] = {ZN_DAMJONG, ZN_INK};
+        static const char *const FM97N[2] = {"Damjong", "Ink"};
+        static const int FM97H[2] = {1, 0};
+        int k;
+        for (k = 0; k < 2; k++) {
+            double rms;
+            float pk;
+            start(FM97[k]);
+            fm_voice(FM_VOICE_ID, 1, 0.0f, 90, 64, 0);
+            pk = run(FM97H[k] ? 344 : 172, &rms);
+            if (FM97H[k])
+                pk = fm_maxf(pk, run(344, &rms));
+            CHECKF(pk > 0.0f && pk < 1.0f, "%s: sounds without clip (peak %.2f dBFS)", FM97N[k], db(pk));
+            CHECKF(fabs(db(rms) - db(ref[FM97H[k]])) < 1.0, "%s: level matched to %s (RMS %+.2f dB)", FM97N[k],
+                   FM97H[k] ? "Soft Pad" : "Harp", db(rms) - db(ref[FM97H[k]]));
+        }
+    }
+    {                                             /* Mute: high-register A5..A6 -60 dB ring time uniformity */
+        double ring[13], worst_ratio = 1.0;
+        int semi;
+        for (semi = 0; semi < 13; semi++) {
+            float cents = 1200.0f + 100.0f * (float)semi;
+            double r0, r;
+            int b, end_b = 0;
+            start(FM_ENG_SLOT + FM_ES_MUTE);
+            fm_set(P_REVERB, 0);
+            run(8, NULL);
+            fm_voice(FM_VOICE_ID, 1, cents, 90, 64, 0);
+            run(4, &r0);
+            for (b = 1; b <= 300; b++) {
+                run(2, &r);
+                if (db(r) - db(r0) <= -60.0) {
+                    end_b = b;
+                    break;
+                }
+            }
+            ring[semi] = end_b > 0 ? (double)end_b * 2.0 * 256.0 / FM_SR : 300.0 * 2.0 * 256.0 / FM_SR;
+            if (semi > 0) {
+                double rt = ring[semi] > ring[semi - 1] ? ring[semi] / ring[semi - 1] : ring[semi - 1] / ring[semi];
+                if (rt > worst_ratio)
+                    worst_ratio = rt;
+            }
+        }
+        CHECKF(worst_ratio < 2.0, "Mute: A5..A6 -60 dB ring time uniform across semitones (max ratio %.2f, %.2f..%.2f s)",
+               worst_ratio, ring[0], ring[12]);
+    }
+    {                                             /* Drift & Drip: chorus peak safety (no clipping) */
+        static const int CS[2] = {FM_ES_DRIFT, FM_ES_DRIP};
+        static const char *const CN[2] = {"Drift", "Drip"};
+        int c;
+        for (c = 0; c < 2; c++) {
+            double r12;
+            float pk;
+            int k;
+            start(FM_ENG_SLOT + CS[c]);
+            fm_fx(FM_FX_CH_RATE, 50);
+            fm_fx(FM_FX_CH_DEPTH, 100);
+            fm_fx(FM_FX_CH_MIX, 100);
+            fm_fx(FM_FX_CH_WIDTH, 100);
+            run(4, NULL);
+            for (k = 0; k < FM_NVOICE; k++)
+                fm_voice(FM_VOICE_ID + k, 1, -1200.0f + 150.0f * (float)k, 127, 64, 0);
+            pk = run(17, &r12);
+            pk = fm_maxf(pk, run(344, &r12));
+            CHECKF(pk > 0.0f && pk < 1.0f, "%s: chorus 12-voice peak safe (peak %.2f dBFS)", CN[c], db(pk));
+        }
     }
     base = block_ns(FM_P_HARP, 0);
     fm12 = block_ns(FM_P_HARP, FM_NVOICE) - base;

@@ -28,7 +28,7 @@ wait 100
 expect seakeys 1
 # (each sound a blot of ink where it sounded; the frame's colors all the scene's own)
 expect blots >0
-expect fbmax <204
+expect fbmax <252
 wavstop
 expect peak_db_max -0.1
 # PRESETS: round the six scenes (the snowfield, the aurora, the rain, the willow, the grove, the sea again), and back the other
@@ -102,19 +102,19 @@ wait 3000
 expect sunover 0
 spin ALGO 1
 wait 31000
-expect scalenow 2
+expect scalenow 1
 shot sea-twilight.png
 spin ALGO 1
 wait 31000
 expect knob0 4
-expect scalenow 2
+expect scalenow 1
 shot sea-moonlit.png
 # a new picture: its own moon, left unpainted in the night's wash (drawn, over the sky: high up, most of it seen)
 hold PLAY
 wait 3000
 expect seamoonseen >60
-expect fbmax <204
-# back to Natural: the scale follows the light (noon: the bright pentatonic; taken when the notes rest, a minute at most)
+expect fbmax <252
+# back to Natural: the scene keeps its fixed scale (pyeongjo) across moods and light
 spin ALGO -1
 wait 100
 spin ALGO -1
@@ -126,7 +126,7 @@ wait 1000
 expect knob0 0
 dayat 0.25
 wait 61000
-expect scalenow 0
+expect scalenow 1
 # (the picture at noon: the sun at its highest, its disc inside the scene's 140 rows)
 shot sea-noon.png
 # the moon rises from below the horizon at dusk, not out of the sky
@@ -174,7 +174,7 @@ expect knob1 100
 # left on for days: its clock folds every 22 h (age: to just before it) and goes on, the picture with it
 age 79190
 wait 20000
-expect fbmax <250
+expect fbmax <252
 # only what changed is sent to the screen; the screen as sent always matches the frame as drawn
 expect stale 0
 expect race 0

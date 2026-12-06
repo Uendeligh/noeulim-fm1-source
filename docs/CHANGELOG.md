@@ -1,5 +1,26 @@
 # Releases
 
+## Noeulim 1.1 — `FM-1_4010100`
+
+- **The scenes repainted:** all six in ink with light colour washes, drawn in layers (sky, far, middle, near, accents)
+  so water, mist and snow pass in front of or behind the land; each mood has its own colours, its own time of day
+  and its own moving figure (a sailing boat, a branch of berries, a lantern boat, a scholar on his donkey, cranes,
+  maple leaves), and a mood change crossfades over a few seconds.
+- **Nine new instruments** (45 in all, chosen with the knobs; program change still picks 0 to 33): FM Dam Jong and
+  Ink, Noise Foam, Drift and Drip, Formant Piri, Analog Under, String Mute and Modal Tube.
+- **External MIDI clock:** the tempo follows the clock even without Start, also in scenes whose BPM is Off; the top
+  line shows the measured BPM next to EXT, and the delay follows it. Pulses are timed as they arrive, so the
+  tempo holds steady. With clocks on both USB and TRS, the port that sent Start leads.
+- **USB name "NOEULIM FM-1"**, so FM-1 tools that look for "FM-1" in the port name find the unit
+  ([issue #1](https://github.com/Uendeligh/noeulim-fm1-source/issues/1)).
+- **Saving:** while playing, a save that would pause the sound waits (the top line says "Not saved yet") and is
+  made when playback stops; an unchanged setting is not saved again.
+- **Within a scene the key and scale stay the same** when the mood changes (each scene has its own scale; the Key
+  page still overrides it). In track mode, a track set to Scene shows the scene's instrument in brackets.
+- **Fixes:** CC 120 and 123 now silence only the MIDI notes on that port and channel (the scene's drones go on);
+  the delay's upsampler, non-FM pads struck again, the two-second hold across a scene change, the string engine's
+  tuning, and other sound and timing fixes from three code reviews.
+
 ## Noeulim 1.0 — `FM-1_4010000`
 
 - The first Noeulim release: six ink-wash scenes (Sunset, Snow, Aurora, Rain, Willow, Grove) whose movement is the

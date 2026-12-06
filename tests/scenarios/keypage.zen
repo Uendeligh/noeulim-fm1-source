@@ -42,7 +42,7 @@ spin K1 -3
 spin K2 -8
 wait 300
 expect tonic 9
-expect scalenow 2
+expect scalenow 1
 # kept: G, across a power-off
 spin K1 8
 wait 25000

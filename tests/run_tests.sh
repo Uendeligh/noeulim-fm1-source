@@ -70,6 +70,9 @@ else
     echo "  skip update-path tests (no build/noeulim.fwsc: run ./build.sh)"; SKIP=$((SKIP + 3))
 fi
 run host-build sh host/build_host.sh
+# .. nor in the app's (ui.c and what it takes in, through the host build: its own code is the host's, not checked). After
+# host-build (build/gen), and the compile must succeed: a failed one printed no warning and passed
+run no-double-app sh -c "${CC:-cc} -fsyntax-only -std=c99 -D_POSIX_C_SOURCE=200809L -Wdouble-promotion -Wno-unused-function -DOM_HOST -DFM_HOST -DZN_HUD=1 -Ifirmware/src -Ifirmware/src/dsp -Ibuild/gen host/zen_host.c > $OUT/no_double_app.log 2>&1 && ! grep 'firmware/src/app/.*warning' $OUT/no_double_app.log"
 if command -v emcc >/dev/null 2>&1; then
     run emu sh -c "sh web/emu/build.sh >/dev/null && node tests/host/emu_test.mjs build/emu/zen1.wasm"
 else

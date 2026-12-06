@@ -7,7 +7,14 @@
 
 [English](README.md) · 한국어
 
-**1.1의 새 기능:** 장면 여섯을 연한 담채를 더한 수묵으로 다시 그림(겹으로 나눠, 분위기마다 움직이는 주인공), 새 악기 아홉(모두 45개), 외부 MIDI 클록의 템포를 따름, USB 이름이 "NOEULIM FM-1"이 되어 FM-1 도구가 기기를 찾음, 재생 중 저장으로 소리가 끊기지 않음 · [릴리스 노트](https://github.com/Uendeligh/noeulim-fm1-source/releases/tag/v1.1)
+**1.1의 새 기능** · [릴리스 노트](https://github.com/Uendeligh/noeulim-fm1-source/releases/tag/v1.1)
+
+- **장면을 다시 그림:** 연한 담채를 더한 수묵, 겹으로 나눠 그림, 분위기마다 색과 움직이는 주인공이 다름
+- **새 악기 아홉**, 모두 45개
+- **외부 MIDI 클록:** Start 없이도 템포를 따름
+- **USB 이름 "NOEULIM FM-1"**: FM-1 도구가 기기를 찾음
+- **재생 중 저장**해도 소리가 끊기지 않음
+- **코드 리뷰 세 번의 고침:** 소리·MIDI·타이밍
 
 <p>
 <img src="docs/img/gallery/sea.png" width="200" alt="노을 바다">

@@ -16,6 +16,8 @@ English · [한국어](README.ko.md)
 - **Saving while playing** no longer pauses the sound
 - **Fixes** from three code reviews: sound, MIDI and timing
 
+<p><img src="docs/img/gallery/tour.gif" width="360" alt="The six scenes playing, then the dark theme"></p>
+
 <p>
 <img src="docs/img/gallery/sea.png" width="200" alt="Sunset sea">
 <img src="docs/img/gallery/snow.png" width="200" alt="Snowfield">

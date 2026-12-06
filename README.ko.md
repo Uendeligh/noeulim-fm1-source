@@ -16,6 +16,8 @@
 - **재생 중 저장**해도 소리가 끊기지 않음
 - **코드 리뷰 세 번의 고침:** 소리·MIDI·타이밍
 
+<p><img src="docs/img/gallery/tour.gif" width="360" alt="여섯 장면이 차례로 움직이고, 다크 모드로 바뀌는 모습"></p>
+
 <p>
 <img src="docs/img/gallery/sea.png" width="200" alt="노을 바다">
 <img src="docs/img/gallery/snow.png" width="200" alt="설원">

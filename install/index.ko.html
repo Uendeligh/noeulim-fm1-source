@@ -555,7 +555,7 @@ const sayPct = (k, pct) => {
 const say = (txt) => { lastKey = null; $("alert").textContent = ""; $("status").textContent = txt; };
 const log = (t) => { $("log").textContent += t + "\n"; };
 let image = null;
-const meta = {"version": "1.0", "product": "FM-1_4010000", "pkg": "../firmware/noeulim-1.0.fwsc", "sha256": "1b5c381806bf31a144d8840462815157999b9e9b965c649774ea81fbfb712cc5"};
+const meta = {"version": "1.1", "product": "FM-1_4010100", "pkg": "../firmware/noeulim-1.1.fwsc", "sha256": "d15c7ac3c9c9fd0bd98609210a27439578f7ed6b47674102394724c6120ab796"};
 
 let writing = false;
 window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = t("leave"); } });
@@ -630,5 +630,5 @@ async function run(img, product, isStock) {
 $("go").addEventListener("click", () => run(image, meta.product, false));
 $("stockgo").addEventListener("click", () => { if (stock) run(stock.image, stock.product, true); });
 </script>
-<footer class="colophon"><span><a href="../index.ko.html">Noeulim</a> · Uendeligh · <a href="https://www.youtube.com/@uendeligh" rel="me noopener">제 유튜브에서 노을림을 배워 보세요</a></span><span>FM-1 · 1.0 · GPL-3.0</span></footer></body>
+<footer class="colophon"><span><a href="../index.ko.html">Noeulim</a> · Uendeligh · <a href="https://www.youtube.com/@uendeligh" rel="me noopener">제 유튜브에서 노을림을 배워 보세요</a></span><span>FM-1 · 1.1 · GPL-3.0</span></footer></body>
 </html>

@@ -449,8 +449,8 @@ async function switchOn() {
   go.textContent = tr("Starting...", "시작 중…");
   try {
     const ac = new AudioContext({ sampleRate: 44100, latencyHint: "interactive" });
-    const [wasm] = await Promise.all([fetch("zen1.wasm?v=1.0").then((r) => { if (!r.ok) throw new Error(`zen1.wasm: ${r.status}`); return r.arrayBuffer(); }),
-                                      ac.audioWorklet.addModule("worklet.js?v=1.0")]);
+    const [wasm] = await Promise.all([fetch("zen1.wasm?v=1.1").then((r) => { if (!r.ok) throw new Error(`zen1.wasm: ${r.status}`); return r.arrayBuffer(); }),
+                                      ac.audioWorklet.addModule("worklet.js?v=1.1")]);
     node = new AudioWorkletNode(ac, "zen1", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     gain = ac.createGain();
     gain.gain.value = document.getElementById("mute").getAttribute("aria-pressed") === "true" ? 0 : 1;
@@ -492,5 +492,5 @@ document.getElementById("reset").addEventListener("click", () => {
   }
 });
 </script>
-<footer class="colophon"><span><a href="../index.ko.html">Noeulim</a> · Uendeligh · <a href="https://www.youtube.com/@uendeligh" rel="me noopener">제 유튜브에서 노을림을 배워 보세요</a></span><span>FM-1 · 1.0 · GPL-3.0</span><button id="ink-toggle" type="button" hidden></button></footer><script type="module" src="../inkfield.js"></script></body>
+<footer class="colophon"><span><a href="../index.ko.html">Noeulim</a> · Uendeligh · <a href="https://www.youtube.com/@uendeligh" rel="me noopener">제 유튜브에서 노을림을 배워 보세요</a></span><span>FM-1 · 1.1 · GPL-3.0</span><button id="ink-toggle" type="button" hidden></button></footer><script type="module" src="../inkfield.js"></script></body>
 </html>

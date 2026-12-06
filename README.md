@@ -7,7 +7,14 @@ six ink-wash landscapes that play themselves: a wave, a snowflake or a bird on t
 
 English · [한국어](README.ko.md)
 
-**New in 1.1:** the six scenes repainted in ink with light colour washes, in layers, with a moving figure for each mood; nine new instruments (45 in all); the tempo follows an external MIDI clock; the USB name is now "NOEULIM FM-1", so FM-1 tools find the unit; saving no longer interrupts playback · [the release notes](https://github.com/Uendeligh/noeulim-fm1-source/releases/tag/v1.1)
+**New in 1.1** · [the release notes](https://github.com/Uendeligh/noeulim-fm1-source/releases/tag/v1.1)
+
+- **Repainted scenes:** ink with light colour washes, drawn in layers, each mood with its own colours and moving figure
+- **Nine new instruments**, 45 in all
+- **External MIDI clock:** the tempo follows it, even without Start
+- **USB name "NOEULIM FM-1"**, so FM-1 tools find the unit
+- **Saving while playing** no longer pauses the sound
+- **Fixes** from three code reviews: sound, MIDI and timing
 
 <p>
 <img src="docs/img/gallery/sea.png" width="200" alt="Sunset sea">
